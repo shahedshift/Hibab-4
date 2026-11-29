@@ -14248,15 +14248,18 @@ ${savedLocation}`);
                 });
             };
 
-            // 1. Receipt Book "+ নতুন বই" -> hide other tables/lists while adding
-            const _prevToggleNewBook = window.toggleNewBookFormBox;
+   // 1. Receipt Book "+ নতুন বই" -> hide other tables/lists while adding
+            
             if (typeof _prevToggleNewBook === 'function') {
-                window.toggleNewBookFormBox = function() {
+                
+	const _prevToggleNewBook = window.toggleNewBookFormBox;
+
+window.toggleNewBookFormBox = function() {
                     _prevToggleNewBook();
                     const box = document.getElementById('new-book-collapsible');
                     setFocusOnAddBox(box, ['#rbi-entry', '#rbi-history', '#rbi-audit']);
                 };
-            }
+            }  
 
             // 2. Voucher Book "+ নতুন ভাউচার বই" -> hide other tables/lists while adding
             const _prevToggleNewVBook = window.toggleNewVoucherBookFormBox;
