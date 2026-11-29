@@ -46,6 +46,11 @@ jobs:
           npx cap add android
           npx cap sync android
 
+     - name: Generate Android App Icons
+     run: |
+       npm install @capacitor/assets --save-dev
+       npx capacitor-assets generate --android
+
       - name: Configure Permissions & Auto VersionCode
         run: |
           sed -i 's/<application/<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" \/>\n<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" \/>\n<application android:usesCleartextTraffic="true"/g' android/app/src/main/AndroidManifest.xml
