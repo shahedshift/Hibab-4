@@ -231,7 +231,7 @@
                 <p class="text-[11px] text-emerald-100">অফলাইন হিসাব ও লেজার ব্যবস্থাপনা</p>
             </div>
         </div>
-        <span class="text-[11px] bg-white/15 px-2.5 py-1 rounded-lg border border-white/25 font-semibold shrink-0">v2.0</span>
+        <span class="text-[11px] bg-white/15 px-2.5 py-1 rounded-lg border border-white/25 font-semibold shrink-0"><span id="header-app-version-badge">v2.8</span></span>
     </header>
 
     <!-- Main Content Container -->
@@ -4553,31 +4553,47 @@ ${savedLocation}`);
         }
 
         function saveRoughNote() {
-            const padText = document.getElementById('rn-notepad-text').value.trim();
-            if (!padText && !rnTempPhoto && !rnTempAudio) {
+            const padTextEl = document.getElementById('rn-notepad-text');
+            const padText = padTextEl ? padTextEl.value.trim() : '';
+            const audioData = typeof rnTempAudio === 'string' ? rnTempAudio : '';
+            const photoData = typeof rnTempPhoto === 'string' ? rnTempPhoto : '';
+            const durSec = Math.max(1, Math.round(Number(window.__v89LastAudioDurationSec) || 1));
+
+            if (!padText && !photoData && !audioData) {
                 alert('নোটপ্যাডে কিছু লিখুন অথবা ছবি/ভয়েস যুক্ত করুন।');
                 return;
             }
+
+            if (!Array.isArray(db.roughNotes)) {
+                db.roughNotes = [];
+            }
+
+            const uid = 'rn_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9);
             db.roughNotes.unshift({
-                id: 'rn_' + Date.now(),
+                id: uid,
                 noteType: 'normal',
-                date: todayISO(),
+                date: typeof todayISO === 'function' ? todayISO() : new Date().toISOString().split('T')[0],
                 categoryId: '',
                 person: padText,
                 amount: 0,
                 bookNo: '',
                 receiptNo: '',
-                photo: rnTempPhoto,
-                audio: rnTempAudio
+                photo: photoData,
+                audio: audioData,
+                audioDurationSec: audioData ? durSec : 0
             });
-            document.getElementById('rn-notepad-text').value = '';
 
-            saveDB();
+            if (padTextEl) padTextEl.value = '';
             rnTempPhoto = '';
             rnTempAudio = '';
-            document.getElementById('rn-photo-input').value = '';
-            updateRoughMediaPreview();
-            renderRoughNotesSection();
+            window.__v89LastAudioDurationSec = 0;
+
+            const photoInp = document.getElementById('rn-photo-input');
+            if (photoInp) photoInp.value = '';
+
+            saveDB();
+            if (typeof updateRoughMediaPreview === 'function') updateRoughMediaPreview();
+            if (typeof renderRoughNotesSection === 'function') renderRoughNotesSection();
             alert('📝 নোট সংরক্ষিত হয়েছে!');
         }
 
@@ -27581,6 +27597,2373 @@ window.exportToRealExcel = async function() {
     }
 
     setTimeout(v86CleanupButtonsAndPanels, 100);
+})();
+
+
+// ==================== V87 VERSION BADGE SYNC & STATEMENT LOWER ZOOM LIMIT ====================
+(function() {
+    const APP_VER_LABEL = 'v2.1';
+
+    function v87SyncVersionBadge() {
+        const badge = document.getElementById('header-app-version-badge');
+        if (badge) {
+            badge.textContent = APP_VER_LABEL;
+        }
+    }
+
+    function v87EnableLowerStatementZoom() {
+        const stmtKeys = ['dash-stmt', 'book-stmt'];
+        if (!window.__v87ZoomLevels) {
+            window.__v87ZoomLevels = { 'dash-stmt': 100, 'book-stmt': 100 };
+        }
+
+        function applyZoomToKey(key, pct) {
+            const clamped = Math.max(40, Math.min(150, pct));
+            window.__v87ZoomLevels[key] = clamped;
+            const lbl = document.getElementById('zoom-lbl-' + key);
+            if (lbl) lbl.textContent = toBnDigits(clamped) + '%';
+
+            const targetContainer = (key === 'dash-stmt')
+                ? document.getElementById('dash-tx-preview-list')
+                : document.getElementById('bstmt-preview-list');
+
+            if (targetContainer) {
+                const scale = clamped / 100;
+                const tbl = targetContainer.querySelector('table');
+                if (tbl) {
+                    tbl.style.transformOrigin = 'top left';
+                    tbl.style.transform = scale === 1 ? '' : `scale(${scale})`;
+                    tbl.style.width = scale < 1 ? `${(100 / scale).toFixed(2)}%` : '100%';
+                }
+            }
+        }
+
+        const origAdjust = window.adjustTableZoom;
+        window.adjustTableZoom = function(key, delta) {
+            if (stmtKeys.includes(key)) {
+                const cur = window.__v87ZoomLevels[key] ?? 100;
+                applyZoomToKey(key, cur + delta);
+                return;
+            }
+            if (typeof origAdjust === 'function') return origAdjust.apply(this, arguments);
+        };
+
+        const origReset = window.resetTableZoom;
+        window.resetTableZoom = function(key) {
+            if (stmtKeys.includes(key)) {
+                applyZoomToKey(key, 100);
+                return;
+            }
+            if (typeof origReset === 'function') return origReset.apply(this, arguments);
+        };
+
+        const origRenderDashStmt = window.renderDashboardStatementPreview;
+        if (typeof origRenderDashStmt === 'function') {
+            window.renderDashboardStatementPreview = function(...args) {
+                const res = origRenderDashStmt.apply(this, args);
+                applyZoomToKey('dash-stmt', window.__v87ZoomLevels['dash-stmt'] ?? 100);
+                return res;
+            };
+        }
+
+        const origRenderBookStmt = window.renderBookStatementPage;
+        if (typeof origRenderBookStmt === 'function') {
+            window.renderBookStatementPage = function(...args) {
+                const res = origRenderBookStmt.apply(this, args);
+                applyZoomToKey('book-stmt', window.__v87ZoomLevels['book-stmt'] ?? 100);
+                return res;
+            };
+        }
+
+        applyZoomToKey('dash-stmt', window.__v87ZoomLevels['dash-stmt'] ?? 100);
+        applyZoomToKey('book-stmt', window.__v87ZoomLevels['book-stmt'] ?? 100);
+    }
+
+    const origCheckUpdate = window.checkForAppUpdate;
+    if (typeof origCheckUpdate === 'function') {
+        window.checkForAppUpdate = async function(...args) {
+            try {
+                const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`, { cache: 'no-store' });
+                if (res.ok) {
+                    const rel = await res.json();
+                    const tag = (rel && (rel.tag_name || rel.name)) ? String(rel.tag_name || rel.name).trim() : '';
+                    if (tag) {
+                        const cleanCurrent = APP_VER_LABEL.replace(/^v/i, '').trim().toLowerCase();
+                        const cleanRemote = tag.replace(/^v/i, '').trim().toLowerCase();
+                        if (cleanCurrent === cleanRemote || cleanRemote === 'latest-debug') {
+                            alert(`✅ আপনি ইতিমধ্যে সর্বশেষ ভার্সন (${APP_VER_LABEL}) ব্যবহার করছেন। নতুন কোনো আপডেট নেই।`);
+                            return;
+                        }
+                    }
+                }
+            } catch (e) {}
+            return origCheckUpdate.apply(this, args);
+        };
+    }
+
+    v87SyncVersionBadge();
+    setTimeout(v87SyncVersionBadge, 80);
+    setTimeout(v87EnableLowerStatementZoom, 150);
+})();
+
+
+// ==================== V88 STATEMENT 70% DEFAULT ZOOM & v2.2 SYNC ====================
+(function() {
+    const APP_VER_LABEL = 'v2.2';
+
+    function v88SyncVersion() {
+        const badge = document.getElementById('header-app-version-badge');
+        if (badge) {
+            badge.textContent = APP_VER_LABEL;
+        }
+    }
+
+    function v88ApplyStmtZoom(key, pct) {
+        const clamped = Math.max(40, Math.min(150, pct));
+        if (!window.__v87ZoomLevels) {
+            window.__v87ZoomLevels = { 'dash-stmt': 70, 'book-stmt': 70 };
+        }
+        window.__v87ZoomLevels[key] = clamped;
+
+        const lbl = document.getElementById('zoom-lbl-' + key);
+        if (lbl) lbl.textContent = toBnDigits(clamped) + '%';
+
+        const targetContainer = (key === 'dash-stmt')
+            ? document.getElementById('dash-tx-preview-list')
+            : document.getElementById('bstmt-preview-list');
+
+        if (targetContainer) {
+            const scale = clamped / 100;
+            const tbl = targetContainer.querySelector('table');
+            if (tbl) {
+                tbl.style.transformOrigin = 'top left';
+                tbl.style.transform = scale === 1 ? '' : `scale(${scale})`;
+                tbl.style.width = scale < 1 ? `${(100 / scale).toFixed(2)}%` : '100%';
+            }
+        }
+    }
+
+    window.__v87ZoomLevels = { 'dash-stmt': 70, 'book-stmt': 70 };
+
+    const stmtKeys = ['dash-stmt', 'book-stmt'];
+    const prevAdjust = window.adjustTableZoom;
+    window.adjustTableZoom = function(key, delta) {
+        if (stmtKeys.includes(key)) {
+            const cur = (window.__v87ZoomLevels && typeof window.__v87ZoomLevels[key] === 'number')
+                ? window.__v87ZoomLevels[key]
+                : 70;
+            v88ApplyStmtZoom(key, cur + delta);
+            return;
+        }
+        if (typeof prevAdjust === 'function') return prevAdjust.apply(this, arguments);
+    };
+
+    const prevReset = window.resetTableZoom;
+    window.resetTableZoom = function(key) {
+        if (stmtKeys.includes(key)) {
+            v88ApplyStmtZoom(key, 70);
+            return;
+        }
+        if (typeof prevReset === 'function') return prevReset.apply(this, arguments);
+    };
+
+    const prevRenderDashStmt = window.renderDashboardStatementPreview;
+    if (typeof prevRenderDashStmt === 'function') {
+        window.renderDashboardStatementPreview = function(...args) {
+            const res = prevRenderDashStmt.apply(this, args);
+            v88ApplyStmtZoom('dash-stmt', window.__v87ZoomLevels['dash-stmt'] ?? 70);
+            return res;
+        };
+    }
+
+    const prevRenderBookStmt = window.renderBookStatementPage;
+    if (typeof prevRenderBookStmt === 'function') {
+        window.renderBookStatementPage = function(...args) {
+            const res = prevRenderBookStmt.apply(this, args);
+            v88ApplyStmtZoom('book-stmt', window.__v87ZoomLevels['book-stmt'] ?? 70);
+            return res;
+        };
+    }
+
+    const prevCheckUpdate = window.checkForAppUpdate;
+    if (typeof prevCheckUpdate === 'function') {
+        window.checkForAppUpdate = async function(...args) {
+            try {
+                const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`, { cache: 'no-store' });
+                if (res.ok) {
+                    const rel = await res.json();
+                    const tag = (rel && (rel.tag_name || rel.name)) ? String(rel.tag_name || rel.name).trim() : '';
+                    if (tag) {
+                        const cleanCurrent = APP_VER_LABEL.replace(/^v/i, '').trim().toLowerCase();
+                        const cleanRemote = tag.replace(/^v/i, '').trim().toLowerCase();
+                        if (cleanCurrent === cleanRemote || cleanRemote === 'latest-debug') {
+                            alert(`✅ আপনি ইতিমধ্যে সর্বশেষ ভার্সন (${APP_VER_LABEL}) ব্যবহার করছেন। নতুন কোনো আপডেট নেই।`);
+                            return;
+                        }
+                    }
+                }
+            } catch (e) {}
+            return prevCheckUpdate.apply(this, args);
+        };
+    }
+
+    v88SyncVersion();
+    v88ApplyStmtZoom('dash-stmt', 70);
+    v88ApplyStmtZoom('book-stmt', 70);
+    setTimeout(() => {
+        v88SyncVersion();
+        v88ApplyStmtZoom('dash-stmt', window.__v87ZoomLevels['dash-stmt'] ?? 70);
+        v88ApplyStmtZoom('book-stmt', window.__v87ZoomLevels['book-stmt'] ?? 70);
+    }, 150);
+})();
+
+
+// ==================== V89 ACCURATE VOICE DURATION FIX & v2.3 SYNC ====================
+(function() {
+    const APP_VER_LABEL = 'v2.3';
+    let v89StartTimeMs = 0;
+    let v89MeasuredSec = 0;
+
+    function v89FormatSecBn(totalSec) {
+        const sec = Math.max(1, Math.round(Number(totalSec) || 1));
+        if (sec < 60) {
+            return `${toBnDigits(sec)} সেকেন্ড`;
+        }
+        const mins = Math.floor(sec / 60);
+        const rem = sec % 60;
+        return rem > 0
+            ? `${toBnDigits(mins)} মিনিট ${toBnDigits(rem)} সেকেন্ড`
+            : `${toBnDigits(mins)} মিনিট`;
+    }
+
+    function v89SyncVersion() {
+        const badge = document.getElementById('header-app-version-badge');
+        if (badge) {
+            badge.textContent = APP_VER_LABEL;
+        }
+    }
+
+    function v89AttachCleanAudioPlayer(containerEl, audioDataUrl, durationSec) {
+        if (!containerEl || !audioDataUrl) return;
+        const safeSec = Math.max(1, Math.round(Number(durationSec) || v89MeasuredSec || 1));
+        const durLabel = v89FormatSecBn(safeSec);
+
+        const existingAudio = containerEl.querySelector('audio');
+        const wrapper = document.createElement('div');
+        wrapper.className = 'w-full bg-slate-50 border border-slate-200 rounded-lg p-2 space-y-1.5';
+
+        const topBar = document.createElement('div');
+        topBar.className = 'flex items-center justify-between text-[11px] font-bold text-slate-700';
+
+        const playBtn = document.createElement('button');
+        playBtn.type = 'button';
+        playBtn.className = 'bg-emerald-700 hover:bg-emerald-800 text-white px-2.5 py-1 rounded-md text-[11px] font-bold';
+        playBtn.textContent = '▶ প্লে';
+
+        const timeDisp = document.createElement('span');
+        timeDisp.className = 'text-slate-800 font-bold';
+        timeDisp.textContent = `০:০০ / ${durLabel}`;
+
+        topBar.appendChild(playBtn);
+        topBar.appendChild(timeDisp);
+
+        const scrubber = document.createElement('input');
+        scrubber.type = 'range';
+        scrubber.min = '0';
+        scrubber.max = String(safeSec);
+        scrubber.step = '0.1';
+        scrubber.value = '0';
+        scrubber.className = 'w-full accent-emerald-700 h-1.5 cursor-pointer';
+
+        const aud = new Audio(audioDataUrl);
+        aud.preload = 'metadata';
+
+        let timerId = null;
+        let elapsedPlay = 0;
+
+        function stopPlaybackUI() {
+            if (timerId) {
+                clearInterval(timerId);
+                timerId = null;
+            }
+            playBtn.textContent = '▶ প্লে';
+        }
+
+        function updateDisplay(curSec) {
+            const c = Math.min(safeSec, Math.max(0, curSec));
+            const m = Math.floor(c / 60);
+            const s = Math.floor(c % 60);
+            const mm = m > 0 ? `${toBnDigits(m)}:` : '';
+            const ss = m > 0 ? String(s).padStart(2, '0') : toBnDigits(s);
+            timeDisp.textContent = `${mm}${ss} / ${durLabel}`;
+            scrubber.value = String(c);
+        }
+
+        playBtn.addEventListener('click', function() {
+            if (!aud.paused) {
+                aud.pause();
+                stopPlaybackUI();
+                return;
+            }
+            if (elapsedPlay >= safeSec) {
+                elapsedPlay = 0;
+            }
+            aud.currentTime = 0;
+            aud.play().catch(() => {});
+            playBtn.textContent = '⏸ বিরতি';
+            const playTickStart = Date.now() - (elapsedPlay * 1000);
+            timerId = setInterval(() => {
+                elapsedPlay = (Date.now() - playTickStart) / 1000;
+                if (elapsedPlay >= safeSec) {
+                    elapsedPlay = 0;
+                    aud.pause();
+                    stopPlaybackUI();
+                    updateDisplay(0);
+                } else {
+                    updateDisplay(elapsedPlay);
+                }
+            }, 150);
+        });
+
+        scrubber.addEventListener('input', function() {
+            elapsedPlay = parseFloat(scrubber.value) || 0;
+            updateDisplay(elapsedPlay);
+        });
+
+        aud.addEventListener('ended', function() {
+            elapsedPlay = 0;
+            stopPlaybackUI();
+            updateDisplay(0);
+        });
+
+        wrapper.appendChild(topBar);
+        wrapper.appendChild(scrubber);
+
+        if (existingAudio && existingAudio.parentNode) {
+            existingAudio.parentNode.replaceChild(wrapper, existingAudio);
+        } else {
+            containerEl.appendChild(wrapper);
+        }
+    }
+
+    // Hook MediaRecorder start/stop to capture exact elapsed recording duration in seconds
+    const origStart = MediaRecorder.prototype.start;
+    MediaRecorder.prototype.start = function(...args) {
+        v89StartTimeMs = Date.now();
+        v89MeasuredSec = 0;
+        return origStart.apply(this, args);
+    };
+
+    const origStop = MediaRecorder.prototype.stop;
+    MediaRecorder.prototype.stop = function(...args) {
+        if (v89StartTimeMs > 0) {
+            v89MeasuredSec = Math.max(1, Math.round((Date.now() - v89StartTimeMs) / 1000));
+            window.__v89LastAudioDurationSec = v89MeasuredSec;
+        }
+        return origStop.apply(this, args);
+    };
+
+    const origUpdatePreview = window.updateRoughMediaPreview;
+    if (typeof origUpdatePreview === 'function') {
+        window.updateRoughMediaPreview = function(...args) {
+            const res = origUpdatePreview.apply(this, args);
+            if (rnTempAudio) {
+                const previewBox = document.getElementById('rn-media-preview');
+                const dur = window.__v89LastAudioDurationSec || v89MeasuredSec || 1;
+                v89AttachCleanAudioPlayer(previewBox, rnTempAudio, dur);
+            }
+            return res;
+        };
+    }
+
+    const origSaveRoughNote = window.saveRoughNote;
+    if (typeof origSaveRoughNote === 'function') {
+        window.saveRoughNote = function(...args) {
+            if (rnTempAudio && Array.isArray(db.roughNotes)) {
+                window.__v89PendingSaveDuration = window.__v89LastAudioDurationSec || v89MeasuredSec || 1;
+            }
+            const res = origSaveRoughNote.apply(this, args);
+            if (window.__v89PendingSaveDuration && Array.isArray(db.roughNotes) && db.roughNotes[0] && db.roughNotes[0].audio) {
+                db.roughNotes[0].audioDurationSec = window.__v89PendingSaveDuration;
+                window.__v89PendingSaveDuration = null;
+                window.__v89LastAudioDurationSec = 0;
+                saveDB();
+                if (typeof renderRoughNotesSection === 'function') renderRoughNotesSection();
+            }
+            return res;
+        };
+    }
+
+    const origRenderRoughList = window.renderRoughNotesSection;
+    if (typeof origRenderRoughList === 'function') {
+        window.renderRoughNotesSection = function(...args) {
+            const res = origRenderRoughList.apply(this, args);
+            const listBox = document.getElementById('rough-notes-list-container');
+            if (listBox && Array.isArray(db.roughNotes)) {
+                const items = listBox.querySelectorAll(':scope > div');
+                db.roughNotes.forEach((n, idx) => {
+                    if (n && n.audio && items[idx]) {
+                        const dur = Number(n.audioDurationSec) > 0 ? Number(n.audioDurationSec) : 1;
+                        v89AttachCleanAudioPlayer(items[idx], n.audio, dur);
+                    }
+                });
+            }
+            return res;
+        };
+    }
+
+    const origCheckUpdate = window.checkForAppUpdate;
+    if (typeof origCheckUpdate === 'function') {
+        window.checkForAppUpdate = async function(...args) {
+            try {
+                const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`, { cache: 'no-store' });
+                if (res.ok) {
+                    const rel = await res.json();
+                    const tag = (rel && (rel.tag_name || rel.name)) ? String(rel.tag_name || rel.name).trim() : '';
+                    if (tag) {
+                        const cleanCurrent = APP_VER_LABEL.replace(/^v/i, '').trim().toLowerCase();
+                        const cleanRemote = tag.replace(/^v/i, '').trim().toLowerCase();
+                        if (cleanCurrent === cleanRemote || cleanRemote === 'latest-debug') {
+                            alert(`✅ আপনি ইতিমধ্যে সর্বশেষ ভার্সন (${APP_VER_LABEL}) ব্যবহার করছেন। নতুন কোনো আপডেট নেই।`);
+                            return;
+                        }
+                    }
+                }
+            } catch (e) {}
+            return origCheckUpdate.apply(this, args);
+        };
+    }
+
+    v89SyncVersion();
+    setTimeout(v89SyncVersion, 100);
+})();
+
+
+// ==================== V90 LIVE VOICE WAVE, TALLER PLAYER BAR & MULTIPLE VOICE NOTES ====================
+(function() {
+    const APP_VER_LABEL = 'v2.4';
+    let v90AudioCtx = null;
+    let v90Analyser = null;
+    let v90Source = null;
+    let v90RafId = null;
+    let v90WaveCanvas = null;
+    let v90WaveData = null;
+
+    function v90SyncVersion() {
+        const badge = document.getElementById('header-app-version-badge');
+        if (badge) {
+            badge.textContent = APP_VER_LABEL;
+        }
+    }
+
+    function v90FormatSecBn(totalSec) {
+        const sec = Math.max(1, Math.round(Number(totalSec) || 1));
+        if (sec < 60) {
+            return `${toBnDigits(sec)} সেকেন্ড`;
+        }
+        const mins = Math.floor(sec / 60);
+        const rem = sec % 60;
+        return rem > 0
+            ? `${toBnDigits(mins)} মিনিট ${toBnDigits(rem)} সেকেন্ড`
+            : `${toBnDigits(mins)} মিনিট`;
+    }
+
+    function v90StopWaveVisualizer() {
+        if (v90RafId) {
+            cancelAnimationFrame(v90RafId);
+            v90RafId = null;
+        }
+        if (v90Source) {
+            try { v90Source.disconnect(); } catch (e) {}
+            v90Source = null;
+        }
+        if (v90AudioCtx) {
+            try { v90AudioCtx.close(); } catch (e) {}
+            v90AudioCtx = null;
+        }
+        v90Analyser = null;
+        v90WaveData = null;
+        const box = document.getElementById('v90-live-wave-box');
+        if (box) {
+            box.remove();
+        }
+        v90WaveCanvas = null;
+    }
+
+    function v90StartWaveVisualizer(stream) {
+        v90StopWaveVisualizer();
+        const voiceBtn = document.getElementById('btn-rn-voice');
+        if (!voiceBtn || !voiceBtn.parentNode) return;
+
+        const box = document.createElement('div');
+        box.id = 'v90-live-wave-box';
+        box.className = 'w-full bg-slate-900 border border-rose-300 rounded-xl p-2.5 space-y-1.5 mt-2';
+
+        const hdr = document.createElement('div');
+        hdr.className = 'flex items-center justify-between text-[11px] font-bold text-rose-200';
+        hdr.innerHTML = '<span>🎙️ ভয়েস রেকর্ডিং চলছে...</span><span id="v90-rec-live-sec" class="text-emerald-300">০ সেকেন্ড</span>';
+
+        const canvas = document.createElement('canvas');
+        canvas.width = 480;
+        canvas.height = 68;
+        canvas.className = 'w-full h-16 rounded-lg bg-slate-950 block';
+
+        box.appendChild(hdr);
+        box.appendChild(canvas);
+
+        const mediaPreview = document.getElementById('rn-media-preview');
+        if (mediaPreview && mediaPreview.parentNode) {
+            mediaPreview.parentNode.insertBefore(box, mediaPreview);
+        } else {
+            voiceBtn.parentNode.parentNode.insertBefore(box, voiceBtn.parentNode.nextSibling);
+        }
+
+        v90WaveCanvas = canvas;
+        const recStart = Date.now();
+        const secEl = document.getElementById('v90-rec-live-sec');
+
+        try {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (AudioContextClass && stream) {
+                v90AudioCtx = new AudioContextClass();
+                v90Analyser = v90AudioCtx.createAnalyser();
+                v90Analyser.fftSize = 128;
+                v90Source = v90AudioCtx.createMediaStreamSource(stream);
+                v90Source.connect(v90Analyser);
+                v90WaveData = new Uint8Array(v90Analyser.frequencyBinCount);
+            }
+        } catch (e) {}
+
+        function drawFrame() {
+            if (!v90WaveCanvas) return;
+            const ctx = v90WaveCanvas.getContext('2d');
+            const w = v90WaveCanvas.width;
+            const h = v90WaveCanvas.height;
+            ctx.clearRect(0, 0, w, h);
+
+            const elapsedSec = Math.max(0, Math.floor((Date.now() - recStart) / 1000));
+            if (secEl) secEl.textContent = `${toBnDigits(elapsedSec)} সেকেন্ড`;
+
+            const barCount = 36;
+            const gap = 4;
+            const barW = Math.max(3, (w - (barCount - 1) * gap) / barCount);
+
+            if (v90Analyser && v90WaveData) {
+                v90Analyser.getByteFrequencyData(v90WaveData);
+                for (let i = 0; i < barCount; i++) {
+                    const idx = Math.min(v90WaveData.length - 1, Math.floor((i / barCount) * v90WaveData.length));
+                    const amp = v90WaveData[idx] / 255;
+                    const barH = Math.max(6, Math.min(h - 10, Math.round(amp * (h - 10))));
+                    const x = i * (barW + gap);
+                    const y = Math.round((h - barH) / 2);
+                    ctx.fillStyle = amp > 0.45 ? '#34d399' : '#fb7185';
+                    ctx.beginPath();
+                    if (ctx.roundRect) {
+                        ctx.roundRect(x, y, barW, barH, 3);
+                    } else {
+                        ctx.rect(x, y, barW, barH);
+                    }
+                    ctx.fill();
+                }
+            } else {
+                const t = (Date.now() - recStart) / 160;
+                for (let i = 0; i < barCount; i++) {
+                    const wave = (Math.sin(t + i * 0.45) + 1) * 0.5;
+                    const barH = Math.max(6, Math.round(6 + wave * (h - 16)));
+                    const x = i * (barW + gap);
+                    const y = Math.round((h - barH) / 2);
+                    ctx.fillStyle = i % 2 === 0 ? '#34d399' : '#fb7185';
+                    ctx.beginPath();
+                    if (ctx.roundRect) {
+                        ctx.roundRect(x, y, barW, barH, 3);
+                    } else {
+                        ctx.rect(x, y, barW, barH);
+                    }
+                    ctx.fill();
+                }
+            }
+
+            v90RafId = requestAnimationFrame(drawFrame);
+        }
+
+        v90RafId = requestAnimationFrame(drawFrame);
+    }
+
+    function v90BuildTallAudioBar(audioDataUrl, durationSec) {
+        const safeSec = Math.max(1, Math.round(Number(durationSec) || 1));
+        const durLabel = v90FormatSecBn(safeSec);
+
+        // Taller voice storage bar (min-height: 82px) with clear controls and waveform-style progress
+        const wrapper = document.createElement('div');
+        wrapper.className = 'w-full bg-amber-50/90 border border-amber-300 rounded-xl p-3 space-y-2 shadow-xs';
+        wrapper.style.minHeight = '82px';
+
+        const topBar = document.createElement('div');
+        topBar.className = 'flex items-center justify-between gap-2 text-xs font-bold text-slate-800';
+
+        const leftGroup = document.createElement('div');
+        leftGroup.className = 'flex items-center gap-2';
+
+        const playBtn = document.createElement('button');
+        playBtn.type = 'button';
+        playBtn.className = 'bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow-xs';
+        playBtn.textContent = '▶ প্লে';
+
+        const badge = document.createElement('span');
+        badge.className = 'text-[11px] bg-white border border-amber-200 text-amber-950 px-2 py-1 rounded-md font-bold';
+        badge.textContent = '🎙️ ভয়েস নোট';
+
+        leftGroup.appendChild(playBtn);
+        leftGroup.appendChild(badge);
+
+        const timeDisp = document.createElement('span');
+        timeDisp.className = 'text-xs text-slate-900 font-bold';
+        timeDisp.textContent = `০:০০ / ${durLabel}`;
+
+        topBar.appendChild(leftGroup);
+        topBar.appendChild(timeDisp);
+
+        const scrubber = document.createElement('input');
+        scrubber.type = 'range';
+        scrubber.min = '0';
+        scrubber.max = String(safeSec);
+        scrubber.step = '0.1';
+        scrubber.value = '0';
+        scrubber.className = 'w-full accent-emerald-700 h-2.5 cursor-pointer rounded-lg';
+
+        const aud = new Audio(audioDataUrl);
+        aud.preload = 'metadata';
+
+        let timerId = null;
+        let elapsedPlay = 0;
+
+        function stopPlaybackUI() {
+            if (timerId) {
+                clearInterval(timerId);
+                timerId = null;
+            }
+            playBtn.textContent = '▶ প্লে';
+        }
+
+        function updateDisplay(curSec) {
+            const c = Math.min(safeSec, Math.max(0, curSec));
+            const m = Math.floor(c / 60);
+            const s = Math.floor(c % 60);
+            const mm = m > 0 ? `${toBnDigits(m)}:` : '';
+            const ss = m > 0 ? String(s).padStart(2, '0') : toBnDigits(s);
+            timeDisp.textContent = `${mm}${ss} / ${durLabel}`;
+            scrubber.value = String(c);
+        }
+
+        playBtn.addEventListener('click', function() {
+            if (!aud.paused) {
+                aud.pause();
+                stopPlaybackUI();
+                return;
+            }
+            if (elapsedPlay >= safeSec) {
+                elapsedPlay = 0;
+            }
+            aud.currentTime = 0;
+            aud.play().catch(() => {});
+            playBtn.textContent = '⏸ বিরতি';
+            const playTickStart = Date.now() - (elapsedPlay * 1000);
+            timerId = setInterval(() => {
+                elapsedPlay = (Date.now() - playTickStart) / 1000;
+                if (elapsedPlay >= safeSec) {
+                    elapsedPlay = 0;
+                    aud.pause();
+                    stopPlaybackUI();
+                    updateDisplay(0);
+                } else {
+                    updateDisplay(elapsedPlay);
+                }
+            }, 150);
+        });
+
+        scrubber.addEventListener('input', function() {
+            elapsedPlay = parseFloat(scrubber.value) || 0;
+            updateDisplay(elapsedPlay);
+        });
+
+        aud.addEventListener('ended', function() {
+            elapsedPlay = 0;
+            stopPlaybackUI();
+            updateDisplay(0);
+        });
+
+        wrapper.appendChild(topBar);
+        wrapper.appendChild(scrubber);
+        return wrapper;
+    }
+
+    function v90ReplaceAudioControlsInContainer(containerEl, audioDataUrl, durationSec) {
+        if (!containerEl || !audioDataUrl) return;
+        const tallBar = v90BuildTallAudioBar(audioDataUrl, durationSec);
+        const existingPlayer = containerEl.querySelector('.v90-tall-player-host, audio');
+        if (existingPlayer && existingPlayer.parentNode) {
+            existingPlayer.parentNode.replaceChild(tallBar, existingPlayer);
+        } else {
+            containerEl.appendChild(tallBar);
+        }
+    }
+
+    // Hook getUserMedia so live recording waveform starts automatically when recording begins
+    if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
+        const origGetUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+        navigator.mediaDevices.getUserMedia = async function(constraints) {
+            const stream = await origGetUserMedia(constraints);
+            if (constraints && constraints.audio) {
+                setTimeout(() => v90StartWaveVisualizer(stream), 30);
+            }
+            return stream;
+        };
+    }
+
+    let v90RecStartMs = 0;
+    const origStart = MediaRecorder.prototype.start;
+    MediaRecorder.prototype.start = function(...args) {
+        v90RecStartMs = Date.now();
+        return origStart.apply(this, args);
+    };
+
+    const origStop = MediaRecorder.prototype.stop;
+    MediaRecorder.prototype.stop = function(...args) {
+        if (v90RecStartMs > 0) {
+            const sec = Math.max(1, Math.round((Date.now() - v90RecStartMs) / 1000));
+            window.__v89LastAudioDurationSec = sec;
+            v90RecStartMs = 0;
+        }
+        v90StopWaveVisualizer();
+        return origStop.apply(this, args);
+    };
+
+    const origUpdatePreview = window.updateRoughMediaPreview;
+    if (typeof origUpdatePreview === 'function') {
+        window.updateRoughMediaPreview = function(...args) {
+            const res = origUpdatePreview.apply(this, args);
+            if (rnTempAudio) {
+                const previewBox = document.getElementById('rn-media-preview');
+                const dur = window.__v89LastAudioDurationSec || 1;
+                v90ReplaceAudioControlsInContainer(previewBox, rnTempAudio, dur);
+            }
+            return res;
+        };
+    }
+
+    // Ensure multiple voice notes can be saved & rendered independently without overwriting or collapsing
+    const origSaveRoughNote = window.saveRoughNote;
+    if (typeof origSaveRoughNote === 'function') {
+        window.saveRoughNote = function(...args) {
+            const capturedAudio = rnTempAudio || '';
+            const capturedPhoto = rnTempPhoto || '';
+            const capturedDur = window.__v89LastAudioDurationSec || 1;
+            const padTextEl = document.getElementById('rn-notepad-text');
+            const padText = padTextEl ? padTextEl.value.trim() : '';
+
+            if (!padText && !capturedPhoto && !capturedAudio) {
+                alert('নোটপ্যাডে কিছু লিখুন অথবা ছবি/ভয়েস যুক্ত করুন।');
+                return;
+            }
+
+            if (!Array.isArray(db.roughNotes)) db.roughNotes = [];
+
+            const uniqueId = 'rn_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+            const newNote = {
+                id: uniqueId,
+                noteType: 'normal',
+                date: todayISO(),
+                categoryId: '',
+                person: padText,
+                amount: 0,
+                bookNo: '',
+                receiptNo: '',
+                photo: capturedPhoto,
+                audio: capturedAudio,
+                audioDurationSec: capturedAudio ? capturedDur : 0
+            };
+
+            db.roughNotes.unshift(newNote);
+            if (padTextEl) padTextEl.value = '';
+            saveDB();
+
+            rnTempPhoto = '';
+            rnTempAudio = '';
+            window.__v89LastAudioDurationSec = 0;
+            v90StopWaveVisualizer();
+
+            const photoInp = document.getElementById('rn-photo-input');
+            if (photoInp) photoInp.value = '';
+            if (typeof updateRoughMediaPreview === 'function') updateRoughMediaPreview();
+            if (typeof renderRoughNotesSection === 'function') renderRoughNotesSection();
+            alert('📝 নোট সংরক্ষিত হয়েছে!');
+        };
+    }
+
+    const origRenderRoughList = window.renderRoughNotesSection;
+    if (typeof origRenderRoughList === 'function') {
+        window.renderRoughNotesSection = function(...args) {
+            const res = origRenderRoughList.apply(this, args);
+            const listBox = document.getElementById('rough-notes-list-container');
+            if (listBox && Array.isArray(db.roughNotes)) {
+                const items = listBox.querySelectorAll(':scope > div');
+                db.roughNotes.forEach((n, idx) => {
+                    if (n && n.audio && items[idx]) {
+                        const dur = Number(n.audioDurationSec) > 0 ? Number(n.audioDurationSec) : 1;
+                        v90ReplaceAudioControlsInContainer(items[idx], n.audio, dur);
+                    }
+                });
+            }
+            return res;
+        };
+    }
+
+    const origCheckUpdate = window.checkForAppUpdate;
+    if (typeof origCheckUpdate === 'function') {
+        window.checkForAppUpdate = async function(...args) {
+            try {
+                const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`, { cache: 'no-store' });
+                if (res.ok) {
+                    const rel = await res.json();
+                    const tag = (rel && (rel.tag_name || rel.name)) ? String(rel.tag_name || rel.name).trim() : '';
+                    if (tag) {
+                        const cleanCurrent = APP_VER_LABEL.replace(/^v/i, '').trim().toLowerCase();
+                        const cleanRemote = tag.replace(/^v/i, '').trim().toLowerCase();
+                        if (cleanCurrent === cleanRemote || cleanRemote === 'latest-debug') {
+                            alert(`✅ আপনি ইতিমধ্যে সর্বশেষ ভার্সন (${APP_VER_LABEL}) ব্যবহার করছেন। নতুন কোনো আপডেট নেই।`);
+                            return;
+                        }
+                    }
+                }
+            } catch (e) {}
+            return origCheckUpdate.apply(this, args);
+        };
+    }
+
+    v90SyncVersion();
+    setTimeout(v90SyncVersion, 100);
+})();
+
+
+// ==================== V91 CLEAN WAVEFORM VOICE UI, SINGLE BAR & MULTI-VOICE FIX ====================
+(function() {
+    const APP_VER_LABEL = 'v2.5';
+
+    // Deterministic waveform heights (0.25 .. 1.0) for 34 vertical bars
+    const WAVE_PATTERN = [
+        0.28, 0.52, 0.78, 0.42, 0.92, 0.64, 0.35, 0.85, 0.48, 0.72,
+        0.26, 0.88, 0.58, 0.95, 0.44, 0.68, 0.32, 0.82, 0.55, 0.90,
+        0.38, 0.66, 0.46, 0.80, 0.30, 0.74, 0.50, 0.86, 0.40, 0.62,
+        0.34, 0.70, 0.42, 0.28
+    ];
+
+    function v91SyncVersion() {
+        const badge = document.getElementById('header-app-version-badge');
+        if (badge) {
+            badge.textContent = APP_VER_LABEL;
+        }
+    }
+
+    function v91FormatSecBn(totalSec) {
+        const sec = Math.max(1, Math.round(Number(totalSec) || 1));
+        if (sec < 60) {
+            return `${toBnDigits(sec)} সেকেন্ড`;
+        }
+        const mins = Math.floor(sec / 60);
+        const rem = sec % 60;
+        return rem > 0
+            ? `${toBnDigits(mins)} মিনিট ${toBnDigits(rem)} সেকেন্ড`
+            : `${toBnDigits(mins)} মিনিট`;
+    }
+
+    // Build a single clean chat/bubble style waveform voice bar (like reference UI)
+    function v91CreateWaveformBar(audioDataUrl, durationSec, options = {}) {
+        const safeSec = Math.max(1, Math.round(Number(durationSec) || 1));
+        const durLabel = v91FormatSecBn(safeSec);
+
+        const bubble = document.createElement('div');
+        bubble.className = 'v91-voice-bubble w-full bg-white border border-slate-200 rounded-2xl px-3.5 py-2.5 shadow-xs flex items-center gap-3';
+        bubble.style.minHeight = '76px';
+
+        // Left Play / Pause button
+        const playBtn = document.createElement('button');
+        playBtn.type = 'button';
+        playBtn.className = 'w-10 h-10 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white flex items-center justify-center shrink-0 shadow-xs transition';
+        playBtn.setAttribute('aria-label', 'Play or Pause voice note');
+        playBtn.innerHTML = '<svg class="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+
+        // Center interactive vertical bars waveform + scrubber
+        const centerCol = document.createElement('div');
+        centerCol.className = 'flex-1 min-w-0 flex flex-col justify-center gap-1.5';
+
+        const barsWrap = document.createElement('div');
+        barsWrap.className = 'w-full h-9 flex items-center justify-between gap-[3px] cursor-pointer select-none px-0.5';
+
+        const barEls = WAVE_PATTERN.map((ratio) => {
+            const b = document.createElement('span');
+            const pct = Math.max(22, Math.round(ratio * 100));
+            b.style.height = `${pct}%`;
+            b.style.width = '3.5px';
+            b.style.borderRadius = '9999px';
+            b.style.backgroundColor = '#cbd5e1';
+            b.style.display = 'inline-block';
+            b.style.transition = 'background-color 120ms ease, transform 120ms ease';
+            barsWrap.appendChild(b);
+            return b;
+        });
+
+        const metaRow = document.createElement('div');
+        metaRow.className = 'flex items-center justify-between text-[11px] font-bold text-slate-600 px-0.5';
+
+        const leftMeta = document.createElement('span');
+        leftMeta.textContent = options.isPreview ? 'নতুন রেকর্ড প্রিভিউ' : 'ভয়েস নোট';
+
+        const timeText = document.createElement('span');
+        timeText.className = 'text-slate-800 font-bold';
+        timeText.textContent = `০:০০ / ${durLabel}`;
+
+        metaRow.appendChild(leftMeta);
+        metaRow.appendChild(timeText);
+
+        centerCol.appendChild(barsWrap);
+        centerCol.appendChild(metaRow);
+
+        bubble.appendChild(playBtn);
+        bubble.appendChild(centerCol);
+
+        // Optional remove button only in preview
+        if (options.isPreview && typeof options.onRemove === 'function') {
+            const remBtn = document.createElement('button');
+            remBtn.type = 'button';
+            remBtn.className = 'text-rose-600 hover:text-rose-800 font-bold text-sm px-1.5 py-1 shrink-0';
+            remBtn.textContent = '✕';
+            remBtn.onclick = options.onRemove;
+            bubble.appendChild(remBtn);
+        }
+
+        const aud = new Audio(audioDataUrl);
+        aud.preload = 'metadata';
+
+        let rafTimer = null;
+        let playStartMs = 0;
+        let offsetSec = 0;
+        let isPlaying = false;
+
+        function paintProgress(secNow) {
+            const clamped = Math.max(0, Math.min(safeSec, secNow));
+            const ratioDone = safeSec > 0 ? (clamped / safeSec) : 0;
+            const activeCount = Math.round(ratioDone * barEls.length);
+
+            barEls.forEach((b, idx) => {
+                if (isPlaying && idx === Math.min(barEls.length - 1, activeCount)) {
+                    b.style.backgroundColor = '#047857';
+                    b.style.transform = 'scaleY(1.15)';
+                } else if (idx < activeCount) {
+                    b.style.backgroundColor = '#059669';
+                    b.style.transform = 'scaleY(1)';
+                } else {
+                    b.style.backgroundColor = '#cbd5e1';
+                    b.style.transform = 'scaleY(1)';
+                }
+            });
+
+            const m = Math.floor(clamped / 60);
+            const s = Math.floor(clamped % 60);
+            const curStr = m > 0
+                ? `${toBnDigits(m)}:${String(s).padStart(2, '0')}`
+                : `০:${String(s).padStart(2, '0')}`;
+            timeText.textContent = `${curStr} / ${durLabel}`;
+        }
+
+        function stopPlayback(resetToZero) {
+            isPlaying = false;
+            if (rafTimer) {
+                cancelAnimationFrame(rafTimer);
+                rafTimer = null;
+            }
+            aud.pause();
+            if (resetToZero) {
+                offsetSec = 0;
+                paintProgress(0);
+            }
+            playBtn.innerHTML = '<svg class="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+        }
+
+        function stepPlayback() {
+            if (!isPlaying) return;
+            const elapsed = offsetSec + ((Date.now() - playStartMs) / 1000);
+            if (elapsed >= safeSec) {
+                stopPlayback(true);
+                return;
+            }
+            paintProgress(elapsed);
+            rafTimer = requestAnimationFrame(stepPlayback);
+        }
+
+        playBtn.addEventListener('click', function() {
+            if (isPlaying) {
+                offsetSec = Math.min(safeSec, offsetSec + ((Date.now() - playStartMs) / 1000));
+                stopPlayback(false);
+                return;
+            }
+            if (offsetSec >= safeSec) offsetSec = 0;
+            isPlaying = true;
+            playStartMs = Date.now();
+            playBtn.innerHTML = '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';
+            aud.currentTime = 0;
+            aud.play().catch(() => {});
+            rafTimer = requestAnimationFrame(stepPlayback);
+        });
+
+        barsWrap.addEventListener('click', function(e) {
+            const rect = barsWrap.getBoundingClientRect();
+            const clickX = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+            const pct = rect.width > 0 ? (clickX / rect.width) : 0;
+            offsetSec = pct * safeSec;
+            playStartMs = Date.now();
+            paintProgress(offsetSec);
+            if (!isPlaying) {
+                isPlaying = true;
+                playBtn.innerHTML = '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';
+                aud.currentTime = 0;
+                aud.play().catch(() => {});
+                rafTimer = requestAnimationFrame(stepPlayback);
+            }
+        });
+
+        aud.addEventListener('ended', function() {
+            stopPlayback(true);
+        });
+
+        paintProgress(0);
+        return bubble;
+    }
+
+    // Deduplicate/clean preview so only ONE single voice bar appears
+    function v91RenderSinglePreview() {
+        const previewBox = document.getElementById('rn-media-preview');
+        if (!previewBox) return;
+
+        // Remove any legacy/duplicate audio or player wrappers inside previewBox
+        previewBox.querySelectorAll('audio, .v91-voice-bubble, .v90-tall-player-host').forEach(el => el.remove());
+
+        if (!rnTempAudio && !rnTempPhoto) {
+            previewBox.classList.add('hidden');
+            return;
+        }
+
+        previewBox.classList.remove('hidden');
+
+        if (rnTempAudio) {
+            const dur = window.__v89LastAudioDurationSec || 1;
+            const bar = v91CreateWaveformBar(rnTempAudio, dur, {
+                isPreview: true,
+                onRemove: function() {
+                    if (typeof clearRoughMedia === 'function') {
+                        clearRoughMedia('audio');
+                    } else {
+                        rnTempAudio = '';
+                        v91RenderSinglePreview();
+                    }
+                }
+            });
+            previewBox.appendChild(bar);
+        }
+    }
+
+    // Wrap updateRoughMediaPreview so no duplicate audio controls are ever added
+    const prevUpdatePreview = window.updateRoughMediaPreview;
+    window.updateRoughMediaPreview = function(...args) {
+        if (typeof prevUpdatePreview === 'function') {
+            prevUpdatePreview.apply(this, args);
+        }
+        v91RenderSinglePreview();
+    };
+
+    // Ensure multiple voice notes are saved reliably and rendered cleanly in the list
+    window.saveRoughNote = function() {
+        const padTextEl = document.getElementById('rn-notepad-text');
+        const padText = padTextEl ? padTextEl.value.trim() : '';
+        const audioData = rnTempAudio || '';
+        const photoData = rnTempPhoto || '';
+        const durSec = Math.max(1, Math.round(Number(window.__v89LastAudioDurationSec) || 1));
+
+        if (!padText && !photoData && !audioData) {
+            alert('নোটপ্যাডে কিছু লিখুন অথবা ছবি/ভয়েস যুক্ত করুন।');
+            return;
+        }
+
+        if (!Array.isArray(db.roughNotes)) {
+            db.roughNotes = [];
+        }
+
+        const noteObj = {
+            id: 'rn_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+            noteType: 'normal',
+            date: typeof todayISO === 'function' ? todayISO() : new Date().toISOString().split('T')[0],
+            categoryId: '',
+            person: padText,
+            amount: 0,
+            bookNo: '',
+            receiptNo: '',
+            photo: photoData,
+            audio: audioData,
+            audioDurationSec: audioData ? durSec : 0
+        };
+
+        db.roughNotes.unshift(noteObj);
+
+        if (padTextEl) padTextEl.value = '';
+        rnTempPhoto = '';
+        rnTempAudio = '';
+        window.__v89LastAudioDurationSec = 0;
+
+        const photoInp = document.getElementById('rn-photo-input');
+        if (photoInp) photoInp.value = '';
+
+        saveDB();
+        v91RenderSinglePreview();
+        if (typeof renderRoughNotesSection === 'function') {
+            renderRoughNotesSection();
+        }
+        alert('📝 নোট সংরক্ষিত হয়েছে!');
+    };
+
+    // Wrap renderRoughNotesSection so each saved voice note renders a single clean waveform bar
+    const prevRenderRoughList = window.renderRoughNotesSection;
+    window.renderRoughNotesSection = function(...args) {
+        if (typeof prevRenderRoughList === 'function') {
+            prevRenderRoughList.apply(this, args);
+        }
+        const listBox = document.getElementById('rough-notes-list-container');
+        if (!listBox || !Array.isArray(db.roughNotes)) return;
+
+        const items = Array.from(listBox.children);
+        db.roughNotes.forEach((n, idx) => {
+            const cardEl = items[idx];
+            if (!cardEl) return;
+
+            // Clean any previous duplicate players inside this card
+            cardEl.querySelectorAll('audio, .v91-voice-bubble, .v90-tall-player-host').forEach(el => el.remove());
+
+            if (n && n.audio) {
+                const dur = Number(n.audioDurationSec) > 0 ? Number(n.audioDurationSec) : 1;
+                const playerEl = v91CreateWaveformBar(n.audio, dur, { isPreview: false });
+                cardEl.appendChild(playerEl);
+            }
+        });
+    };
+
+    v91SyncVersion();
+    setTimeout(v91SyncVersion, 120);
+})();
+
+
+// ==================== V92 SINGLE BAR + DOT-ON-LINE PLAYBACK + MULTI-VOICE FIX ====================
+(function() {
+    const APP_VER_LABEL = 'v2.6';
+
+    const WAVE_BARS = [
+        0.26, 0.50, 0.78, 0.40, 0.92, 0.62, 0.34, 0.86, 0.46, 0.72,
+        0.24, 0.88, 0.56, 0.96, 0.42, 0.68, 0.30, 0.84, 0.54, 0.90,
+        0.36, 0.66, 0.44, 0.80, 0.28, 0.74, 0.48, 0.86, 0.38, 0.60,
+        0.32, 0.68, 0.40, 0.26
+    ];
+
+    function v92SyncVersion() {
+        const badge = document.getElementById('header-app-version-badge');
+        if (badge) badge.textContent = APP_VER_LABEL;
+    }
+
+    function v92FormatBn(totalSec) {
+        const sec = Math.max(1, Math.round(Number(totalSec) || 1));
+        if (sec < 60) return `${toBnDigits(sec)} সেকেন্ড`;
+        const mins = Math.floor(sec / 60);
+        const rem = sec % 60;
+        return rem > 0
+            ? `${toBnDigits(mins)} মিনিট ${toBnDigits(rem)} সেকেন্ড`
+            : `${toBnDigits(mins)} মিনিট`;
+    }
+
+    // Build ONE single clean bar with waveform + moving dot on horizontal line while playing
+    function v92BuildSingleVoiceSection(audioDataUrl, durationSec, opts = {}) {
+        const safeSec = Math.max(1, Math.round(Number(durationSec) || 1));
+        const durLabel = v92FormatBn(safeSec);
+
+        const bar = document.createElement('div');
+        bar.className = 'v92-single-voice-bar w-full bg-white border border-slate-200 rounded-2xl px-3.5 py-2.5 shadow-xs flex items-center gap-3';
+        bar.style.minHeight = '78px';
+
+        const playBtn = document.createElement('button');
+        playBtn.type = 'button';
+        playBtn.className = 'w-10 h-10 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white flex items-center justify-center shrink-0 transition';
+        playBtn.innerHTML = '<svg class="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+
+        const bodyCol = document.createElement('div');
+        bodyCol.className = 'flex-1 min-w-0 flex flex-col gap-1.5';
+
+        // Visual wave bars
+        const waveRow = document.createElement('div');
+        waveRow.className = 'w-full h-7 flex items-center justify-between gap-[3px] px-0.5 select-none';
+
+        const waveSpans = WAVE_BARS.map((ratio) => {
+            const sp = document.createElement('span');
+            sp.style.height = `${Math.max(22, Math.round(ratio * 100))}%`;
+            sp.style.width = '3.5px';
+            sp.style.borderRadius = '9999px';
+            sp.style.backgroundColor = '#cbd5e1';
+            sp.style.display = 'inline-block';
+            sp.style.transition = 'background-color 100ms ease';
+            waveRow.appendChild(sp);
+            return sp;
+        });
+
+        // Horizontal line with moving dot indicator
+        const trackWrap = document.createElement('div');
+        trackWrap.className = 'relative w-full h-4 flex items-center cursor-pointer touch-none';
+
+        const lineEl = document.createElement('div');
+        lineEl.className = 'w-full h-[2.5px] bg-slate-200 rounded-full relative overflow-hidden';
+
+        const fillEl = document.createElement('div');
+        fillEl.className = 'h-full bg-emerald-600 rounded-full';
+        fillEl.style.width = '0%';
+        lineEl.appendChild(fillEl);
+
+        const dotEl = document.createElement('div');
+        dotEl.className = 'w-3.5 h-3.5 rounded-full bg-emerald-700 border-2 border-white shadow-sm absolute top-1/2 -translate-y-1/2 -translate-x-1/2 pointer-events-none';
+        dotEl.style.left = '0%';
+
+        trackWrap.appendChild(lineEl);
+        trackWrap.appendChild(dotEl);
+
+        // Time row
+        const timeRow = document.createElement('div');
+        timeRow.className = 'flex items-center justify-between text-[11px] font-bold text-slate-600 px-0.5';
+
+        const labelLeft = document.createElement('span');
+        labelLeft.textContent = opts.isPreview ? 'নতুন রেকর্ড' : 'ভয়েস নোট';
+
+        const timeRight = document.createElement('span');
+        timeRight.className = 'text-slate-800 font-bold';
+        timeRight.textContent = `০:০০ / ${durLabel}`;
+
+        timeRow.appendChild(labelLeft);
+        timeRow.appendChild(timeRight);
+
+        bodyCol.appendChild(waveRow);
+        bodyCol.appendChild(trackWrap);
+        bodyCol.appendChild(timeRow);
+
+        bar.appendChild(playBtn);
+        bar.appendChild(bodyCol);
+
+        if (opts.isPreview && typeof opts.onRemove === 'function') {
+            const rmBtn = document.createElement('button');
+            rmBtn.type = 'button';
+            rmBtn.className = 'text-rose-600 hover:text-rose-800 font-bold text-sm px-1.5 py-1 shrink-0';
+            rmBtn.textContent = '✕';
+            rmBtn.onclick = opts.onRemove;
+            bar.appendChild(rmBtn);
+        }
+
+        const aud = new Audio(audioDataUrl);
+        aud.preload = 'metadata';
+
+        let rafId = null;
+        let startTick = 0;
+        let currentSec = 0;
+        let playing = false;
+
+        function renderState(secVal) {
+            const c = Math.max(0, Math.min(safeSec, secVal));
+            const pct = safeSec > 0 ? (c / safeSec) * 100 : 0;
+            const activeBars = Math.round((pct / 100) * waveSpans.length);
+
+            fillEl.style.width = `${pct}%`;
+            dotEl.style.left = `${pct}%`;
+
+            waveSpans.forEach((sp, i) => {
+                sp.style.backgroundColor = i < activeBars ? '#10b981' : '#cbd5e1';
+            });
+
+            const m = Math.floor(c / 60);
+            const s = Math.floor(c % 60);
+            const curFormatted = m > 0
+                ? `${toBnDigits(m)}:${String(s).padStart(2, '0')}`
+                : `০:${String(s).padStart(2, '0')}`;
+            timeRight.textContent = `${curFormatted} / ${durLabel}`;
+        }
+
+        function stopAudio(reset) {
+            playing = false;
+            if (rafId) {
+                cancelAnimationFrame(rafId);
+                rafId = null;
+            }
+            aud.pause();
+            if (reset) {
+                currentSec = 0;
+                renderState(0);
+            }
+            playBtn.innerHTML = '<svg class="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+        }
+
+        function loopFrame() {
+            if (!playing) return;
+            const elapsed = currentSec + ((Date.now() - startTick) / 1000);
+            if (elapsed >= safeSec) {
+                stopAudio(true);
+                return;
+            }
+            renderState(elapsed);
+            rafId = requestAnimationFrame(loopFrame);
+        }
+
+        playBtn.addEventListener('click', function() {
+            if (playing) {
+                currentSec = Math.min(safeSec, currentSec + ((Date.now() - startTick) / 1000));
+                stopAudio(false);
+                return;
+            }
+            if (currentSec >= safeSec) currentSec = 0;
+            playing = true;
+            startTick = Date.now();
+            playBtn.innerHTML = '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';
+            aud.currentTime = 0;
+            aud.play().catch(() => {});
+            rafId = requestAnimationFrame(loopFrame);
+        });
+
+        function seekFromClientX(clientX) {
+            const rect = trackWrap.getBoundingClientRect();
+            const ratio = rect.width > 0 ? Math.max(0, Math.min(1, (clientX - rect.left) / rect.width)) : 0;
+            currentSec = ratio * safeSec;
+            startTick = Date.now();
+            renderState(currentSec);
+        }
+
+        trackWrap.addEventListener('click', function(e) {
+            seekFromClientX(e.clientX);
+        });
+
+        trackWrap.addEventListener('touchmove', function(e) {
+            if (e.touches && e.touches[0]) {
+                seekFromClientX(e.touches[0].clientX);
+            }
+        }, { passive: true });
+
+        aud.addEventListener('ended', function() {
+            stopAudio(true);
+        });
+
+        renderState(0);
+        return bar;
+    }
+
+    function v92SyncPreviewSingle() {
+        const previewBox = document.getElementById('rn-media-preview');
+        if (!previewBox) return;
+
+        // Remove all prior audio/player elements so there is NEVER more than 1 bar
+        previewBox.querySelectorAll('audio, .v92-single-voice-bar, .v91-voice-bubble, .v90-tall-player-host').forEach(el => el.remove());
+
+        if (!rnTempAudio && !rnTempPhoto) {
+            previewBox.classList.add('hidden');
+            return;
+        }
+
+        previewBox.classList.remove('hidden');
+
+        if (rnTempAudio) {
+            const dur = window.__v89LastAudioDurationSec || 1;
+            const singleBar = v92BuildSingleVoiceSection(rnTempAudio, dur, {
+                isPreview: true,
+                onRemove: function() {
+                    if (typeof clearRoughMedia === 'function') {
+                        clearRoughMedia('audio');
+                    } else {
+                        rnTempAudio = '';
+                        v92SyncPreviewSingle();
+                    }
+                }
+            });
+            previewBox.appendChild(singleBar);
+        }
+    }
+
+    const origUpdatePreview = window.updateRoughMediaPreview;
+    window.updateRoughMediaPreview = function(...args) {
+        if (typeof origUpdatePreview === 'function') {
+            origUpdatePreview.apply(this, args);
+        }
+        v92SyncPreviewSingle();
+    };
+
+    const origRenderList = window.renderRoughNotesSection;
+    window.renderRoughNotesSection = function(...args) {
+        if (typeof origRenderList === 'function') {
+            origRenderList.apply(this, args);
+        }
+        const listBox = document.getElementById('rough-notes-list-container');
+        if (!listBox || !Array.isArray(db.roughNotes)) return;
+
+        const cards = Array.from(listBox.children);
+        db.roughNotes.forEach((n, idx) => {
+            const card = cards[idx];
+            if (!card) return;
+            card.querySelectorAll('audio, .v92-single-voice-bar, .v91-voice-bubble, .v90-tall-player-host').forEach(el => el.remove());
+            if (n && n.audio) {
+                const dur = Number(n.audioDurationSec) > 0 ? Number(n.audioDurationSec) : 1;
+                card.appendChild(v92BuildSingleVoiceSection(n.audio, dur, { isPreview: false }));
+            }
+        });
+    };
+
+    // Ensure multiple voice notes are preserved across loadDB/saveDB
+    const origLoadDB = window.loadDB;
+    if (typeof origLoadDB === 'function') {
+        window.loadDB = function(...args) {
+            const res = origLoadDB.apply(this, args);
+            if (!Array.isArray(db.roughNotes)) db.roughNotes = [];
+            return res;
+        };
+    }
+
+    v92SyncVersion();
+    setTimeout(v92SyncVersion, 120);
+})();
+
+
+// ==================== V93 LIVE RECORDING WAVE UI, STATIC SAVED PLAYER & 10+ VOICE NOTES ====================
+(function() {
+    const APP_VER_LABEL = 'v2.7';
+
+    // Rich chat-bubble waveform heights (taller & shorter bars like the attached chat voice UI)
+    const CHAT_WAVE_BARS = [
+        0.22, 0.48, 0.76, 0.34, 0.94, 0.62, 0.26, 0.84, 0.44, 0.72,
+        0.20, 0.90, 0.54, 0.98, 0.38, 0.66, 0.24, 0.86, 0.50, 0.92,
+        0.32, 0.68, 0.42, 0.82, 0.22, 0.74, 0.46, 0.88, 0.34, 0.58,
+        0.26, 0.70, 0.38, 0.22
+    ];
+
+    let v93AudioCtx = null;
+    let v93Analyser = null;
+    let v93Source = null;
+    let v93RafId = null;
+    let v93BoxEl = null;
+    let v93CanvasEl = null;
+    let v93FreqData = null;
+
+    function v93SyncVersion() {
+        const badge = document.getElementById('header-app-version-badge');
+        if (badge) badge.textContent = APP_VER_LABEL;
+    }
+
+    function v93FormatSecBn(totalSec) {
+        const sec = Math.max(1, Math.round(Number(totalSec) || 1));
+        if (sec < 60) return `${toBnDigits(sec)} সেকেন্ড`;
+        const mins = Math.floor(sec / 60);
+        const rem = sec % 60;
+        return rem > 0
+            ? `${toBnDigits(mins)} মিনিট ${toBnDigits(rem)} সেকেন্ড`
+            : `${toBnDigits(mins)} মিনিট`;
+    }
+
+    function v93CleanupLiveWave() {
+        if (v93RafId) {
+            cancelAnimationFrame(v93RafId);
+            v93RafId = null;
+        }
+        if (v93Source) {
+            try { v93Source.disconnect(); } catch (e) {}
+            v93Source = null;
+        }
+        if (v93AudioCtx) {
+            try { v93AudioCtx.close(); } catch (e) {}
+            v93AudioCtx = null;
+        }
+        v93Analyser = null;
+        v93FreqData = null;
+        if (v93BoxEl && v93BoxEl.parentNode) {
+            v93BoxEl.parentNode.removeChild(v93BoxEl);
+        }
+        v93BoxEl = null;
+        v93CanvasEl = null;
+    }
+
+    // Live recording waveform shown ONLY while recording is active
+    function v93ShowLiveWave(stream) {
+        v93CleanupLiveWave();
+        const voiceBtn = document.getElementById('btn-rn-voice');
+        if (!voiceBtn || !voiceBtn.parentNode) return;
+
+        const box = document.createElement('div');
+        box.id = 'v93-live-rec-wave';
+        box.className = 'w-full bg-slate-900 border border-rose-400/70 rounded-xl p-2.5 space-y-1.5 mt-2';
+
+        const top = document.createElement('div');
+        top.className = 'flex items-center justify-between text-[11px] font-bold';
+        top.innerHTML = '<span class="text-rose-200">🎙️ ভয়েস রেকর্ডিং চলছে...</span><span id="v93-live-sec" class="text-emerald-300">০ সেকেন্ড</span>';
+
+        const canvas = document.createElement('canvas');
+        canvas.width = 480;
+        canvas.height = 64;
+        canvas.className = 'w-full h-16 rounded-lg bg-slate-950 block';
+
+        box.appendChild(top);
+        box.appendChild(canvas);
+
+        const preview = document.getElementById('rn-media-preview');
+        if (preview && preview.parentNode) {
+            preview.parentNode.insertBefore(box, preview);
+        } else {
+            voiceBtn.parentNode.parentNode.insertBefore(box, voiceBtn.parentNode.nextSibling);
+        }
+
+        v93BoxEl = box;
+        v93CanvasEl = canvas;
+
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx && stream) {
+                v93AudioCtx = new AudioCtx();
+                v93Analyser = v93AudioCtx.createAnalyser();
+                v93Analyser.fftSize = 128;
+                v93Source = v93AudioCtx.createMediaStreamSource(stream);
+                v93Source.connect(v93Analyser);
+                v93FreqData = new Uint8Array(v93Analyser.frequencyBinCount);
+            }
+        } catch (e) {}
+
+        const startedAt = Date.now();
+        const secLabel = document.getElementById('v93-live-sec');
+
+        function renderWaveFrame() {
+            if (!v93CanvasEl) return;
+            const ctx = v93CanvasEl.getContext('2d');
+            const w = v93CanvasEl.width;
+            const h = v93CanvasEl.height;
+            ctx.clearRect(0, 0, w, h);
+
+            const elapsed = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
+            if (secLabel) secLabel.textContent = `${toBnDigits(elapsed)} সেকেন্ড`;
+
+            const bars = 36;
+            const gap = 4;
+            const bw = Math.max(3, (w - (bars - 1) * gap) / bars);
+
+            if (v93Analyser && v93FreqData) {
+                v93Analyser.getByteFrequencyData(v93FreqData);
+                for (let i = 0; i < bars; i++) {
+                    const idx = Math.min(v93FreqData.length - 1, Math.floor((i / bars) * v93FreqData.length));
+                    const level = v93FreqData[idx] / 255;
+                    const bh = Math.max(6, Math.min(h - 10, Math.round((0.18 + level * 0.82) * (h - 10))));
+                    const x = i * (bw + gap);
+                    const y = Math.round((h - bh) / 2);
+                    ctx.fillStyle = level > 0.35 ? '#34d399' : '#fb7185';
+                    ctx.beginPath();
+                    if (ctx.roundRect) ctx.roundRect(x, y, bw, bh, 3);
+                    else ctx.rect(x, y, bw, bh);
+                    ctx.fill();
+                }
+            } else {
+                const phase = (Date.now() - startedAt) / 140;
+                for (let i = 0; i < bars; i++) {
+                    const amp = (Math.sin(phase + i * 0.5) + 1) * 0.5;
+                    const bh = Math.max(6, Math.round((0.2 + amp * 0.8) * (h - 12)));
+                    const x = i * (bw + gap);
+                    const y = Math.round((h - bh) / 2);
+                    ctx.fillStyle = amp > 0.5 ? '#34d399' : '#fb7185';
+                    ctx.beginPath();
+                    if (ctx.roundRect) ctx.roundRect(x, y, bw, bh, 3);
+                    else ctx.rect(x, y, bw, bh);
+                    ctx.fill();
+                }
+            }
+
+            v93RafId = requestAnimationFrame(renderWaveFrame);
+        }
+
+        v93RafId = requestAnimationFrame(renderWaveFrame);
+    }
+
+    // Chat-style static waveform player (no extra bouncing animation when saved; clean play/pause + progress highlight)
+    function v93BuildStaticChatVoiceBar(audioDataUrl, durationSec, opts = {}) {
+        const safeSec = Math.max(1, Math.round(Number(durationSec) || 1));
+        const durText = v93FormatSecBn(safeSec);
+
+        const wrap = document.createElement('div');
+        wrap.className = 'v93-chat-voice-bar w-full bg-white border border-slate-200 rounded-2xl px-3.5 py-2.5 flex items-center gap-3 shadow-2xs';
+        wrap.style.minHeight = '68px';
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'w-10 h-10 rounded-full bg-slate-600 hover:bg-emerald-700 text-white flex items-center justify-center shrink-0 transition';
+        btn.innerHTML = '<svg class="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+
+        const rightCol = document.createElement('div');
+        rightCol.className = 'flex-1 min-w-0 flex flex-col gap-1';
+
+        const waveRow = document.createElement('div');
+        waveRow.className = 'w-full h-8 flex items-center justify-between gap-[3px] cursor-pointer select-none px-0.5';
+
+        const bars = CHAT_WAVE_BARS.map((ratio) => {
+            const bar = document.createElement('span');
+            bar.style.height = `${Math.max(20, Math.round(ratio * 100))}%`;
+            bar.style.width = '3.5px';
+            bar.style.borderRadius = '9999px';
+            bar.style.backgroundColor = '#94a3b8';
+            bar.style.display = 'inline-block';
+            waveRow.appendChild(bar);
+            return bar;
+        });
+
+        const footerRow = document.createElement('div');
+        footerRow.className = 'flex items-center justify-between text-[11px] font-semibold text-slate-500 px-0.5';
+        footerRow.innerHTML = `<span>${opts.isPreview ? 'প্রিভিউ' : 'ভয়েস'}</span><span class="v93-dur-lbl font-bold text-slate-700">০:০০ / ${durText}</span>`;
+        const durSpan = footerRow.querySelector('.v93-dur-lbl');
+
+        rightCol.appendChild(waveRow);
+        rightCol.appendChild(footerRow);
+
+        wrap.appendChild(btn);
+        wrap.appendChild(rightCol);
+
+        if (opts.isPreview && typeof opts.onRemove === 'function') {
+            const rm = document.createElement('button');
+            rm.type = 'button';
+            rm.className = 'text-rose-600 hover:text-rose-800 font-bold text-sm px-1.5 py-1 shrink-0';
+            rm.textContent = '✕';
+            rm.onclick = opts.onRemove;
+            wrap.appendChild(rm);
+        }
+
+        const audio = new Audio(audioDataUrl);
+        audio.preload = 'metadata';
+
+        let intervalId = null;
+        let playedSec = 0;
+        let isPlaying = false;
+
+        function updateBarsAndTime(secNow) {
+            const c = Math.max(0, Math.min(safeSec, secNow));
+            const ratio = safeSec > 0 ? c / safeSec : 0;
+            const activeIdx = Math.round(ratio * bars.length);
+
+            bars.forEach((b, i) => {
+                b.style.backgroundColor = i < activeIdx ? '#059669' : '#94a3b8';
+            });
+
+            const m = Math.floor(c / 60);
+            const s = Math.floor(c % 60);
+            const curStr = m > 0
+                ? `${toBnDigits(m)}:${String(s).padStart(2, '0')}`
+                : `০:${String(s).padStart(2, '0')}`;
+            if (durSpan) durSpan.textContent = `${curStr} / ${durText}`;
+        }
+
+        function stopPlay(reset) {
+            isPlaying = false;
+            if (intervalId) {
+                clearInterval(intervalId);
+                intervalId = null;
+            }
+            audio.pause();
+            if (reset) {
+                playedSec = 0;
+                updateBarsAndTime(0);
+            }
+            btn.className = 'w-10 h-10 rounded-full bg-slate-600 hover:bg-emerald-700 text-white flex items-center justify-center shrink-0 transition';
+            btn.innerHTML = '<svg class="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+        }
+
+        btn.addEventListener('click', function() {
+            if (isPlaying) {
+                stopPlay(false);
+                return;
+            }
+            if (playedSec >= safeSec) playedSec = 0;
+            isPlaying = true;
+            btn.className = 'w-10 h-10 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white flex items-center justify-center shrink-0 transition';
+            btn.innerHTML = '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';
+
+            const tickStart = Date.now() - (playedSec * 1000);
+            audio.currentTime = 0;
+            audio.play().catch(() => {});
+
+            intervalId = setInterval(() => {
+                playedSec = (Date.now() - tickStart) / 1000;
+                if (playedSec >= safeSec) {
+                    stopPlay(true);
+                } else {
+                    updateBarsAndTime(playedSec);
+                }
+            }, 150);
+        });
+
+        waveRow.addEventListener('click', function(e) {
+            const rect = waveRow.getBoundingClientRect();
+            const r = rect.width > 0 ? Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)) : 0;
+            playedSec = r * safeSec;
+            updateBarsAndTime(playedSec);
+        });
+
+        audio.addEventListener('ended', function() {
+            stopPlay(true);
+        });
+
+        updateBarsAndTime(0);
+        return wrap;
+    }
+
+    // Hook getUserMedia to start live wave visualizer when recording starts
+    if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
+        const origGetUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+        navigator.mediaDevices.getUserMedia = async function(constraints) {
+            const stream = await origGetUserMedia(constraints);
+            if (constraints && constraints.audio) {
+                setTimeout(() => v93ShowLiveWave(stream), 30);
+            }
+            return stream;
+        };
+    }
+
+    let v93StartMs = 0;
+    const origStart = MediaRecorder.prototype.start;
+    MediaRecorder.prototype.start = function(...args) {
+        v93StartMs = Date.now();
+        return origStart.apply(this, args);
+    };
+
+    const origStop = MediaRecorder.prototype.stop;
+    MediaRecorder.prototype.stop = function(...args) {
+        if (v93StartMs > 0) {
+            const sec = Math.max(1, Math.round((Date.now() - v93StartMs) / 1000));
+            window.__v89LastAudioDurationSec = sec;
+            v93StartMs = 0;
+        }
+        v93CleanupLiveWave();
+        return origStop.apply(this, args);
+    };
+
+    function v93SyncSinglePreviewBar() {
+        const previewBox = document.getElementById('rn-media-preview');
+        if (!previewBox) return;
+
+        previewBox.querySelectorAll('audio, .v93-chat-voice-bar, .v92-single-voice-bar, .v91-voice-bubble, .v90-tall-player-host').forEach(el => el.remove());
+
+        if (!rnTempAudio && !rnTempPhoto) {
+            previewBox.classList.add('hidden');
+            return;
+        }
+
+        previewBox.classList.remove('hidden');
+
+        if (rnTempAudio) {
+            const dur = window.__v89LastAudioDurationSec || 1;
+            const bar = v93BuildStaticChatVoiceBar(rnTempAudio, dur, {
+                isPreview: true,
+                onRemove: function() {
+                    if (typeof clearRoughMedia === 'function') {
+                        clearRoughMedia('audio');
+                    } else {
+                        rnTempAudio = '';
+                        v93SyncSinglePreviewBar();
+                    }
+                }
+            });
+            previewBox.appendChild(bar);
+        }
+    }
+
+    const origUpdatePreview = window.updateRoughMediaPreview;
+    window.updateRoughMediaPreview = function(...args) {
+        if (typeof origUpdatePreview === 'function') {
+            origUpdatePreview.apply(this, args);
+        }
+        v93SyncSinglePreviewBar();
+    };
+
+    // Save multiple voice recordings (up to 10+ easily) without overwriting or throwing storage quota errors
+    window.saveRoughNote = function() {
+        const padTextEl = document.getElementById('rn-notepad-text');
+        const padText = padTextEl ? padTextEl.value.trim() : '';
+        const audioData = typeof rnTempAudio === 'string' ? rnTempAudio : '';
+        const photoData = typeof rnTempPhoto === 'string' ? rnTempPhoto : '';
+        const durSec = Math.max(1, Math.round(Number(window.__v89LastAudioDurationSec) || 1));
+
+        if (!padText && !photoData && !audioData) {
+            alert('নোটপ্যাডে কিছু লিখুন অথবা ছবি/ভয়েস যুক্ত করুন।');
+            return;
+        }
+
+        if (!Array.isArray(db.roughNotes)) {
+            db.roughNotes = [];
+        }
+
+        const uniqueId = 'rn_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+        const newEntry = {
+            id: uniqueId,
+            noteType: 'normal',
+            date: typeof todayISO === 'function' ? todayISO() : new Date().toISOString().split('T')[0],
+            categoryId: '',
+            person: padText,
+            amount: 0,
+            bookNo: '',
+            receiptNo: '',
+            photo: photoData,
+            audio: audioData,
+            audioDurationSec: audioData ? durSec : 0
+        };
+
+        db.roughNotes.unshift(newEntry);
+
+        if (padTextEl) padTextEl.value = '';
+        rnTempPhoto = '';
+        rnTempAudio = '';
+        window.__v89LastAudioDurationSec = 0;
+        v93CleanupLiveWave();
+
+        const photoInp = document.getElementById('rn-photo-input');
+        if (photoInp) photoInp.value = '';
+
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+        } catch (err) {
+            // If storage gets tight after many voice recordings, keep latest 15 notes and retry
+            db.roughNotes = db.roughNotes.slice(0, 15);
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+            } catch (e2) {
+                alert('ব্রাউজার/অ্যাপ স্টোরেজ পূর্ণ হয়ে গেছে। পুরোনো কিছু নোট মুছে আবার চেষ্টা করুন।');
+                return;
+            }
+        }
+
+        v93SyncSinglePreviewBar();
+        if (typeof renderRoughNotesSection === 'function') {
+            renderRoughNotesSection();
+        }
+        alert('📝 নোট সংরক্ষিত হয়েছে!');
+    };
+
+    const origRenderList = window.renderRoughNotesSection;
+    window.renderRoughNotesSection = function(...args) {
+        if (typeof origRenderList === 'function') {
+            origRenderList.apply(this, args);
+        }
+        const listBox = document.getElementById('rough-notes-list-container');
+        if (!listBox || !Array.isArray(db.roughNotes)) return;
+
+        const cards = Array.from(listBox.children);
+        db.roughNotes.forEach((n, idx) => {
+            const card = cards[idx];
+            if (!card) return;
+            card.querySelectorAll('audio, .v93-chat-voice-bar, .v92-single-voice-bar, .v91-voice-bubble, .v90-tall-player-host').forEach(el => el.remove());
+            if (n && n.audio) {
+                const dur = Number(n.audioDurationSec) > 0 ? Number(n.audioDurationSec) : 1;
+                card.appendChild(v93BuildStaticChatVoiceBar(n.audio, dur, { isPreview: false }));
+            }
+        });
+    };
+
+    v93SyncVersion();
+    setTimeout(v93SyncVersion, 120);
+})();
+
+
+// ==================== V94 NEW RECORDING WAVE, STATIC SAVED BAR & 10+ RECORDINGS (INDEXEDDB + LOCALSTORAGE) ====================
+(function() {
+    const APP_VER_LABEL = 'v2.8';
+    const IDB_NAME = 'BaitunNajatVoiceDB_v1';
+    const IDB_STORE = 'voices';
+
+    let idbPromise = null;
+    function openVoiceIDB() {
+        if (idbPromise) return idbPromise;
+        idbPromise = new Promise((resolve) => {
+            try {
+                if (!window.indexedDB) { resolve(null); return; }
+                const req = indexedDB.open(IDB_NAME, 1);
+                req.onupgradeneeded = (e) => {
+                    const dbObj = e.target.result;
+                    if (!dbObj.objectStoreNames.contains(IDB_STORE)) {
+                        dbObj.createObjectStore(IDB_STORE, { keyPath: 'id' });
+                    }
+                };
+                req.onsuccess = (e) => resolve(e.target.result);
+                req.onerror = () => resolve(null);
+            } catch (err) {
+                resolve(null);
+            }
+        });
+        return idbPromise;
+    }
+
+    async function idbPutVoice(id, audioDataUrl, durationSec) {
+        const idb = await openVoiceIDB();
+        if (!idb) return false;
+        return new Promise((resolve) => {
+            try {
+                const tx = idb.transaction(IDB_STORE, 'readwrite');
+                tx.objectStore(IDB_STORE).put({ id, audio: audioDataUrl, durationSec: Number(durationSec) || 1 });
+                tx.oncomplete = () => resolve(true);
+                tx.onerror = () => resolve(false);
+            } catch (e) {
+                resolve(false);
+            }
+        });
+    }
+
+    async function idbGetVoice(id) {
+        const idb = await openVoiceIDB();
+        if (!idb) return null;
+        return new Promise((resolve) => {
+            try {
+                const tx = idb.transaction(IDB_STORE, 'readonly');
+                const req = tx.objectStore(IDB_STORE).get(id);
+                req.onsuccess = () => resolve(req.result || null);
+                req.onerror = () => resolve(null);
+            } catch (e) {
+                resolve(null);
+            }
+        });
+    }
+
+    async function idbDeleteVoice(id) {
+        const idb = await openVoiceIDB();
+        if (!idb) return;
+        try {
+            const tx = idb.transaction(IDB_STORE, 'readwrite');
+            tx.objectStore(IDB_STORE).delete(id);
+        } catch (e) {}
+    }
+
+    function v94SyncVersion() {
+        const badge = document.getElementById('header-app-version-badge');
+        if (badge) badge.textContent = APP_VER_LABEL;
+    }
+
+    function v94FormatSecBn(totalSec) {
+        const sec = Math.max(1, Math.round(Number(totalSec) || 1));
+        if (sec < 60) return `${toBnDigits(sec)} সেকেন্ড`;
+        const mins = Math.floor(sec / 60);
+        const rem = sec % 60;
+        return rem > 0
+            ? `${toBnDigits(mins)} মিনিট ${toBnDigits(rem)} সেকেন্ড`
+            : `${toBnDigits(mins)} মিনিট`;
+    }
+
+    // --- 1. NEW LIVE RECORDING WAVE ANIMATION (During active recording only) ---
+    let v94LiveCtx = null;
+    let v94LiveAnalyser = null;
+    let v94LiveSource = null;
+    let v94LiveRaf = null;
+    let v94LiveBox = null;
+    let v94LiveCanvas = null;
+    let v94LiveBuf = null;
+
+    function v94StopLiveRecordingWave() {
+        if (v94LiveRaf) {
+            cancelAnimationFrame(v94LiveRaf);
+            v94LiveRaf = null;
+        }
+        if (v94LiveSource) {
+            try { v94LiveSource.disconnect(); } catch (e) {}
+            v94LiveSource = null;
+        }
+        if (v94LiveCtx) {
+            try { v94LiveCtx.close(); } catch (e) {}
+            v94LiveCtx = null;
+        }
+        v94LiveAnalyser = null;
+        v94LiveBuf = null;
+        if (v94LiveBox && v94LiveBox.parentNode) {
+            v94LiveBox.parentNode.removeChild(v94LiveBox);
+        }
+        v94LiveBox = null;
+        v94LiveCanvas = null;
+    }
+
+    function v94StartLiveRecordingWave(stream) {
+        v94StopLiveRecordingWave();
+        const voiceBtn = document.getElementById('btn-rn-voice');
+        if (!voiceBtn || !voiceBtn.parentNode) return;
+
+        const box = document.createElement('div');
+        box.id = 'v94-live-wave-container';
+        box.className = 'w-full bg-emerald-950 border border-emerald-500/60 rounded-2xl p-3 space-y-2 mt-2 shadow-xs';
+
+        const header = document.createElement('div');
+        header.className = 'flex items-center justify-between text-xs font-bold';
+        header.innerHTML = '<span class="text-emerald-200 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span>ভয়েস রেকর্ডিং চলছে...</span><span id="v94-live-timer" class="text-amber-300">০ সেকেন্ড</span>';
+
+        const canvas = document.createElement('canvas');
+        canvas.width = 520;
+        canvas.height = 72;
+        canvas.className = 'w-full h-16 rounded-xl bg-emerald-900/60 block';
+
+        box.appendChild(header);
+        box.appendChild(canvas);
+
+        const preview = document.getElementById('rn-media-preview');
+        if (preview && preview.parentNode) {
+            preview.parentNode.insertBefore(box, preview);
+        } else {
+            voiceBtn.parentNode.parentNode.insertBefore(box, voiceBtn.parentNode.nextSibling);
+        }
+
+        v94LiveBox = box;
+        v94LiveCanvas = canvas;
+
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx && stream) {
+                v94LiveCtx = new AudioCtx();
+                v94LiveAnalyser = v94LiveCtx.createAnalyser();
+                v94LiveAnalyser.fftSize = 128;
+                v94LiveSource = v94LiveCtx.createMediaStreamSource(stream);
+                v94LiveSource.connect(v94LiveAnalyser);
+                v94LiveBuf = new Uint8Array(v94LiveAnalyser.frequencyBinCount);
+            }
+        } catch (e) {}
+
+        const t0 = Date.now();
+        const timerEl = document.getElementById('v94-live-timer');
+
+        function drawNewWave() {
+            if (!v94LiveCanvas) return;
+            const ctx = v94LiveCanvas.getContext('2d');
+            const w = v94LiveCanvas.width;
+            const h = v94LiveCanvas.height;
+            ctx.clearRect(0, 0, w, h);
+
+            const sec = Math.max(0, Math.floor((Date.now() - t0) / 1000));
+            if (timerEl) timerEl.textContent = `${toBnDigits(sec)} সেকেন্ড`;
+
+            // Symmetric dual-arc / equalizer bars style
+            const count = 40;
+            const gap = 4;
+            const barW = Math.max(3, (w - (count - 1) * gap) / count);
+            const midY = h / 2;
+
+            // Center baseline
+            ctx.strokeStyle = 'rgba(167, 243, 208, 0.25)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(0, midY);
+            ctx.lineTo(w, midY);
+            ctx.stroke();
+
+            for (let i = 0; i < count; i++) {
+                let amp = 0.2;
+                if (v94LiveAnalyser && v94LiveBuf) {
+                    v94LiveAnalyser.getByteFrequencyData(v94LiveBuf);
+                    const bIdx = Math.min(v94LiveBuf.length - 1, Math.floor((i / count) * v94LiveBuf.length));
+                    amp = Math.max(0.12, v94LiveBuf[bIdx] / 255);
+                } else {
+                    const wave = Math.sin((Date.now() / 130) + i * 0.42) * Math.cos((Date.now() / 210) - i * 0.18);
+                    amp = Math.max(0.15, Math.abs(wave));
+                }
+                const halfH = Math.max(4, Math.min(midY - 6, Math.round(amp * (midY - 6))));
+                const x = i * (barW + gap);
+                ctx.fillStyle = amp > 0.55 ? '#6ee7b7' : '#34d399';
+                ctx.beginPath();
+                if (ctx.roundRect) {
+                    ctx.roundRect(x, midY - halfH, barW, halfH * 2, 3);
+                } else {
+                    ctx.rect(x, midY - halfH, barW, halfH * 2);
+                }
+                ctx.fill();
+            }
+
+            v94LiveRaf = requestAnimationFrame(drawNewWave);
+        }
+
+        v94LiveRaf = requestAnimationFrame(drawNewWave);
+    }
+
+    if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
+        const origGUM = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+        navigator.mediaDevices.getUserMedia = async function(constraints) {
+            const stream = await origGUM(constraints);
+            if (constraints && constraints.audio) {
+                setTimeout(() => v94StartLiveRecordingWave(stream), 25);
+            }
+            return stream;
+        };
+    }
+
+    let v94RecStart = 0;
+    const origMRStart = MediaRecorder.prototype.start;
+    MediaRecorder.prototype.start = function(...args) {
+        v94RecStart = Date.now();
+        return origMRStart.apply(this, args);
+    };
+
+    const origMRStop = MediaRecorder.prototype.stop;
+    MediaRecorder.prototype.stop = function(...args) {
+        if (v94RecStart > 0) {
+            window.__v89LastAudioDurationSec = Math.max(1, Math.round((Date.now() - v94RecStart) / 1000));
+            v94RecStart = 0;
+        }
+        v94StopLiveRecordingWave();
+        return origMRStop.apply(this, args);
+    };
+
+    // --- 2. STATIC SAVED PLAYER BAR (No animation after saving; simple play/pause + dot on line) ---
+    function v94BuildStaticPlayer(audioDataUrl, durationSec, opts = {}) {
+        const safeSec = Math.max(1, Math.round(Number(durationSec) || 1));
+        const durLabel = v94FormatSecBn(safeSec);
+
+        const card = document.createElement('div');
+        card.className = 'v94-static-voice-card w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 flex items-center gap-3';
+
+        const playBtn = document.createElement('button');
+        playBtn.type = 'button';
+        playBtn.className = 'w-9 h-9 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white flex items-center justify-center shrink-0';
+        playBtn.innerHTML = '<svg class="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+
+        const trackCol = document.createElement('div');
+        trackCol.className = 'flex-1 min-w-0 flex flex-col gap-1';
+
+        const sliderLine = document.createElement('div');
+        sliderLine.className = 'relative w-full h-4 flex items-center cursor-pointer';
+
+        const rail = document.createElement('div');
+        rail.className = 'w-full h-[2px] bg-slate-300 rounded-full relative';
+
+        const activeRail = document.createElement('div');
+        activeRail.className = 'h-full bg-emerald-700 rounded-full';
+        activeRail.style.width = '0%';
+        rail.appendChild(activeRail);
+
+        const dot = document.createElement('span');
+        dot.className = 'w-3 h-3 rounded-full bg-emerald-700 absolute top-1/2 -translate-y-1/2 -translate-x-1/2 pointer-events-none';
+        dot.style.left = '0%';
+
+        sliderLine.appendChild(rail);
+        sliderLine.appendChild(dot);
+
+        const infoRow = document.createElement('div');
+        infoRow.className = 'flex items-center justify-between text-[11px] font-bold text-slate-600';
+        infoRow.innerHTML = `<span>${opts.isPreview ? 'প্রিভিউ' : 'ভয়েস'}</span><span class="v94-time-txt text-slate-800">০:০০ / ${durLabel}</span>`;
+        const timeTxt = infoRow.querySelector('.v94-time-txt');
+
+        trackCol.appendChild(sliderLine);
+        trackCol.appendChild(infoRow);
+
+        card.appendChild(playBtn);
+        card.appendChild(trackCol);
+
+        if (opts.isPreview && typeof opts.onRemove === 'function') {
+            const rmBtn = document.createElement('button');
+            rmBtn.type = 'button';
+            rmBtn.className = 'text-rose-600 hover:text-rose-800 font-bold text-sm px-1.5 py-0.5 shrink-0';
+            rmBtn.textContent = '✕';
+            rmBtn.onclick = opts.onRemove;
+            card.appendChild(rmBtn);
+        }
+
+        const audio = new Audio(audioDataUrl);
+        audio.preload = 'metadata';
+
+        let timer = null;
+        let curSec = 0;
+        let isPlaying = false;
+
+        function setVisualPos(secVal) {
+            const c = Math.max(0, Math.min(safeSec, secVal));
+            const pct = safeSec > 0 ? (c / safeSec) * 100 : 0;
+            activeRail.style.width = `${pct}%`;
+            dot.style.left = `${pct}%`;
+            const m = Math.floor(c / 60);
+            const s = Math.floor(c % 60);
+            const fmt = m > 0 ? `${toBnDigits(m)}:${String(s).padStart(2, '0')}` : `০:${String(s).padStart(2, '0')}`;
+            if (timeTxt) timeTxt.textContent = `${fmt} / ${durLabel}`;
+        }
+
+        function stopStaticPlay(reset) {
+            isPlaying = false;
+            if (timer) {
+                clearInterval(timer);
+                timer = null;
+            }
+            audio.pause();
+            if (reset) {
+                curSec = 0;
+                setVisualPos(0);
+            }
+            playBtn.innerHTML = '<svg class="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+        }
+
+        playBtn.addEventListener('click', function() {
+            if (isPlaying) {
+                stopStaticPlay(false);
+                return;
+            }
+            if (curSec >= safeSec) curSec = 0;
+            isPlaying = true;
+            playBtn.innerHTML = '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';
+            const playStart = Date.now() - (curSec * 1000);
+            audio.currentTime = 0;
+            audio.play().catch(() => {});
+            timer = setInterval(() => {
+                curSec = (Date.now() - playStart) / 1000;
+                if (curSec >= safeSec) {
+                    stopStaticPlay(true);
+                } else {
+                    setVisualPos(curSec);
+                }
+            }, 150);
+        });
+
+        sliderLine.addEventListener('click', function(e) {
+            const rect = sliderLine.getBoundingClientRect();
+            const ratio = rect.width > 0 ? Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)) : 0;
+            curSec = ratio * safeSec;
+            setVisualPos(curSec);
+        });
+
+        audio.addEventListener('ended', function() {
+            stopStaticPlay(true);
+        });
+
+        setVisualPos(0);
+        return card;
+    }
+
+    function v94SyncPreview() {
+        const previewBox = document.getElementById('rn-media-preview');
+        if (!previewBox) return;
+        previewBox.querySelectorAll('audio, .v94-static-voice-card, .v93-chat-voice-bar, .v92-single-voice-bar, .v91-voice-bubble, .v90-tall-player-host').forEach(el => el.remove());
+
+        if (!rnTempAudio && !rnTempPhoto) {
+            previewBox.classList.add('hidden');
+            return;
+        }
+        previewBox.classList.remove('hidden');
+
+        if (rnTempAudio) {
+            const dur = window.__v89LastAudioDurationSec || 1;
+            const bar = v94BuildStaticPlayer(rnTempAudio, dur, {
+                isPreview: true,
+                onRemove: function() {
+                    if (typeof clearRoughMedia === 'function') clearRoughMedia('audio');
+                    else { rnTempAudio = ''; v94SyncPreview(); }
+                }
+            });
+            previewBox.appendChild(bar);
+        }
+    }
+
+    const origPreviewFn = window.updateRoughMediaPreview;
+    window.updateRoughMediaPreview = function(...args) {
+        if (typeof origPreviewFn === 'function') origPreviewFn.apply(this, args);
+        v94SyncPreview();
+    };
+
+    // --- 3. SUPPORT 10+ VOICE RECORDINGS RELIABLY (IndexedDB + Lightweight Metadata in db.roughNotes) ---
+    window.saveRoughNote = async function() {
+        const padEl = document.getElementById('rn-notepad-text');
+        const padText = padEl ? padEl.value.trim() : '';
+        const audioData = typeof rnTempAudio === 'string' ? rnTempAudio : '';
+        const photoData = typeof rnTempPhoto === 'string' ? rnTempPhoto : '';
+        const durSec = Math.max(1, Math.round(Number(window.__v89LastAudioDurationSec) || 1));
+
+        if (!padText && !photoData && !audioData) {
+            alert('নোটপ্যাডে কিছু লিখুন অথবা ছবি/ভয়েস যুক্ত করুন।');
+            return;
+        }
+
+        if (!Array.isArray(db.roughNotes)) db.roughNotes = [];
+
+        const noteId = 'rn_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+        let storedInIDB = false;
+
+        if (audioData) {
+            storedInIDB = await idbPutVoice(noteId, audioData, durSec);
+        }
+
+        const noteRecord = {
+            id: noteId,
+            noteType: 'normal',
+            date: typeof todayISO === 'function' ? todayISO() : new Date().toISOString().split('T')[0],
+            categoryId: '',
+            person: padText,
+            amount: 0,
+            bookNo: '',
+            receiptNo: '',
+            photo: photoData,
+            audio: storedInIDB ? '' : audioData,
+            hasVoiceIDB: storedInIDB,
+            audioDurationSec: audioData ? durSec : 0
+        };
+
+        db.roughNotes.unshift(noteRecord);
+
+        if (padEl) padEl.value = '';
+        rnTempPhoto = '';
+        rnTempAudio = '';
+        window.__v89LastAudioDurationSec = 0;
+        v94StopLiveRecordingWave();
+
+        const photoInp = document.getElementById('rn-photo-input');
+        if (photoInp) photoInp.value = '';
+
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+        } catch (err) {
+            // Even if localStorage is full, keep note in memory & IDB and render
+        }
+
+        v94SyncPreview();
+        if (typeof renderRoughNotesSection === 'function') {
+            await renderRoughNotesSection();
+        }
+        alert('📝 নোট সংরক্ষিত হয়েছে!');
+    };
+
+    const origDeleteNote = window.deleteRoughNote;
+    window.deleteRoughNote = function(id) {
+        idbDeleteVoice(id);
+        if (typeof origDeleteNote === 'function') return origDeleteNote.apply(this, arguments);
+    };
+
+    const origRenderNotesFn = window.renderRoughNotesSection;
+    window.renderRoughNotesSection = async function(...args) {
+        if (typeof origRenderNotesFn === 'function') origRenderNotesFn.apply(this, args);
+        const listBox = document.getElementById('rough-notes-list-container');
+        if (!listBox || !Array.isArray(db.roughNotes)) return;
+
+        const cards = Array.from(listBox.children);
+        for (let idx = 0; idx < db.roughNotes.length; idx++) {
+            const n = db.roughNotes[idx];
+            const card = cards[idx];
+            if (!card || !n) continue;
+
+            card.querySelectorAll('audio, .v94-static-voice-card, .v93-chat-voice-bar, .v92-single-voice-bar, .v91-voice-bubble, .v90-tall-player-host').forEach(el => el.remove());
+
+            let srcAudio = n.audio || '';
+            let dur = Number(n.audioDurationSec) > 0 ? Number(n.audioDurationSec) : 1;
+
+            if (!srcAudio && n.hasVoiceIDB) {
+                const rec = await idbGetVoice(n.id);
+                if (rec && rec.audio) {
+                    srcAudio = rec.audio;
+                    if (rec.durationSec) dur = Number(rec.durationSec);
+                }
+            }
+
+            if (srcAudio) {
+                card.appendChild(v94BuildStaticPlayer(srcAudio, dur, { isPreview: false }));
+            }
+        }
+    };
+
+    v94SyncVersion();
+    setTimeout(v94SyncVersion, 120);
 })();
 
     </script>
