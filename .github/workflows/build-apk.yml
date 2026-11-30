@@ -29,7 +29,9 @@ jobs:
       - name: Prepare web app (www/index.html)
         run: |
           mkdir -p www
-          if [ -f "index.html" ]; then
+          if [ -f "www/index.html" ]; then
+            echo "Using existing www/index.html"
+          elif [ -f "index.html" ]; then
             cp index.html www/index.html
           else
             HTML_FILE=$(ls *.html | head -n 1)
@@ -38,28 +40,36 @@ jobs:
 
       - name: Initialize Capacitor Android project
         run: |
-          npm init -y
+          if [ ! -f "package.json" ]; then
+            npm init -y
+          fi
           npm install @capacitor/core @capacitor/cli @capacitor/android
-          npx cap init "Baitun Najat Jame Masjid - Accounts" "com.baitunnajat.accounts" --web-dir www
-          npx cap add android
+          if [ ! -f "capacitor.config.json" ] && [ ! -f "capacitor.config.ts" ]; then
+            npx cap init "Baitun Najat Jame Masjid - Accounts" "com.baitunnajat.accounts" --web-dir www
+          fi
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
 
       - name: Enable RECORD_AUDIO & WebView audio permissions in Android
         run: |
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           if [ -f "$MANIFEST" ]; then
-            python3 -c '
+            python3 - << 'PYEOF'
           p = "android/app/src/main/AndroidManifest.xml"
-          s = open(p, encoding="utf-8").read()
+          with open(p, encoding="utf-8") as f:
+              s = f.read()
           perms = [
-              "<uses-permission android:name=\\"android.permission.RECORD_AUDIO\\" />",
-              "<uses-permission android:name=\\"android.permission.MODIFY_AUDIO_SETTINGS\\" />",
-              "<uses-permission android:name=\\"android.permission.INTERNET\\" />"
+              '<uses-permission android:name="android.permission.RECORD_AUDIO" />',
+              '<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />',
+              '<uses-permission android:name="android.permission.INTERNET" />'
           ]
           for perm in perms:
               if perm not in s:
-                  s = s.replace("<manifest", "<manifest\\n    " + perm, 1)
-          open(p, "w", encoding="utf-8").write(s)
-          '
+                  s = s.replace("<manifest", "<manifest\n    " + perm, 1)
+          with open(p, "w", encoding="utf-8") as f:
+              f.write(s)
+          PYEOF
           fi
 
           MAIN_ACT=$(find android/app/src/main -name "MainActivity.java" -o -name "MainActivity.kt" | head -n 1)
