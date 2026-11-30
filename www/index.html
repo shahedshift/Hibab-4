@@ -231,7 +231,7 @@
                 <p class="text-[11px] text-emerald-100">অফলাইন হিসাব ও লেজার ব্যবস্থাপনা</p>
             </div>
         </div>
-        <span class="text-[11px] bg-white/15 px-2.5 py-1 rounded-lg border border-white/25 font-semibold shrink-0"><span id="header-app-version-badge">v2.9</span></span>
+        <span class="text-[11px] bg-white/15 px-2.5 py-1 rounded-lg border border-white/25 font-semibold shrink-0"><span id="header-app-version-badge">v2.11</span></span>
     </header>
 
     <!-- Main Content Container -->
@@ -30104,6 +30104,342 @@ window.exportToRealExcel = async function() {
 
     v95SyncVersion();
     setTimeout(v95SyncVersion, 120);
+})();
+
+
+// ==================== V96 PLAIN RECORDING (NO ANIMATION) + 10+ RECORDINGS PERSISTENCE ====================
+(function() {
+    const APP_VER_LABEL = 'v2.10';
+    const VOICE_IDB_NAME = 'BaitunNajatPlainVoiceStore_v10';
+    const VOICE_STORE_NAME = 'voice_items';
+    const MAX_KEEP_NOTES = 25;
+
+    function v96SyncVersion() {
+        const badge = document.getElementById('header-app-version-badge');
+        if (badge) badge.textContent = APP_VER_LABEL;
+    }
+
+    // Strip all custom wave/canvas/animation containers and restore standard <audio controls>
+    function v96RemoveAllWaveAnimations() {
+        document.querySelectorAll(
+            '#v90-live-wave-box, #v93-live-rec-wave, #v94-live-wave-container, ' +
+            '.v94-static-voice-card, .v93-chat-voice-bar, .v92-single-voice-bar, ' +
+            '.v91-voice-bubble, .v90-tall-player-host'
+        ).forEach((el) => {
+            if (el && el.parentNode) el.parentNode.removeChild(el);
+        });
+    }
+
+    // Stop wrapping getUserMedia/MediaRecorder with canvas/AudioContext animations
+    if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
+        const origGUM = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+        navigator.mediaDevices.getUserMedia = function(constraints) {
+            return origGUM(constraints).then((stream) => {
+                v96RemoveAllWaveAnimations();
+                return stream;
+            });
+        };
+    }
+
+    const origMRStop = MediaRecorder.prototype.stop;
+    MediaRecorder.prototype.stop = function(...args) {
+        v96RemoveAllWaveAnimations();
+        return origMRStop.apply(this, args);
+    };
+
+    let voiceDbConn = null;
+    function getVoiceDb() {
+        if (voiceDbConn) return Promise.resolve(voiceDbConn);
+        return new Promise((resolve) => {
+            try {
+                if (!window.indexedDB) { resolve(null); return; }
+                const req = indexedDB.open(VOICE_IDB_NAME, 1);
+                req.onupgradeneeded = (e) => {
+                    const d = e.target.result;
+                    if (!d.objectStoreNames.contains(VOICE_STORE_NAME)) {
+                        d.createObjectStore(VOICE_STORE_NAME, { keyPath: 'id' });
+                    }
+                };
+                req.onsuccess = (e) => {
+                    voiceDbConn = e.target.result;
+                    resolve(voiceDbConn);
+                };
+                req.onerror = () => resolve(null);
+            } catch (_) {
+                resolve(null);
+            }
+        });
+    }
+
+    async function saveAudioBlobToIDB(id, audioStr) {
+        const d = await getVoiceDb();
+        if (!d || !audioStr) return false;
+        return new Promise((resolve) => {
+            try {
+                const tx = d.transaction(VOICE_STORE_NAME, 'readwrite');
+                tx.objectStore(VOICE_STORE_NAME).put({ id, audio: audioStr });
+                tx.oncomplete = () => resolve(true);
+                tx.onerror = () => resolve(false);
+            } catch (_) {
+                resolve(false);
+            }
+        });
+    }
+
+    async function readAudioBlobFromIDB(id) {
+        const d = await getVoiceDb();
+        if (!d || !id) return '';
+        return new Promise((resolve) => {
+            try {
+                const tx = d.transaction(VOICE_STORE_NAME, 'readonly');
+                const req = tx.objectStore(VOICE_STORE_NAME).get(id);
+                req.onsuccess = () => resolve((req.result && req.result.audio) ? req.result.audio : '');
+                req.onerror = () => resolve('');
+            } catch (_) {
+                resolve('');
+            }
+        });
+    }
+
+    function removeAudioBlobFromIDB(id) {
+        getVoiceDb().then((d) => {
+            if (!d || !id) return;
+            try {
+                const tx = d.transaction(VOICE_STORE_NAME, 'readwrite');
+                tx.objectStore(VOICE_STORE_NAME).delete(id);
+            } catch (_) {}
+        });
+    }
+
+    function v96RenderPlainAudio(container, audioSrc) {
+        if (!container || !audioSrc) return;
+        v96RemoveAllWaveAnimations();
+        container.querySelectorAll('audio').forEach((a) => a.remove());
+        const aud = document.createElement('audio');
+        aud.controls = true;
+        aud.preload = 'metadata';
+        aud.src = audioSrc;
+        aud.className = 'w-full h-9';
+        container.appendChild(aud);
+    }
+
+    // Override preview & list rendering so ONLY plain <audio controls> is shown (zero animation)
+    window.updateRoughMediaPreview = function() {
+        v96RemoveAllWaveAnimations();
+        const box = document.getElementById('rn-media-preview');
+        if (!box) return;
+        if (!rnTempPhoto && !rnTempAudio) {
+            box.classList.add('hidden');
+            box.innerHTML = '';
+            return;
+        }
+        box.classList.remove('hidden');
+        let html = '';
+        if (rnTempPhoto) {
+            html += `
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <img src="${rnTempPhoto}" class="w-12 h-12 object-cover rounded border">
+                        <span class="font-semibold text-gray-700">📷 ছবি যুক্ত হয়েছে</span>
+                    </div>
+                    <button type="button" onclick="clearRoughMedia('photo')" class="text-rose-600 font-bold">✕ বাদ দিন</button>
+                </div>
+            `;
+        }
+        if (rnTempAudio) {
+            html += `
+                <div class="flex items-center justify-between gap-2 v96-audio-row">
+                    <audio controls src="${rnTempAudio}" class="h-9 flex-1"></audio>
+                    <button type="button" onclick="clearRoughMedia('audio')" class="text-rose-600 font-bold px-1">✕</button>
+                </div>
+            `;
+        }
+        box.innerHTML = html;
+    };
+
+    // Save multiple voice recordings (10+ supported) so new recordings never wipe older ones
+    window.saveRoughNote = async function() {
+        v96RemoveAllWaveAnimations();
+        const padEl = document.getElementById('rn-notepad-text');
+        const padText = padEl ? padEl.value.trim() : '';
+        const audioData = typeof rnTempAudio === 'string' ? rnTempAudio : '';
+        const photoData = typeof rnTempPhoto === 'string' ? rnTempPhoto : '';
+
+        if (!padText && !photoData && !audioData) {
+            alert('নোটপ্যাডে কিছু লিখুন অথবা ছবি/ভয়েস যুক্ত করুন।');
+            return;
+        }
+
+        if (!Array.isArray(db.roughNotes)) {
+            db.roughNotes = [];
+        }
+
+        const newId = 'rn_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9);
+        let savedInIDB = false;
+
+        if (audioData) {
+            savedInIDB = await saveAudioBlobToIDB(newId, audioData);
+        }
+
+        // Keep up to MAX_KEEP_NOTES (25) entries, and store audio in IndexedDB so localStorage never overflows
+        const item = {
+            id: newId,
+            noteType: 'normal',
+            date: typeof todayISO === 'function' ? todayISO() : new Date().toISOString().split('T')[0],
+            categoryId: '',
+            person: padText,
+            amount: 0,
+            bookNo: '',
+            receiptNo: '',
+            photo: photoData,
+            audio: savedInIDB ? '' : audioData,
+            inVoiceIDB: savedInIDB
+        };
+
+        db.roughNotes.unshift(item);
+        if (db.roughNotes.length > MAX_KEEP_NOTES) {
+            const removed = db.roughNotes.splice(MAX_KEEP_NOTES);
+            removed.forEach((r) => { if (r && r.id) removeAudioBlobFromIDB(r.id); });
+        }
+
+        if (padEl) padEl.value = '';
+        rnTempPhoto = '';
+        rnTempAudio = '';
+
+        const photoInp = document.getElementById('rn-photo-input');
+        if (photoInp) photoInp.value = '';
+
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+        } catch (_) {
+            // Even if localStorage hits quota, keep audio safely in IndexedDB and in-memory db.roughNotes
+        }
+
+        window.updateRoughMediaPreview();
+        await window.renderRoughNotesSection();
+        alert('📝 নোট সংরক্ষিত হয়েছে!');
+    };
+
+    const origDel = window.deleteRoughNote;
+    window.deleteRoughNote = function(id) {
+        removeAudioBlobFromIDB(id);
+        if (typeof origDel === 'function') return origDel.apply(this, arguments);
+    };
+
+    // Hydrate audio sources from IndexedDB when rendering list, using plain <audio controls>
+    window.renderRoughNotesSection = async function() {
+        v96RemoveAllWaveAnimations();
+        const box = document.getElementById('rough-notes-list-container');
+        const badge = document.getElementById('rn-total-badge');
+        const notes = Array.isArray(db.roughNotes) ? db.roughNotes : [];
+        if (badge) badge.innerText = `${toBnDigits(notes.length)} টি`;
+        if (!box) return;
+
+        if (notes.length === 0) {
+            box.innerHTML = '<p class="text-xs text-gray-400 text-center py-6">এখনো কোনো রাফ নোট সংরক্ষণ করা হয়নি।</p>';
+            return;
+        }
+
+        const hydrated = [];
+        for (let i = 0; i < notes.length; i++) {
+            const n = Object.assign({}, notes[i]);
+            if (!n.audio && n.inVoiceIDB && n.id) {
+                const fetchedAudio = await readAudioBlobFromIDB(n.id);
+                if (fetchedAudio) n.audio = fetchedAudio;
+            }
+            hydrated.push(n);
+        }
+
+        box.innerHTML = hydrated.map((n, idx) => {
+            const cat = db.categories.find(c => c.id === n.categoryId);
+            const isNormal = n.noteType === 'normal';
+            const isIncome = n.noteType === 'income';
+            const tagHtml = isNormal
+                ? `<span class="text-[10px] font-bold bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded">🗒️ নোট #${toBnDigits(idx + 1)}</span>`
+                : (isIncome
+                    ? `<span class="text-[10px] font-bold bg-emerald-100 text-emerald-900 px-1.5 py-0.5 rounded">💰 জমা খসড়া</span>`
+                    : `<span class="text-[10px] font-bold bg-rose-100 text-rose-900 px-1.5 py-0.5 rounded">💸 খরচ খসড়া</span>`);
+
+            const title = isNormal ? (n.person || 'নোট') : `${cat ? cat.name : ''}${n.person ? ' — ' + n.person : ''}`;
+            const metaParts = [
+                n.date,
+                n.bookNo ? `বই-${n.bookNo}` : '',
+                n.receiptNo ? `#${n.receiptNo}` : '',
+                n.amount > 0 ? formatBDT(n.amount) : ''
+            ].filter(Boolean);
+
+            return `
+                <div class="py-3 first:pt-1 last:pb-1 space-y-2">
+                    <div class="flex justify-between items-start gap-2">
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                ${tagHtml}
+                                <span class="text-[10.5px] text-gray-500">${metaParts.join(' • ')}</span>
+                            </div>
+                            <p class="text-xs font-semibold text-gray-800 mt-1 whitespace-pre-line break-words">${title}</p>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="editRoughNoteAction('${n.id}')" class="bg-gray-100 hover:bg-amber-100 border border-gray-300 text-gray-800 px-2 py-1 rounded-lg text-[10.5px] font-bold">✏️ Edit</button>
+                            <button type="button" onclick="deleteRoughNote('${n.id}')" class="bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 px-2 py-1 rounded-lg text-[10.5px] font-bold">🗑️</button>
+                        </div>
+                    </div>
+                    ${n.photo ? `<img src="${n.photo}" onclick="openPhotoLightbox(this.src)" class="w-full max-h-36 object-cover rounded-lg border cursor-pointer">` : ''}
+                    ${n.audio ? `<audio controls preload="metadata" src="${n.audio}" class="w-full h-9"></audio>` : ''}
+                </div>
+            `;
+        }).join('');
+
+        v96RemoveAllWaveAnimations();
+    };
+
+    v96RemoveAllWaveAnimations();
+    v96SyncVersion();
+    setTimeout(() => {
+        v96RemoveAllWaveAnimations();
+        v96SyncVersion();
+    }, 150);
+})();
+
+
+// ==================== V97 DISABLE UPDATE CHECK FUNCTION & v2.11 SYNC ====================
+(function() {
+    const APP_VER_LABEL = 'v2.11';
+
+    function v97SyncVersion() {
+        const badge = document.getElementById('header-app-version-badge');
+        if (badge) badge.textContent = APP_VER_LABEL;
+    }
+
+    function v97DisabledUpdateCheck() {
+        alert(`আপনি বর্তমানে ${APP_VER_LABEL} ভার্সন ব্যবহার করছেন। স্বয়ংক্রিয় আপডেট চেক বন্ধ রাখা হয়েছে।`);
+    }
+
+    // Override checkForAppUpdate cleanly so it never fetches GitHub releases or prompts for updates
+    Object.defineProperty(window, 'checkForAppUpdate', {
+        configurable: true,
+        enumerable: true,
+        get() {
+            return v97DisabledUpdateCheck;
+        },
+        set(_) {
+            // Ignore external reassignments so update check stays disabled
+        }
+    });
+
+    const btnCheck = document.getElementById('btn-check-update');
+    if (btnCheck) {
+        btnCheck.onclick = function(e) {
+            if (e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+            v97DisabledUpdateCheck();
+            return false;
+        };
+    }
+
+    v97SyncVersion();
+    setTimeout(v97SyncVersion, 120);
 })();
 
     </script>
