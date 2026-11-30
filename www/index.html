@@ -231,7 +231,7 @@
                 <p class="text-[11px] text-emerald-100">অফলাইন হিসাব ও লেজার ব্যবস্থাপনা</p>
             </div>
         </div>
-        <span class="text-[11px] bg-white/15 px-2.5 py-1 rounded-lg border border-white/25 font-semibold shrink-0"><span id="header-app-version-badge">v2.8</span></span>
+        <span class="text-[11px] bg-white/15 px-2.5 py-1 rounded-lg border border-white/25 font-semibold shrink-0"><span id="header-app-version-badge">v2.9</span></span>
     </header>
 
     <!-- Main Content Container -->
@@ -29964,6 +29964,146 @@ window.exportToRealExcel = async function() {
 
     v94SyncVersion();
     setTimeout(v94SyncVersion, 120);
+})();
+
+
+// ==================== V95 UPDATE DOWNLOAD BUTTON LOCK / GUARD & v2.9 SYNC ====================
+(function() {
+    const APP_VER_LABEL = 'v2.9';
+    let v95UpdateInFlight = false;
+    let v95LastTriggerAt = 0;
+
+    function v95SyncVersion() {
+        const badge = document.getElementById('header-app-version-badge');
+        if (badge) badge.textContent = APP_VER_LABEL;
+    }
+
+    function v95SetUpdateButtonsLocked(locked) {
+        const btnIds = ['btn-check-update'];
+        btnIds.forEach((id) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.disabled = !!locked;
+            el.setAttribute('aria-disabled', locked ? 'true' : 'false');
+            if (locked) {
+                el.dataset.v95OrigHtml = el.dataset.v95OrigHtml || el.innerHTML;
+                el.innerHTML = '⏳ অপেক্ষা করুন...';
+                el.classList.add('opacity-60', 'cursor-not-allowed');
+            } else {
+                if (el.dataset.v95OrigHtml) {
+                    el.innerHTML = el.dataset.v95OrigHtml;
+                }
+                el.classList.remove('opacity-60', 'cursor-not-allowed');
+            }
+        });
+
+        // Also guard any visible button/link whose label mentions Update / আপডেট / ডাউনলোড
+        document.querySelectorAll('button, a').forEach((node) => {
+            if (node.id === 'btn-check-update') return;
+            const txt = (node.textContent || '').trim();
+            if (/আপডেট|update|ডাউনলোড|download/i.test(txt) && node.closest('#tab-settings, #tab-dashboard, .fixed, .modal, [role="dialog"]')) {
+                node.dataset.v95Guarded = '1';
+                if (locked) {
+                    node.style.pointerEvents = 'none';
+                    node.classList.add('opacity-60');
+                } else {
+                    node.style.pointerEvents = '';
+                    node.classList.remove('opacity-60');
+                }
+            }
+        });
+    }
+
+    function v95GuardCheckForUpdate(origFn) {
+        return async function(...args) {
+            const now = Date.now();
+            if (v95UpdateInFlight || (now - v95LastTriggerAt) < 2500) {
+                return;
+            }
+            v95UpdateInFlight = true;
+            v95LastTriggerAt = now;
+            v95SetUpdateButtonsLocked(true);
+
+            try {
+                if (typeof origFn === 'function') {
+                    return await origFn.apply(this, args);
+                }
+                const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`, { cache: 'no-store' });
+                if (res.ok) {
+                    const rel = await res.json();
+                    const tag = (rel && (rel.tag_name || rel.name)) ? String(rel.tag_name || rel.name).trim() : '';
+                    if (tag) {
+                        const cleanCurrent = APP_VER_LABEL.replace(/^v/i, '').trim().toLowerCase();
+                        const cleanRemote = tag.replace(/^v/i, '').trim().toLowerCase();
+                        if (cleanCurrent === cleanRemote || cleanRemote === 'latest-debug') {
+                            alert(`✅ আপনি ইতিমধ্যে সর্বশেষ ভার্সন (${APP_VER_LABEL}) ব্যবহার করছেন। নতুন কোনো আপডেট নেই।`);
+                            return;
+                        }
+                    }
+                    const dlUrl = (rel && Array.isArray(rel.assets) && rel.assets[0] && rel.assets[0].browser_download_url)
+                        ? rel.assets[0].browser_download_url
+                        : (rel && rel.html_url ? rel.html_url : '');
+                    if (dlUrl) {
+                        window.open(dlUrl, '_blank', 'noopener,noreferrer');
+                    } else {
+                        alert(`নতুন ভার্সন (${tag || 'Release'}) পাওয়া গেছে। GitHub Releases থেকে ডাউনলোড করুন।`);
+                    }
+                } else {
+                    alert(`আপনি বর্তমানে ${APP_VER_LABEL} ভার্সন ব্যবহার করছেন।`);
+                }
+            } catch (e) {
+                alert(`আপডেট যাচাই করা যায়নি। বর্তমানে আপনি ${APP_VER_LABEL} ভার্সনে আছেন।`);
+            } finally {
+                setTimeout(() => {
+                    v95UpdateInFlight = false;
+                    v95SetUpdateButtonsLocked(false);
+                }, 1500);
+            }
+        };
+    }
+
+    // Wrap checkForAppUpdate whenever defined or invoked
+    let currentCheckFn = window.checkForAppUpdate;
+    let guardedCheckFn = v95GuardCheckForUpdate(currentCheckFn);
+
+    Object.defineProperty(window, 'checkForAppUpdate', {
+        configurable: true,
+        enumerable: true,
+        get() {
+            return guardedCheckFn;
+        },
+        set(fn) {
+            currentCheckFn = fn;
+            guardedCheckFn = v95GuardCheckForUpdate(fn);
+        }
+    });
+
+    // Prevent rapid accidental double-clicks on anchor/button download triggers
+    document.addEventListener('click', function(ev) {
+        const target = ev.target && ev.target.closest ? ev.target.closest('a, button') : null;
+        if (!target) return;
+        const href = (target.getAttribute && target.getAttribute('href')) || '';
+        const lbl = (target.textContent || '').trim();
+        const isApkOrUpdateLink = /\.apk(\?|$)/i.test(href) || /releases\/download/i.test(href) || /আপডেট|update/i.test(lbl);
+        if (isApkOrUpdateLink) {
+            const tNow = Date.now();
+            if (target.dataset.v95ClickBusy === '1' || (tNow - Number(target.dataset.v95LastClick || 0)) < 2500) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                return false;
+            }
+            target.dataset.v95ClickBusy = '1';
+            target.dataset.v95LastClick = String(tNow);
+            target.classList.add('opacity-60');
+            setTimeout(() => {
+                target.dataset.v95ClickBusy = '0';
+                target.classList.remove('opacity-60');
+            }, 2500);
+        }
+    }, true);
+
+    v95SyncVersion();
+    setTimeout(v95SyncVersion, 120);
 })();
 
     </script>
