@@ -70,44 +70,19 @@ jobs:
           fi
           if [ -n "$ICON_SRC" ] && [ -f "$ICON_SRC" ]; then
             echo "Applying custom app icon from: $ICON_SRC"
-            python3 - << PYEOF
-          import os
-          from PIL import Image
-
-          src_path = "${ICON_SRC}"
-          img = Image.open(src_path).convert("RGBA")
-          res_root = "android/app/src/main/res"
-
-          mipmap_sizes = {
-              "mipmap-mdpi": 48,
-              "mipmap-hdpi": 72,
-              "mipmap-xhdpi": 96,
-              "mipmap-xxhdpi": 144,
-              "mipmap-xxxhdpi": 192
-          }
-
-          for folder, size in mipmap_sizes.items():
-              out_dir = os.path.join(res_root, folder)
-              os.makedirs(out_dir, exist_ok=True)
-              resized = img.resize((size, size), Image.Resampling.LANCZOS)
-              for fname in ("ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"):
-                  resized.save(os.path.join(out_dir, fname), format="PNG")
-
-          anydpi_dir = os.path.join(res_root, "mipmap-anydpi-v26")
-          if os.path.isdir(anydpi_dir):
-              for xml_name in ("ic_launcher.xml", "ic_launcher_round.xml"):
-                  xml_p = os.path.join(anydpi_dir, xml_name)
-                  if os.path.exists(xml_p):
-                      os.remove(xml_p)
-
-          manifest_path = "android/app/src/main/AndroidManifest.xml"
-          if os.path.exists(manifest_path):
-              with open(manifest_path, "r", encoding="utf-8") as f:
-                  m = f.read()
-              m = m.replace("@mipmap/ic_launcher_round", "@mipmap/ic_launcher")
-              with open(manifest_path, "w", encoding="utf-8") as f:
-                  f.write(m)
-          PYEOF
+            RES_ROOT="android/app/src/main/res"
+            for folder in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
+              OUT_DIR="$RES_ROOT/$folder"
+              mkdir -p "$OUT_DIR"
+              cp "$ICON_SRC" "$OUT_DIR/ic_launcher.png"
+              cp "$ICON_SRC" "$OUT_DIR/ic_launcher_round.png"
+              cp "$ICON_SRC" "$OUT_DIR/ic_launcher_foreground.png"
+            done
+            rm -rf "$RES_ROOT/mipmap-anydpi-v26"
+            MANIFEST="android/app/src/main/AndroidManifest.xml"
+            if [ -f "$MANIFEST" ]; then
+              sed -i 's/@mipmap\/ic_launcher_round/@mipmap\/ic_launcher/g' "$MANIFEST"
+            fi
           else
             echo "Warning: No icon file found in assets/"
           fi
