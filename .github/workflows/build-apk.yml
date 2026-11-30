@@ -23,8 +23,15 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Configure Android SDK environment
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/platform-tools:$SDK_ROOT/cmdline-tools/latest/bin:$SDK_ROOT/cmdline-tools/default/bin" >> "$GITHUB_PATH"
+          if [ ! -d "$SDK_ROOT/platform-tools" ]; then
+            yes | sdkmanager --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-34" "build-tools;34.0.0" || true
+          fi
 
       - name: Prepare web app (www/index.html)
         run: |
@@ -66,7 +73,7 @@ jobs:
           ]
           for perm in perms:
               if perm not in s:
-                  s = s.replace("<manifest", "<manifest\\n    " + perm, 1)
+                  s = s.replace("<manifest", "<manifest\n    " + perm, 1)
           with open(p, "w", encoding="utf-8") as f:
               f.write(s)
           PYEOF
