@@ -66,7 +66,7 @@ jobs:
           ]
           for perm in perms:
               if perm not in s:
-                  s = s.replace("<manifest", "<manifest\n    " + perm, 1)
+                  s = s.replace("<manifest", "<manifest\\n    " + perm, 1)
           with open(p, "w", encoding="utf-8") as f:
               f.write(s)
           PYEOF
@@ -75,29 +75,28 @@ jobs:
           MAIN_ACT=$(find android/app/src/main -name "MainActivity.java" -o -name "MainActivity.kt" | head -n 1)
           if [ -n "$MAIN_ACT" ]; then
             if [[ "$MAIN_ACT" == *.java ]]; then
-              cat << 'EOF' > "$MAIN_ACT"
-package com.baitunnajat.accounts;
-
-import android.os.Bundle;
-import android.webkit.PermissionRequest;
-import android.webkit.WebChromeClient;
-import com.getcapacitor.BridgeActivity;
-
-public class MainActivity extends BridgeActivity {
-    @Override
-    public void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        if (this.getBridge() != null && this.getBridge().getWebView() != null) {
-            this.getBridge().getWebView().setWebChromeClient(new WebChromeClient() {
-                @Override
-                public void onPermissionRequest(final PermissionRequest request) {
-                    runOnUiThread(() -> request.grant(request.getResources()));
-                }
-            });
-        }
-    }
-}
-EOF
+              printf '%s\n' \
+                'package com.baitunnajat.accounts;' \
+                '' \
+                'import android.os.Bundle;' \
+                'import android.webkit.PermissionRequest;' \
+                'import android.webkit.WebChromeClient;' \
+                'import com.getcapacitor.BridgeActivity;' \
+                '' \
+                'public class MainActivity extends BridgeActivity {' \
+                '    @Override' \
+                '    public void onCreate(Bundle savedInstanceState) {' \
+                '        super.onCreate(savedInstanceState);' \
+                '        if (this.getBridge() != null && this.getBridge().getWebView() != null) {' \
+                '            this.getBridge().getWebView().setWebChromeClient(new WebChromeClient() {' \
+                '                @Override' \
+                '                public void onPermissionRequest(final PermissionRequest request) {' \
+                '                    runOnUiThread(() -> request.grant(request.getResources()));' \
+                '                }' \
+                '            });' \
+                '        }' \
+                '    }' \
+                '}' > "$MAIN_ACT"
             fi
           fi
 
