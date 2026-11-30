@@ -231,7 +231,7 @@
                 <p class="text-[11px] text-emerald-100">অফলাইন হিসাব ও লেজার ব্যবস্থাপনা</p>
             </div>
         </div>
-        <span class="text-[11px] bg-white/15 px-2.5 py-1 rounded-lg border border-white/25 font-semibold shrink-0"><span id="header-app-version-badge">v2.14</span></span>
+        <span class="text-[11px] bg-white/15 px-2.5 py-1 rounded-lg border border-white/25 font-semibold shrink-0"><span id="header-app-version-badge">v2.15</span></span>
     </header>
 
     <!-- Main Content Container -->
@@ -30721,6 +30721,294 @@ window.exportToRealExcel = async function() {
     setTimeout(() => {
         v99PurgeAllRecordingAnimations();
         v99SyncVersion();
+    }, 200);
+})();
+
+
+// ==================== V100 DELETE ALL VOICE ANIMATIONS + KEEP 20 RECORDINGS ====================
+(function() {
+    const APP_VER_LABEL = 'v2.15';
+    const VOICE_IDB_NAME = 'BaitunNajatVoice20Store_v15';
+    const VOICE_STORE_NAME = 'voice_recordings_20';
+    const MAX_VOICE_RECORDS = 20;
+
+    function v100SyncVersion() {
+        const badge = document.getElementById('header-app-version-badge');
+        if (badge) badge.textContent = APP_VER_LABEL;
+    }
+
+    // Delete any custom voice wave / equalizer / animated bar / canvas elements & classes
+    function v100DeleteAllVoiceAnimations() {
+        const animSelectors = [
+            '#v90-live-wave-box', '#v93-live-rec-wave', '#v94-live-wave-container',
+            '.v90-tall-player-host', '.v91-voice-bubble', '.v92-single-voice-bar',
+            '.v93-chat-voice-bar', '.v94-static-voice-card', '.v95-voice-card',
+            '.v96-audio-row', 'canvas[id*="wave" i]', 'canvas[id*="voice" i]',
+            'canvas[id*="audio" i]', '[data-voice-anim]', '[data-wave-anim]'
+        ];
+        document.querySelectorAll(animSelectors.join(',')).forEach((el) => {
+            if (!el || !el.parentNode) return;
+            if (['rn-media-preview', 'rough-notes-list-container', 'tab-roughnotes', 'btn-rn-voice'].includes(el.id)) return;
+            el.parentNode.removeChild(el);
+        });
+
+        // Also strip CSS animation/pulse/bounce from voice preview/list containers
+        ['rn-media-preview', 'rough-notes-list-container'].forEach((boxId) => {
+            const box = document.getElementById(boxId);
+            if (!box) return;
+            box.querySelectorAll('*').forEach((child) => {
+                child.classList.remove('animate-pulse', 'animate-bounce', 'animate-ping', 'animate-spin');
+                child.style.animation = 'none';
+            });
+        });
+    }
+
+    const v100Observer = new MutationObserver(() => {
+        v100DeleteAllVoiceAnimations();
+    });
+    if (document.body) {
+        v100Observer.observe(document.body, { childList: true, subtree: true });
+    }
+
+    // Also neutralise animate-pulse on btn-rn-voice when clicked/toggled
+    const origToggleVoice = window.toggleVoiceRecording;
+    window.toggleVoiceRecording = async function() {
+        v100DeleteAllVoiceAnimations();
+        const res = typeof origToggleVoice === 'function' ? await origToggleVoice.apply(this, arguments) : undefined;
+        v100DeleteAllVoiceAnimations();
+        const btn = document.getElementById('btn-rn-voice');
+        if (btn) {
+            btn.classList.remove('animate-pulse');
+            btn.style.animation = 'none';
+        }
+        return res;
+    };
+
+    let voiceStoreHandle = null;
+    function getVoice20Store() {
+        if (voiceStoreHandle) return Promise.resolve(voiceStoreHandle);
+        return new Promise((resolve) => {
+            try {
+                if (!window.indexedDB) { resolve(null); return; }
+                const req = indexedDB.open(VOICE_IDB_NAME, 1);
+                req.onupgradeneeded = (ev) => {
+                    const d = ev.target.result;
+                    if (!d.objectStoreNames.contains(VOICE_STORE_NAME)) {
+                        d.createObjectStore(VOICE_STORE_NAME, { keyPath: 'id' });
+                    }
+                };
+                req.onsuccess = (ev) => {
+                    voiceStoreHandle = ev.target.result;
+                    resolve(voiceStoreHandle);
+                };
+                req.onerror = () => resolve(null);
+            } catch (_) {
+                resolve(null);
+            }
+        });
+    }
+
+    async function saveVoice20(id, audioDataUrl) {
+        const d = await getVoice20Store();
+        if (!d || !id || !audioDataUrl) return false;
+        return new Promise((resolve) => {
+            try {
+                const tx = d.transaction(VOICE_STORE_NAME, 'readwrite');
+                tx.objectStore(VOICE_STORE_NAME).put({ id, audio: audioDataUrl });
+                tx.oncomplete = () => resolve(true);
+                tx.onerror = () => resolve(false);
+            } catch (_) {
+                resolve(false);
+            }
+        });
+    }
+
+    async function getVoice20(id) {
+        const d = await getVoice20Store();
+        if (!d || !id) return '';
+        return new Promise((resolve) => {
+            try {
+                const tx = d.transaction(VOICE_STORE_NAME, 'readonly');
+                const req = tx.objectStore(VOICE_STORE_NAME).get(id);
+                req.onsuccess = () => resolve((req.result && req.result.audio) ? req.result.audio : '');
+                req.onerror = () => resolve('');
+            } catch (_) {
+                resolve('');
+            }
+        });
+    }
+
+    async function deleteVoice20(id) {
+        const d = await getVoice20Store();
+        if (!d || !id) return;
+        try {
+            const tx = d.transaction(VOICE_STORE_NAME, 'readwrite');
+            tx.objectStore(VOICE_STORE_NAME).delete(id);
+        } catch (_) {}
+    }
+
+    window.updateRoughMediaPreview = function() {
+        v100DeleteAllVoiceAnimations();
+        const box = document.getElementById('rn-media-preview');
+        if (!box) return;
+        if (!rnTempPhoto && !rnTempAudio) {
+            box.classList.add('hidden');
+            box.innerHTML = '';
+            return;
+        }
+        box.classList.remove('hidden');
+        let html = '';
+        if (rnTempPhoto) {
+            html += `
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <img src="${rnTempPhoto}" class="w-12 h-12 object-cover rounded border">
+                        <span class="font-semibold text-gray-700">ছবি যুক্ত হয়েছে</span>
+                    </div>
+                    <button type="button" onclick="clearRoughMedia('photo')" class="text-rose-600 font-bold text-xs">✕ বাদ দিন</button>
+                </div>
+            `;
+        }
+        if (rnTempAudio) {
+            html += `
+                <div class="flex items-center justify-between gap-2">
+                    <audio controls preload="metadata" src="${rnTempAudio}" class="h-9 flex-1"></audio>
+                    <button type="button" onclick="clearRoughMedia('audio')" class="text-rose-600 font-bold px-2 text-xs">✕</button>
+                </div>
+            `;
+        }
+        box.innerHTML = html;
+    };
+
+    // Save up to 20 recordings cleanly without overwriting prior ones
+    window.saveRoughNote = async function() {
+        v100DeleteAllVoiceAnimations();
+        const padEl = document.getElementById('rn-notepad-text');
+        const padText = padEl ? padEl.value.trim() : '';
+        const audioData = typeof rnTempAudio === 'string' ? rnTempAudio : '';
+        const photoData = typeof rnTempPhoto === 'string' ? rnTempPhoto : '';
+
+        if (!padText && !photoData && !audioData) {
+            alert('নোটপ্যাডে কিছু লিখুন অথবা ছবি/ভয়েস যুক্ত করুন।');
+            return;
+        }
+
+        if (!Array.isArray(db.roughNotes)) {
+            db.roughNotes = [];
+        }
+
+        const id = 'rn_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9);
+        let storedInIdb = false;
+        if (audioData) {
+            storedInIdb = await saveVoice20(id, audioData);
+        }
+
+        db.roughNotes.unshift({
+            id,
+            noteType: 'normal',
+            date: typeof todayISO === 'function' ? todayISO() : new Date().toISOString().split('T')[0],
+            categoryId: '',
+            person: padText || (audioData ? 'ভয়েস রেকর্ডিং' : 'নোট'),
+            amount: 0,
+            bookNo: '',
+            receiptNo: '',
+            photo: photoData,
+            audio: storedInIdb ? '' : audioData,
+            hasV20Audio: storedInIdb
+        });
+
+        if (db.roughNotes.length > MAX_VOICE_RECORDS) {
+            const removed = db.roughNotes.splice(MAX_VOICE_RECORDS);
+            removed.forEach((r) => { if (r && r.id) deleteVoice20(r.id); });
+        }
+
+        if (padEl) padEl.value = '';
+        rnTempPhoto = '';
+        rnTempAudio = '';
+
+        const photoInp = document.getElementById('rn-photo-input');
+        if (photoInp) photoInp.value = '';
+
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+        } catch (_) {}
+
+        window.updateRoughMediaPreview();
+        await window.renderRoughNotesSection();
+        alert('নোট সংরক্ষিত হয়েছে!');
+    };
+
+    const prevDelFn = window.deleteRoughNote;
+    window.deleteRoughNote = function(id) {
+        deleteVoice20(id);
+        if (typeof prevDelFn === 'function') {
+            return prevDelFn.apply(this, arguments);
+        }
+    };
+
+    window.renderRoughNotesSection = async function() {
+        v100DeleteAllVoiceAnimations();
+        const box = document.getElementById('rough-notes-list-container');
+        const badge = document.getElementById('rn-total-badge');
+        const notes = Array.isArray(db.roughNotes) ? db.roughNotes.slice(0, MAX_VOICE_RECORDS) : [];
+        if (badge) badge.innerText = `${toBnDigits(notes.length)} টি`;
+        if (!box) return;
+
+        if (notes.length === 0) {
+            box.innerHTML = '<p class="text-xs text-gray-400 text-center py-6">এখনো কোনো রাফ নোট সংরক্ষণ করা হয়নি।</p>';
+            return;
+        }
+
+        const hydrated = [];
+        for (let i = 0; i < notes.length; i++) {
+            const item = Object.assign({}, notes[i]);
+            if (!item.audio && (item.hasV20Audio || item.hasIdbAudio || item.inVoiceIDB) && item.id) {
+                const aud = await getVoice20(item.id);
+                if (aud) item.audio = aud;
+            }
+            hydrated.push(item);
+        }
+
+        box.innerHTML = hydrated.map((n, idx) => {
+            const isNormal = n.noteType === 'normal';
+            const cat = db.categories.find(c => c.id === n.categoryId);
+            const title = isNormal ? (n.person || 'নোট') : `${cat ? cat.name : ''}${n.person ? ' — ' + n.person : ''}`;
+            const metaParts = [
+                n.date,
+                n.bookNo ? `বই-${n.bookNo}` : '',
+                n.receiptNo ? `#${n.receiptNo}` : '',
+                n.amount > 0 ? formatBDT(n.amount) : ''
+            ].filter(Boolean);
+
+            return `
+                <div class="py-3 first:pt-1 last:pb-1 space-y-2">
+                    <div class="flex justify-between items-start gap-2">
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="text-[10px] font-bold bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded">নোট #${toBnDigits(idx + 1)}</span>
+                                <span class="text-[10.5px] text-gray-500">${metaParts.join(' • ')}</span>
+                            </div>
+                            <p class="text-xs font-semibold text-gray-800 mt-1 whitespace-pre-line break-words">${title}</p>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="editRoughNoteAction('${n.id}')" class="bg-gray-100 hover:bg-amber-100 border border-gray-300 text-gray-800 px-2 py-1 rounded-lg text-[10.5px] font-bold">Edit</button>
+                            <button type="button" onclick="deleteRoughNote('${n.id}')" class="bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 px-2 py-1 rounded-lg text-[10.5px] font-bold">✕</button>
+                        </div>
+                    </div>
+                    ${n.photo ? `<img src="${n.photo}" onclick="openPhotoLightbox(this.src)" class="w-full max-h-36 object-cover rounded-lg border cursor-pointer">` : ''}
+                    ${n.audio ? `<audio controls preload="metadata" src="${n.audio}" class="w-full h-9"></audio>` : ''}
+                </div>
+            `;
+        }).join('');
+
+        v100DeleteAllVoiceAnimations();
+    };
+
+    v100DeleteAllVoiceAnimations();
+    v100SyncVersion();
+    setTimeout(() => {
+        v100DeleteAllVoiceAnimations();
+        v100SyncVersion();
     }, 200);
 })();
 
