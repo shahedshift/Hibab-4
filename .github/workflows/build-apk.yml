@@ -1,64 +1,4 @@
-name: Build Baitun Najat Jame Masjid - Accounts Android APK
-
-on:
-  push:
-    branches: [ main, master ]
-  workflow_dispatch:
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Setup Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '17'
-
-      - name: Configure Android SDK environment
-        run: |
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "$SDK_ROOT/platform-tools:$SDK_ROOT/cmdline-tools/latest/bin:$SDK_ROOT/cmdline-tools/default/bin" >> "$GITHUB_PATH"
-          if [ ! -d "$SDK_ROOT/platform-tools" ]; then
-            yes | sdkmanager --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-34" "build-tools;34.0.0" || true
-          fi
-
-      - name: Prepare web app (www/index.html)
-        run: |
-          mkdir -p www
-          if [ -f "www/index.html" ]; then
-            echo "Using existing www/index.html"
-          elif [ -f "index.html" ]; then
-            cp index.html www/index.html
-          else
-            HTML_FILE=$(ls *.html | head -n 1)
-            cp "$HTML_FILE" www/index.html
-          fi
-
-      - name: Initialize Capacitor Android project
-        run: |
-          if [ ! -f "package.json" ]; then
-            npm init -y
-          fi
-          npm install @capacitor/core @capacitor/cli @capacitor/android
-          if [ ! -f "capacitor.config.json" ] && [ ! -f "capacitor.config.ts" ]; then
-            npx cap init "Baitun Najat Jame Masjid - Accounts" "com.baitunnajat.accounts" --web-dir www
-          fi
-          if [ ! -d "android" ]; then
-            npx cap add android
-          fi
-
-      - name: Enable RECORD_AUDIO & WebView audio permissions in Android
+      - name: Enable RECORD_AUDIO & runtime permission prompt in Android
         run: |
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           if [ -f "$MANIFEST" ]; then
@@ -83,43 +23,37 @@ jobs:
           PYEOF
           fi
 
-          MAIN_ACT=$(find android/app/src/main -name "MainActivity.java" -o -name "MainActivity.kt" | head -n 1)
+          MAIN_ACT=$(find android/app/src/main -name "MainActivity.java" | head -n 1)
           if [ -n "$MAIN_ACT" ]; then
-            if [[ "$MAIN_ACT" == *.java ]]; then
-              printf '%s\n' \
-                'package com.baitunnajat.accounts;' \
-                '' \
-                'import android.os.Bundle;' \
-                'import android.webkit.PermissionRequest;' \
-                'import android.webkit.WebChromeClient;' \
-                'import com.getcapacitor.BridgeActivity;' \
-                '' \
-                'public class MainActivity extends BridgeActivity {' \
-                '    @Override' \
-                '    public void onCreate(Bundle savedInstanceState) {' \
-                '        super.onCreate(savedInstanceState);' \
-                '        if (this.getBridge() != null && this.getBridge().getWebView() != null) {' \
-                '            this.getBridge().getWebView().setWebChromeClient(new WebChromeClient() {' \
-                '                @Override' \
-                '                public void onPermissionRequest(final PermissionRequest request) {' \
-                '                    runOnUiThread(() -> request.grant(request.getResources()));' \
-                '                }' \
-                '            });' \
-                '        }' \
-                '    }' \
-                '}' > "$MAIN_ACT"
-            fi
+            printf '%s\n' \
+              'package com.baitunnajat.accounts;' \
+              '' \
+              'import android.Manifest;' \
+              'import android.content.pm.PackageManager;' \
+              'import android.os.Bundle;' \
+              'import android.webkit.PermissionRequest;' \
+              'import android.webkit.WebChromeClient;' \
+              'import androidx.core.app.ActivityCompat;' \
+              'import androidx.core.content.ContextCompat;' \
+              'import com.getcapacitor.BridgeActivity;' \
+              '' \
+              'public class MainActivity extends BridgeActivity {' \
+              '    private static final int REQ_AUDIO = 1001;' \
+              '' \
+              '    @Override' \
+              '    public void onCreate(Bundle savedInstanceState) {' \
+              '        super.onCreate(savedInstanceState);' \
+              '        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {' \
+              '            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.RECORD_AUDIO}, REQ_AUDIO);' \
+              '        }' \
+              '        if (this.getBridge() != null && this.getBridge().getWebView() != null) {' \
+              '            this.getBridge().getWebView().setWebChromeClient(new WebChromeClient() {' \
+              '                @Override' \
+              '                public void onPermissionRequest(final PermissionRequest request) {' \
+              '                    runOnUiThread(() -> request.grant(request.getResources()));' \
+              '                }' \
+              '            });' \
+              '        }' \
+              '    }' \
+              '}' > "$MAIN_ACT"
           fi
-
-      - name: Sync & Build Debug APK
-        run: |
-          npx cap copy android
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug
-
-      - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: baitun-najat-jame-masjid-accounts-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
