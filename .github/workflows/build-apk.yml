@@ -8,6 +8,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -117,6 +119,7 @@ jobs:
               '    }' \
               '}' > "$MAIN_ACT"
           fi
+
       - name: Sync & Build Debug APK
         run: |
           npx cap copy android
