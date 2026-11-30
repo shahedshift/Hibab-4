@@ -231,7 +231,7 @@
                 <p class="text-[11px] text-emerald-100">অফলাইন হিসাব ও লেজার ব্যবস্থাপনা</p>
             </div>
         </div>
-        <span class="text-[11px] bg-white/15 px-2.5 py-1 rounded-lg border border-white/25 font-semibold shrink-0"><span id="header-app-version-badge">v2.15</span></span>
+        <span class="text-[11px] bg-white/15 px-2.5 py-1 rounded-lg border border-white/25 font-semibold shrink-0"><span id="header-app-version-badge">v2.16</span></span>
     </header>
 
     <!-- Main Content Container -->
@@ -28056,1606 +28056,14 @@ window.exportToRealExcel = async function() {
         v90WaveCanvas = null;
     }
 
-    function v90StartWaveVisualizer(stream) {
-        v90StopWaveVisualizer();
-        const voiceBtn = document.getElementById('btn-rn-voice');
-        if (!voiceBtn || !voiceBtn.parentNode) return;
-
-        const box = document.createElement('div');
-        box.id = 'v90-live-wave-box';
-        box.className = 'w-full bg-slate-900 border border-rose-300 rounded-xl p-2.5 space-y-1.5 mt-2';
-
-        const hdr = document.createElement('div');
-        hdr.className = 'flex items-center justify-between text-[11px] font-bold text-rose-200';
-        hdr.innerHTML = '<span>🎙️ ভয়েস রেকর্ডিং চলছে...</span><span id="v90-rec-live-sec" class="text-emerald-300">০ সেকেন্ড</span>';
-
-        const canvas = document.createElement('canvas');
-        canvas.width = 480;
-        canvas.height = 68;
-        canvas.className = 'w-full h-16 rounded-lg bg-slate-950 block';
-
-        box.appendChild(hdr);
-        box.appendChild(canvas);
-
-        const mediaPreview = document.getElementById('rn-media-preview');
-        if (mediaPreview && mediaPreview.parentNode) {
-            mediaPreview.parentNode.insertBefore(box, mediaPreview);
-        } else {
-            voiceBtn.parentNode.parentNode.insertBefore(box, voiceBtn.parentNode.nextSibling);
-        }
-
-        v90WaveCanvas = canvas;
-        const recStart = Date.now();
-        const secEl = document.getElementById('v90-rec-live-sec');
-
-        try {
-            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-            if (AudioContextClass && stream) {
-                v90AudioCtx = new AudioContextClass();
-                v90Analyser = v90AudioCtx.createAnalyser();
-                v90Analyser.fftSize = 128;
-                v90Source = v90AudioCtx.createMediaStreamSource(stream);
-                v90Source.connect(v90Analyser);
-                v90WaveData = new Uint8Array(v90Analyser.frequencyBinCount);
-            }
-        } catch (e) {}
-
-        function drawFrame() {
-            if (!v90WaveCanvas) return;
-            const ctx = v90WaveCanvas.getContext('2d');
-            const w = v90WaveCanvas.width;
-            const h = v90WaveCanvas.height;
-            ctx.clearRect(0, 0, w, h);
-
-            const elapsedSec = Math.max(0, Math.floor((Date.now() - recStart) / 1000));
-            if (secEl) secEl.textContent = `${toBnDigits(elapsedSec)} সেকেন্ড`;
-
-            const barCount = 36;
-            const gap = 4;
-            const barW = Math.max(3, (w - (barCount - 1) * gap) / barCount);
-
-            if (v90Analyser && v90WaveData) {
-                v90Analyser.getByteFrequencyData(v90WaveData);
-                for (let i = 0; i < barCount; i++) {
-                    const idx = Math.min(v90WaveData.length - 1, Math.floor((i / barCount) * v90WaveData.length));
-                    const amp = v90WaveData[idx] / 255;
-                    const barH = Math.max(6, Math.min(h - 10, Math.round(amp * (h - 10))));
-                    const x = i * (barW + gap);
-                    const y = Math.round((h - barH) / 2);
-                    ctx.fillStyle = amp > 0.45 ? '#34d399' : '#fb7185';
-                    ctx.beginPath();
-                    if (ctx.roundRect) {
-                        ctx.roundRect(x, y, barW, barH, 3);
-                    } else {
-                        ctx.rect(x, y, barW, barH);
-                    }
-                    ctx.fill();
-                }
-            } else {
-                const t = (Date.now() - recStart) / 160;
-                for (let i = 0; i < barCount; i++) {
-                    const wave = (Math.sin(t + i * 0.45) + 1) * 0.5;
-                    const barH = Math.max(6, Math.round(6 + wave * (h - 16)));
-                    const x = i * (barW + gap);
-                    const y = Math.round((h - barH) / 2);
-                    ctx.fillStyle = i % 2 === 0 ? '#34d399' : '#fb7185';
-                    ctx.beginPath();
-                    if (ctx.roundRect) {
-                        ctx.roundRect(x, y, barW, barH, 3);
-                    } else {
-                        ctx.rect(x, y, barW, barH);
-                    }
-                    ctx.fill();
-                }
-            }
-
-            v90RafId = requestAnimationFrame(drawFrame);
-        }
-
-        v90RafId = requestAnimationFrame(drawFrame);
-    }
-
-    function v90BuildTallAudioBar(audioDataUrl, durationSec) {
-        const safeSec = Math.max(1, Math.round(Number(durationSec) || 1));
-        const durLabel = v90FormatSecBn(safeSec);
-
-        // Taller voice storage bar (min-height: 82px) with clear controls and waveform-style progress
-        const wrapper = document.createElement('div');
-        wrapper.className = 'w-full bg-amber-50/90 border border-amber-300 rounded-xl p-3 space-y-2 shadow-xs';
-        wrapper.style.minHeight = '82px';
-
-        const topBar = document.createElement('div');
-        topBar.className = 'flex items-center justify-between gap-2 text-xs font-bold text-slate-800';
-
-        const leftGroup = document.createElement('div');
-        leftGroup.className = 'flex items-center gap-2';
-
-        const playBtn = document.createElement('button');
-        playBtn.type = 'button';
-        playBtn.className = 'bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow-xs';
-        playBtn.textContent = '▶ প্লে';
-
-        const badge = document.createElement('span');
-        badge.className = 'text-[11px] bg-white border border-amber-200 text-amber-950 px-2 py-1 rounded-md font-bold';
-        badge.textContent = '🎙️ ভয়েস নোট';
-
-        leftGroup.appendChild(playBtn);
-        leftGroup.appendChild(badge);
-
-        const timeDisp = document.createElement('span');
-        timeDisp.className = 'text-xs text-slate-900 font-bold';
-        timeDisp.textContent = `০:০০ / ${durLabel}`;
-
-        topBar.appendChild(leftGroup);
-        topBar.appendChild(timeDisp);
-
-        const scrubber = document.createElement('input');
-        scrubber.type = 'range';
-        scrubber.min = '0';
-        scrubber.max = String(safeSec);
-        scrubber.step = '0.1';
-        scrubber.value = '0';
-        scrubber.className = 'w-full accent-emerald-700 h-2.5 cursor-pointer rounded-lg';
-
-        const aud = new Audio(audioDataUrl);
-        aud.preload = 'metadata';
-
-        let timerId = null;
-        let elapsedPlay = 0;
-
-        function stopPlaybackUI() {
-            if (timerId) {
-                clearInterval(timerId);
-                timerId = null;
-            }
-            playBtn.textContent = '▶ প্লে';
-        }
-
-        function updateDisplay(curSec) {
-            const c = Math.min(safeSec, Math.max(0, curSec));
-            const m = Math.floor(c / 60);
-            const s = Math.floor(c % 60);
-            const mm = m > 0 ? `${toBnDigits(m)}:` : '';
-            const ss = m > 0 ? String(s).padStart(2, '0') : toBnDigits(s);
-            timeDisp.textContent = `${mm}${ss} / ${durLabel}`;
-            scrubber.value = String(c);
-        }
-
-        playBtn.addEventListener('click', function() {
-            if (!aud.paused) {
-                aud.pause();
-                stopPlaybackUI();
-                return;
-            }
-            if (elapsedPlay >= safeSec) {
-                elapsedPlay = 0;
-            }
-            aud.currentTime = 0;
-            aud.play().catch(() => {});
-            playBtn.textContent = '⏸ বিরতি';
-            const playTickStart = Date.now() - (elapsedPlay * 1000);
-            timerId = setInterval(() => {
-                elapsedPlay = (Date.now() - playTickStart) / 1000;
-                if (elapsedPlay >= safeSec) {
-                    elapsedPlay = 0;
-                    aud.pause();
-                    stopPlaybackUI();
-                    updateDisplay(0);
-                } else {
-                    updateDisplay(elapsedPlay);
-                }
-            }, 150);
-        });
-
-        scrubber.addEventListener('input', function() {
-            elapsedPlay = parseFloat(scrubber.value) || 0;
-            updateDisplay(elapsedPlay);
-        });
-
-        aud.addEventListener('ended', function() {
-            elapsedPlay = 0;
-            stopPlaybackUI();
-            updateDisplay(0);
-        });
-
-        wrapper.appendChild(topBar);
-        wrapper.appendChild(scrubber);
-        return wrapper;
-    }
-
-    function v90ReplaceAudioControlsInContainer(containerEl, audioDataUrl, durationSec) {
-        if (!containerEl || !audioDataUrl) return;
-        const tallBar = v90BuildTallAudioBar(audioDataUrl, durationSec);
-        const existingPlayer = containerEl.querySelector('.v90-tall-player-host, audio');
-        if (existingPlayer && existingPlayer.parentNode) {
-            existingPlayer.parentNode.replaceChild(tallBar, existingPlayer);
-        } else {
-            containerEl.appendChild(tallBar);
-        }
-    }
-
-    // Hook getUserMedia so live recording waveform starts automatically when recording begins
-    if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
-        const origGetUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
-        navigator.mediaDevices.getUserMedia = async function(constraints) {
-            const stream = await origGetUserMedia(constraints);
-            if (constraints && constraints.audio) {
-                setTimeout(() => v90StartWaveVisualizer(stream), 30);
-            }
-            return stream;
-        };
-    }
-
-    let v90RecStartMs = 0;
-    const origStart = MediaRecorder.prototype.start;
-    MediaRecorder.prototype.start = function(...args) {
-        v90RecStartMs = Date.now();
-        return origStart.apply(this, args);
-    };
-
-    const origStop = MediaRecorder.prototype.stop;
-    MediaRecorder.prototype.stop = function(...args) {
-        if (v90RecStartMs > 0) {
-            const sec = Math.max(1, Math.round((Date.now() - v90RecStartMs) / 1000));
-            window.__v89LastAudioDurationSec = sec;
-            v90RecStartMs = 0;
-        }
-        v90StopWaveVisualizer();
-        return origStop.apply(this, args);
-    };
-
-    const origUpdatePreview = window.updateRoughMediaPreview;
-    if (typeof origUpdatePreview === 'function') {
-        window.updateRoughMediaPreview = function(...args) {
-            const res = origUpdatePreview.apply(this, args);
-            if (rnTempAudio) {
-                const previewBox = document.getElementById('rn-media-preview');
-                const dur = window.__v89LastAudioDurationSec || 1;
-                v90ReplaceAudioControlsInContainer(previewBox, rnTempAudio, dur);
-            }
-            return res;
-        };
-    }
-
-    // Ensure multiple voice notes can be saved & rendered independently without overwriting or collapsing
-    const origSaveRoughNote = window.saveRoughNote;
-    if (typeof origSaveRoughNote === 'function') {
-        window.saveRoughNote = function(...args) {
-            const capturedAudio = rnTempAudio || '';
-            const capturedPhoto = rnTempPhoto || '';
-            const capturedDur = window.__v89LastAudioDurationSec || 1;
-            const padTextEl = document.getElementById('rn-notepad-text');
-            const padText = padTextEl ? padTextEl.value.trim() : '';
-
-            if (!padText && !capturedPhoto && !capturedAudio) {
-                alert('নোটপ্যাডে কিছু লিখুন অথবা ছবি/ভয়েস যুক্ত করুন।');
-                return;
-            }
-
-            if (!Array.isArray(db.roughNotes)) db.roughNotes = [];
-
-            const uniqueId = 'rn_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
-            const newNote = {
-                id: uniqueId,
-                noteType: 'normal',
-                date: todayISO(),
-                categoryId: '',
-                person: padText,
-                amount: 0,
-                bookNo: '',
-                receiptNo: '',
-                photo: capturedPhoto,
-                audio: capturedAudio,
-                audioDurationSec: capturedAudio ? capturedDur : 0
-            };
-
-            db.roughNotes.unshift(newNote);
-            if (padTextEl) padTextEl.value = '';
-            saveDB();
-
-            rnTempPhoto = '';
-            rnTempAudio = '';
-            window.__v89LastAudioDurationSec = 0;
-            v90StopWaveVisualizer();
-
-            const photoInp = document.getElementById('rn-photo-input');
-            if (photoInp) photoInp.value = '';
-            if (typeof updateRoughMediaPreview === 'function') updateRoughMediaPreview();
-            if (typeof renderRoughNotesSection === 'function') renderRoughNotesSection();
-            alert('📝 নোট সংরক্ষিত হয়েছে!');
-        };
-    }
-
-    const origRenderRoughList = window.renderRoughNotesSection;
-    if (typeof origRenderRoughList === 'function') {
-        window.renderRoughNotesSection = function(...args) {
-            const res = origRenderRoughList.apply(this, args);
-            const listBox = document.getElementById('rough-notes-list-container');
-            if (listBox && Array.isArray(db.roughNotes)) {
-                const items = listBox.querySelectorAll(':scope > div');
-                db.roughNotes.forEach((n, idx) => {
-                    if (n && n.audio && items[idx]) {
-                        const dur = Number(n.audioDurationSec) > 0 ? Number(n.audioDurationSec) : 1;
-                        v90ReplaceAudioControlsInContainer(items[idx], n.audio, dur);
-                    }
-                });
-            }
-            return res;
-        };
-    }
-
-    const origCheckUpdate = window.checkForAppUpdate;
-    if (typeof origCheckUpdate === 'function') {
-        window.checkForAppUpdate = async function(...args) {
-            try {
-                const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`, { cache: 'no-store' });
-                if (res.ok) {
-                    const rel = await res.json();
-                    const tag = (rel && (rel.tag_name || rel.name)) ? String(rel.tag_name || rel.name).trim() : '';
-                    if (tag) {
-                        const cleanCurrent = APP_VER_LABEL.replace(/^v/i, '').trim().toLowerCase();
-                        const cleanRemote = tag.replace(/^v/i, '').trim().toLowerCase();
-                        if (cleanCurrent === cleanRemote || cleanRemote === 'latest-debug') {
-                            alert(`✅ আপনি ইতিমধ্যে সর্বশেষ ভার্সন (${APP_VER_LABEL}) ব্যবহার করছেন। নতুন কোনো আপডেট নেই।`);
-                            return;
-                        }
-                    }
-                }
-            } catch (e) {}
-            return origCheckUpdate.apply(this, args);
-        };
-    }
-
-    v90SyncVersion();
-    setTimeout(v90SyncVersion, 100);
-})();
-
-
-// ==================== V91 CLEAN WAVEFORM VOICE UI, SINGLE BAR & MULTI-VOICE FIX ====================
-(function() {
-    const APP_VER_LABEL = 'v2.5';
-
-    // Deterministic waveform heights (0.25 .. 1.0) for 34 vertical bars
-    const WAVE_PATTERN = [
-        0.28, 0.52, 0.78, 0.42, 0.92, 0.64, 0.35, 0.85, 0.48, 0.72,
-        0.26, 0.88, 0.58, 0.95, 0.44, 0.68, 0.32, 0.82, 0.55, 0.90,
-        0.38, 0.66, 0.46, 0.80, 0.30, 0.74, 0.50, 0.86, 0.40, 0.62,
-        0.34, 0.70, 0.42, 0.28
-    ];
-
-    function v91SyncVersion() {
-        const badge = document.getElementById('header-app-version-badge');
-        if (badge) {
-            badge.textContent = APP_VER_LABEL;
-        }
-    }
-
-    function v91FormatSecBn(totalSec) {
-        const sec = Math.max(1, Math.round(Number(totalSec) || 1));
-        if (sec < 60) {
-            return `${toBnDigits(sec)} সেকেন্ড`;
-        }
-        const mins = Math.floor(sec / 60);
-        const rem = sec % 60;
-        return rem > 0
-            ? `${toBnDigits(mins)} মিনিট ${toBnDigits(rem)} সেকেন্ড`
-            : `${toBnDigits(mins)} মিনিট`;
-    }
-
-    // Build a single clean chat/bubble style waveform voice bar (like reference UI)
-    function v91CreateWaveformBar(audioDataUrl, durationSec, options = {}) {
-        const safeSec = Math.max(1, Math.round(Number(durationSec) || 1));
-        const durLabel = v91FormatSecBn(safeSec);
-
-        const bubble = document.createElement('div');
-        bubble.className = 'v91-voice-bubble w-full bg-white border border-slate-200 rounded-2xl px-3.5 py-2.5 shadow-xs flex items-center gap-3';
-        bubble.style.minHeight = '76px';
-
-        // Left Play / Pause button
-        const playBtn = document.createElement('button');
-        playBtn.type = 'button';
-        playBtn.className = 'w-10 h-10 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white flex items-center justify-center shrink-0 shadow-xs transition';
-        playBtn.setAttribute('aria-label', 'Play or Pause voice note');
-        playBtn.innerHTML = '<svg class="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
-
-        // Center interactive vertical bars waveform + scrubber
-        const centerCol = document.createElement('div');
-        centerCol.className = 'flex-1 min-w-0 flex flex-col justify-center gap-1.5';
-
-        const barsWrap = document.createElement('div');
-        barsWrap.className = 'w-full h-9 flex items-center justify-between gap-[3px] cursor-pointer select-none px-0.5';
-
-        const barEls = WAVE_PATTERN.map((ratio) => {
-            const b = document.createElement('span');
-            const pct = Math.max(22, Math.round(ratio * 100));
-            b.style.height = `${pct}%`;
-            b.style.width = '3.5px';
-            b.style.borderRadius = '9999px';
-            b.style.backgroundColor = '#cbd5e1';
-            b.style.display = 'inline-block';
-            b.style.transition = 'background-color 120ms ease, transform 120ms ease';
-            barsWrap.appendChild(b);
-            return b;
-        });
-
-        const metaRow = document.createElement('div');
-        metaRow.className = 'flex items-center justify-between text-[11px] font-bold text-slate-600 px-0.5';
-
-        const leftMeta = document.createElement('span');
-        leftMeta.textContent = options.isPreview ? 'নতুন রেকর্ড প্রিভিউ' : 'ভয়েস নোট';
-
-        const timeText = document.createElement('span');
-        timeText.className = 'text-slate-800 font-bold';
-        timeText.textContent = `০:০০ / ${durLabel}`;
-
-        metaRow.appendChild(leftMeta);
-        metaRow.appendChild(timeText);
-
-        centerCol.appendChild(barsWrap);
-        centerCol.appendChild(metaRow);
-
-        bubble.appendChild(playBtn);
-        bubble.appendChild(centerCol);
-
-        // Optional remove button only in preview
-        if (options.isPreview && typeof options.onRemove === 'function') {
-            const remBtn = document.createElement('button');
-            remBtn.type = 'button';
-            remBtn.className = 'text-rose-600 hover:text-rose-800 font-bold text-sm px-1.5 py-1 shrink-0';
-            remBtn.textContent = '✕';
-            remBtn.onclick = options.onRemove;
-            bubble.appendChild(remBtn);
-        }
-
-        const aud = new Audio(audioDataUrl);
-        aud.preload = 'metadata';
-
-        let rafTimer = null;
-        let playStartMs = 0;
-        let offsetSec = 0;
-        let isPlaying = false;
-
-        function paintProgress(secNow) {
-            const clamped = Math.max(0, Math.min(safeSec, secNow));
-            const ratioDone = safeSec > 0 ? (clamped / safeSec) : 0;
-            const activeCount = Math.round(ratioDone * barEls.length);
-
-            barEls.forEach((b, idx) => {
-                if (isPlaying && idx === Math.min(barEls.length - 1, activeCount)) {
-                    b.style.backgroundColor = '#047857';
-                    b.style.transform = 'scaleY(1.15)';
-                } else if (idx < activeCount) {
-                    b.style.backgroundColor = '#059669';
-                    b.style.transform = 'scaleY(1)';
-                } else {
-                    b.style.backgroundColor = '#cbd5e1';
-                    b.style.transform = 'scaleY(1)';
-                }
-            });
-
-            const m = Math.floor(clamped / 60);
-            const s = Math.floor(clamped % 60);
-            const curStr = m > 0
-                ? `${toBnDigits(m)}:${String(s).padStart(2, '0')}`
-                : `০:${String(s).padStart(2, '0')}`;
-            timeText.textContent = `${curStr} / ${durLabel}`;
-        }
-
-        function stopPlayback(resetToZero) {
-            isPlaying = false;
-            if (rafTimer) {
-                cancelAnimationFrame(rafTimer);
-                rafTimer = null;
-            }
-            aud.pause();
-            if (resetToZero) {
-                offsetSec = 0;
-                paintProgress(0);
-            }
-            playBtn.innerHTML = '<svg class="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
-        }
-
-        function stepPlayback() {
-            if (!isPlaying) return;
-            const elapsed = offsetSec + ((Date.now() - playStartMs) / 1000);
-            if (elapsed >= safeSec) {
-                stopPlayback(true);
-                return;
-            }
-            paintProgress(elapsed);
-            rafTimer = requestAnimationFrame(stepPlayback);
-        }
-
-        playBtn.addEventListener('click', function() {
-            if (isPlaying) {
-                offsetSec = Math.min(safeSec, offsetSec + ((Date.now() - playStartMs) / 1000));
-                stopPlayback(false);
-                return;
-            }
-            if (offsetSec >= safeSec) offsetSec = 0;
-            isPlaying = true;
-            playStartMs = Date.now();
-            playBtn.innerHTML = '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';
-            aud.currentTime = 0;
-            aud.play().catch(() => {});
-            rafTimer = requestAnimationFrame(stepPlayback);
-        });
-
-        barsWrap.addEventListener('click', function(e) {
-            const rect = barsWrap.getBoundingClientRect();
-            const clickX = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
-            const pct = rect.width > 0 ? (clickX / rect.width) : 0;
-            offsetSec = pct * safeSec;
-            playStartMs = Date.now();
-            paintProgress(offsetSec);
-            if (!isPlaying) {
-                isPlaying = true;
-                playBtn.innerHTML = '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';
-                aud.currentTime = 0;
-                aud.play().catch(() => {});
-                rafTimer = requestAnimationFrame(stepPlayback);
-            }
-        });
-
-        aud.addEventListener('ended', function() {
-            stopPlayback(true);
-        });
-
-        paintProgress(0);
-        return bubble;
-    }
-
-    // Deduplicate/clean preview so only ONE single voice bar appears
-    function v91RenderSinglePreview() {
-        const previewBox = document.getElementById('rn-media-preview');
-        if (!previewBox) return;
-
-        // Remove any legacy/duplicate audio or player wrappers inside previewBox
-        previewBox.querySelectorAll('audio, .v91-voice-bubble, .v90-tall-player-host').forEach(el => el.remove());
-
-        if (!rnTempAudio && !rnTempPhoto) {
-            previewBox.classList.add('hidden');
-            return;
-        }
-
-        previewBox.classList.remove('hidden');
-
-        if (rnTempAudio) {
-            const dur = window.__v89LastAudioDurationSec || 1;
-            const bar = v91CreateWaveformBar(rnTempAudio, dur, {
-                isPreview: true,
-                onRemove: function() {
-                    if (typeof clearRoughMedia === 'function') {
-                        clearRoughMedia('audio');
-                    } else {
-                        rnTempAudio = '';
-                        v91RenderSinglePreview();
-                    }
-                }
-            });
-            previewBox.appendChild(bar);
-        }
-    }
-
-    // Wrap updateRoughMediaPreview so no duplicate audio controls are ever added
-    const prevUpdatePreview = window.updateRoughMediaPreview;
-    window.updateRoughMediaPreview = function(...args) {
-        if (typeof prevUpdatePreview === 'function') {
-            prevUpdatePreview.apply(this, args);
-        }
-        v91RenderSinglePreview();
-    };
-
-    // Ensure multiple voice notes are saved reliably and rendered cleanly in the list
-    window.saveRoughNote = function() {
-        const padTextEl = document.getElementById('rn-notepad-text');
-        const padText = padTextEl ? padTextEl.value.trim() : '';
-        const audioData = rnTempAudio || '';
-        const photoData = rnTempPhoto || '';
-        const durSec = Math.max(1, Math.round(Number(window.__v89LastAudioDurationSec) || 1));
-
-        if (!padText && !photoData && !audioData) {
-            alert('নোটপ্যাডে কিছু লিখুন অথবা ছবি/ভয়েস যুক্ত করুন।');
-            return;
-        }
-
-        if (!Array.isArray(db.roughNotes)) {
-            db.roughNotes = [];
-        }
-
-        const noteObj = {
-            id: 'rn_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
-            noteType: 'normal',
-            date: typeof todayISO === 'function' ? todayISO() : new Date().toISOString().split('T')[0],
-            categoryId: '',
-            person: padText,
-            amount: 0,
-            bookNo: '',
-            receiptNo: '',
-            photo: photoData,
-            audio: audioData,
-            audioDurationSec: audioData ? durSec : 0
-        };
-
-        db.roughNotes.unshift(noteObj);
-
-        if (padTextEl) padTextEl.value = '';
-        rnTempPhoto = '';
-        rnTempAudio = '';
-        window.__v89LastAudioDurationSec = 0;
-
-        const photoInp = document.getElementById('rn-photo-input');
-        if (photoInp) photoInp.value = '';
-
-        saveDB();
-        v91RenderSinglePreview();
-        if (typeof renderRoughNotesSection === 'function') {
-            renderRoughNotesSection();
-        }
-        alert('📝 নোট সংরক্ষিত হয়েছে!');
-    };
-
-    // Wrap renderRoughNotesSection so each saved voice note renders a single clean waveform bar
-    const prevRenderRoughList = window.renderRoughNotesSection;
-    window.renderRoughNotesSection = function(...args) {
-        if (typeof prevRenderRoughList === 'function') {
-            prevRenderRoughList.apply(this, args);
-        }
-        const listBox = document.getElementById('rough-notes-list-container');
-        if (!listBox || !Array.isArray(db.roughNotes)) return;
-
-        const items = Array.from(listBox.children);
-        db.roughNotes.forEach((n, idx) => {
-            const cardEl = items[idx];
-            if (!cardEl) return;
-
-            // Clean any previous duplicate players inside this card
-            cardEl.querySelectorAll('audio, .v91-voice-bubble, .v90-tall-player-host').forEach(el => el.remove());
-
-            if (n && n.audio) {
-                const dur = Number(n.audioDurationSec) > 0 ? Number(n.audioDurationSec) : 1;
-                const playerEl = v91CreateWaveformBar(n.audio, dur, { isPreview: false });
-                cardEl.appendChild(playerEl);
-            }
-        });
-    };
-
-    v91SyncVersion();
-    setTimeout(v91SyncVersion, 120);
-})();
-
-
-// ==================== V92 SINGLE BAR + DOT-ON-LINE PLAYBACK + MULTI-VOICE FIX ====================
-(function() {
-    const APP_VER_LABEL = 'v2.6';
-
-    const WAVE_BARS = [
-        0.26, 0.50, 0.78, 0.40, 0.92, 0.62, 0.34, 0.86, 0.46, 0.72,
-        0.24, 0.88, 0.56, 0.96, 0.42, 0.68, 0.30, 0.84, 0.54, 0.90,
-        0.36, 0.66, 0.44, 0.80, 0.28, 0.74, 0.48, 0.86, 0.38, 0.60,
-        0.32, 0.68, 0.40, 0.26
-    ];
-
-    function v92SyncVersion() {
-        const badge = document.getElementById('header-app-version-badge');
-        if (badge) badge.textContent = APP_VER_LABEL;
-    }
-
-    function v92FormatBn(totalSec) {
-        const sec = Math.max(1, Math.round(Number(totalSec) || 1));
-        if (sec < 60) return `${toBnDigits(sec)} সেকেন্ড`;
-        const mins = Math.floor(sec / 60);
-        const rem = sec % 60;
-        return rem > 0
-            ? `${toBnDigits(mins)} মিনিট ${toBnDigits(rem)} সেকেন্ড`
-            : `${toBnDigits(mins)} মিনিট`;
-    }
-
-    // Build ONE single clean bar with waveform + moving dot on horizontal line while playing
-    function v92BuildSingleVoiceSection(audioDataUrl, durationSec, opts = {}) {
-        const safeSec = Math.max(1, Math.round(Number(durationSec) || 1));
-        const durLabel = v92FormatBn(safeSec);
-
-        const bar = document.createElement('div');
-        bar.className = 'v92-single-voice-bar w-full bg-white border border-slate-200 rounded-2xl px-3.5 py-2.5 shadow-xs flex items-center gap-3';
-        bar.style.minHeight = '78px';
-
-        const playBtn = document.createElement('button');
-        playBtn.type = 'button';
-        playBtn.className = 'w-10 h-10 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white flex items-center justify-center shrink-0 transition';
-        playBtn.innerHTML = '<svg class="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
-
-        const bodyCol = document.createElement('div');
-        bodyCol.className = 'flex-1 min-w-0 flex flex-col gap-1.5';
-
-        // Visual wave bars
-        const waveRow = document.createElement('div');
-        waveRow.className = 'w-full h-7 flex items-center justify-between gap-[3px] px-0.5 select-none';
-
-        const waveSpans = WAVE_BARS.map((ratio) => {
-            const sp = document.createElement('span');
-            sp.style.height = `${Math.max(22, Math.round(ratio * 100))}%`;
-            sp.style.width = '3.5px';
-            sp.style.borderRadius = '9999px';
-            sp.style.backgroundColor = '#cbd5e1';
-            sp.style.display = 'inline-block';
-            sp.style.transition = 'background-color 100ms ease';
-            waveRow.appendChild(sp);
-            return sp;
-        });
-
-        // Horizontal line with moving dot indicator
-        const trackWrap = document.createElement('div');
-        trackWrap.className = 'relative w-full h-4 flex items-center cursor-pointer touch-none';
-
-        const lineEl = document.createElement('div');
-        lineEl.className = 'w-full h-[2.5px] bg-slate-200 rounded-full relative overflow-hidden';
-
-        const fillEl = document.createElement('div');
-        fillEl.className = 'h-full bg-emerald-600 rounded-full';
-        fillEl.style.width = '0%';
-        lineEl.appendChild(fillEl);
-
-        const dotEl = document.createElement('div');
-        dotEl.className = 'w-3.5 h-3.5 rounded-full bg-emerald-700 border-2 border-white shadow-sm absolute top-1/2 -translate-y-1/2 -translate-x-1/2 pointer-events-none';
-        dotEl.style.left = '0%';
-
-        trackWrap.appendChild(lineEl);
-        trackWrap.appendChild(dotEl);
-
-        // Time row
-        const timeRow = document.createElement('div');
-        timeRow.className = 'flex items-center justify-between text-[11px] font-bold text-slate-600 px-0.5';
-
-        const labelLeft = document.createElement('span');
-        labelLeft.textContent = opts.isPreview ? 'নতুন রেকর্ড' : 'ভয়েস নোট';
-
-        const timeRight = document.createElement('span');
-        timeRight.className = 'text-slate-800 font-bold';
-        timeRight.textContent = `০:০০ / ${durLabel}`;
-
-        timeRow.appendChild(labelLeft);
-        timeRow.appendChild(timeRight);
-
-        bodyCol.appendChild(waveRow);
-        bodyCol.appendChild(trackWrap);
-        bodyCol.appendChild(timeRow);
-
-        bar.appendChild(playBtn);
-        bar.appendChild(bodyCol);
-
-        if (opts.isPreview && typeof opts.onRemove === 'function') {
-            const rmBtn = document.createElement('button');
-            rmBtn.type = 'button';
-            rmBtn.className = 'text-rose-600 hover:text-rose-800 font-bold text-sm px-1.5 py-1 shrink-0';
-            rmBtn.textContent = '✕';
-            rmBtn.onclick = opts.onRemove;
-            bar.appendChild(rmBtn);
-        }
-
-        const aud = new Audio(audioDataUrl);
-        aud.preload = 'metadata';
-
-        let rafId = null;
-        let startTick = 0;
-        let currentSec = 0;
-        let playing = false;
-
-        function renderState(secVal) {
-            const c = Math.max(0, Math.min(safeSec, secVal));
-            const pct = safeSec > 0 ? (c / safeSec) * 100 : 0;
-            const activeBars = Math.round((pct / 100) * waveSpans.length);
-
-            fillEl.style.width = `${pct}%`;
-            dotEl.style.left = `${pct}%`;
-
-            waveSpans.forEach((sp, i) => {
-                sp.style.backgroundColor = i < activeBars ? '#10b981' : '#cbd5e1';
-            });
-
-            const m = Math.floor(c / 60);
-            const s = Math.floor(c % 60);
-            const curFormatted = m > 0
-                ? `${toBnDigits(m)}:${String(s).padStart(2, '0')}`
-                : `০:${String(s).padStart(2, '0')}`;
-            timeRight.textContent = `${curFormatted} / ${durLabel}`;
-        }
-
-        function stopAudio(reset) {
-            playing = false;
-            if (rafId) {
-                cancelAnimationFrame(rafId);
-                rafId = null;
-            }
-            aud.pause();
-            if (reset) {
-                currentSec = 0;
-                renderState(0);
-            }
-            playBtn.innerHTML = '<svg class="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
-        }
-
-        function loopFrame() {
-            if (!playing) return;
-            const elapsed = currentSec + ((Date.now() - startTick) / 1000);
-            if (elapsed >= safeSec) {
-                stopAudio(true);
-                return;
-            }
-            renderState(elapsed);
-            rafId = requestAnimationFrame(loopFrame);
-        }
-
-        playBtn.addEventListener('click', function() {
-            if (playing) {
-                currentSec = Math.min(safeSec, currentSec + ((Date.now() - startTick) / 1000));
-                stopAudio(false);
-                return;
-            }
-            if (currentSec >= safeSec) currentSec = 0;
-            playing = true;
-            startTick = Date.now();
-            playBtn.innerHTML = '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';
-            aud.currentTime = 0;
-            aud.play().catch(() => {});
-            rafId = requestAnimationFrame(loopFrame);
-        });
-
-        function seekFromClientX(clientX) {
-            const rect = trackWrap.getBoundingClientRect();
-            const ratio = rect.width > 0 ? Math.max(0, Math.min(1, (clientX - rect.left) / rect.width)) : 0;
-            currentSec = ratio * safeSec;
-            startTick = Date.now();
-            renderState(currentSec);
-        }
-
-        trackWrap.addEventListener('click', function(e) {
-            seekFromClientX(e.clientX);
-        });
-
-        trackWrap.addEventListener('touchmove', function(e) {
-            if (e.touches && e.touches[0]) {
-                seekFromClientX(e.touches[0].clientX);
-            }
-        }, { passive: true });
-
-        aud.addEventListener('ended', function() {
-            stopAudio(true);
-        });
-
-        renderState(0);
-        return bar;
-    }
-
-    function v92SyncPreviewSingle() {
-        const previewBox = document.getElementById('rn-media-preview');
-        if (!previewBox) return;
-
-        // Remove all prior audio/player elements so there is NEVER more than 1 bar
-        previewBox.querySelectorAll('audio, .v92-single-voice-bar, .v91-voice-bubble, .v90-tall-player-host').forEach(el => el.remove());
-
-        if (!rnTempAudio && !rnTempPhoto) {
-            previewBox.classList.add('hidden');
-            return;
-        }
-
-        previewBox.classList.remove('hidden');
-
-        if (rnTempAudio) {
-            const dur = window.__v89LastAudioDurationSec || 1;
-            const singleBar = v92BuildSingleVoiceSection(rnTempAudio, dur, {
-                isPreview: true,
-                onRemove: function() {
-                    if (typeof clearRoughMedia === 'function') {
-                        clearRoughMedia('audio');
-                    } else {
-                        rnTempAudio = '';
-                        v92SyncPreviewSingle();
-                    }
-                }
-            });
-            previewBox.appendChild(singleBar);
-        }
-    }
-
-    const origUpdatePreview = window.updateRoughMediaPreview;
-    window.updateRoughMediaPreview = function(...args) {
-        if (typeof origUpdatePreview === 'function') {
-            origUpdatePreview.apply(this, args);
-        }
-        v92SyncPreviewSingle();
-    };
-
-    const origRenderList = window.renderRoughNotesSection;
-    window.renderRoughNotesSection = function(...args) {
-        if (typeof origRenderList === 'function') {
-            origRenderList.apply(this, args);
-        }
-        const listBox = document.getElementById('rough-notes-list-container');
-        if (!listBox || !Array.isArray(db.roughNotes)) return;
-
-        const cards = Array.from(listBox.children);
-        db.roughNotes.forEach((n, idx) => {
-            const card = cards[idx];
-            if (!card) return;
-            card.querySelectorAll('audio, .v92-single-voice-bar, .v91-voice-bubble, .v90-tall-player-host').forEach(el => el.remove());
-            if (n && n.audio) {
-                const dur = Number(n.audioDurationSec) > 0 ? Number(n.audioDurationSec) : 1;
-                card.appendChild(v92BuildSingleVoiceSection(n.audio, dur, { isPreview: false }));
-            }
-        });
-    };
-
-    // Ensure multiple voice notes are preserved across loadDB/saveDB
-    const origLoadDB = window.loadDB;
-    if (typeof origLoadDB === 'function') {
-        window.loadDB = function(...args) {
-            const res = origLoadDB.apply(this, args);
-            if (!Array.isArray(db.roughNotes)) db.roughNotes = [];
-            return res;
-        };
-    }
-
-    v92SyncVersion();
-    setTimeout(v92SyncVersion, 120);
-})();
-
-
-// ==================== V93 LIVE RECORDING WAVE UI, STATIC SAVED PLAYER & 10+ VOICE NOTES ====================
-(function() {
-    const APP_VER_LABEL = 'v2.7';
-
-    // Rich chat-bubble waveform heights (taller & shorter bars like the attached chat voice UI)
-    const CHAT_WAVE_BARS = [
-        0.22, 0.48, 0.76, 0.34, 0.94, 0.62, 0.26, 0.84, 0.44, 0.72,
-        0.20, 0.90, 0.54, 0.98, 0.38, 0.66, 0.24, 0.86, 0.50, 0.92,
-        0.32, 0.68, 0.42, 0.82, 0.22, 0.74, 0.46, 0.88, 0.34, 0.58,
-        0.26, 0.70, 0.38, 0.22
-    ];
-
-    let v93AudioCtx = null;
-    let v93Analyser = null;
-    let v93Source = null;
-    let v93RafId = null;
-    let v93BoxEl = null;
-    let v93CanvasEl = null;
-    let v93FreqData = null;
-
-    function v93SyncVersion() {
-        const badge = document.getElementById('header-app-version-badge');
-        if (badge) badge.textContent = APP_VER_LABEL;
-    }
-
-    function v93FormatSecBn(totalSec) {
-        const sec = Math.max(1, Math.round(Number(totalSec) || 1));
-        if (sec < 60) return `${toBnDigits(sec)} সেকেন্ড`;
-        const mins = Math.floor(sec / 60);
-        const rem = sec % 60;
-        return rem > 0
-            ? `${toBnDigits(mins)} মিনিট ${toBnDigits(rem)} সেকেন্ড`
-            : `${toBnDigits(mins)} মিনিট`;
-    }
-
-    function v93CleanupLiveWave() {
-        if (v93RafId) {
-            cancelAnimationFrame(v93RafId);
-            v93RafId = null;
-        }
-        if (v93Source) {
-            try { v93Source.disconnect(); } catch (e) {}
-            v93Source = null;
-        }
-        if (v93AudioCtx) {
-            try { v93AudioCtx.close(); } catch (e) {}
-            v93AudioCtx = null;
-        }
-        v93Analyser = null;
-        v93FreqData = null;
-        if (v93BoxEl && v93BoxEl.parentNode) {
-            v93BoxEl.parentNode.removeChild(v93BoxEl);
-        }
-        v93BoxEl = null;
-        v93CanvasEl = null;
-    }
-
-    // Live recording waveform shown ONLY while recording is active
-    function v93ShowLiveWave(stream) {
-        v93CleanupLiveWave();
-        const voiceBtn = document.getElementById('btn-rn-voice');
-        if (!voiceBtn || !voiceBtn.parentNode) return;
-
-        const box = document.createElement('div');
-        box.id = 'v93-live-rec-wave';
-        box.className = 'w-full bg-slate-900 border border-rose-400/70 rounded-xl p-2.5 space-y-1.5 mt-2';
-
-        const top = document.createElement('div');
-        top.className = 'flex items-center justify-between text-[11px] font-bold';
-        top.innerHTML = '<span class="text-rose-200">🎙️ ভয়েস রেকর্ডিং চলছে...</span><span id="v93-live-sec" class="text-emerald-300">০ সেকেন্ড</span>';
-
-        const canvas = document.createElement('canvas');
-        canvas.width = 480;
-        canvas.height = 64;
-        canvas.className = 'w-full h-16 rounded-lg bg-slate-950 block';
-
-        box.appendChild(top);
-        box.appendChild(canvas);
-
-        const preview = document.getElementById('rn-media-preview');
-        if (preview && preview.parentNode) {
-            preview.parentNode.insertBefore(box, preview);
-        } else {
-            voiceBtn.parentNode.parentNode.insertBefore(box, voiceBtn.parentNode.nextSibling);
-        }
-
-        v93BoxEl = box;
-        v93CanvasEl = canvas;
-
-        try {
-            const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            if (AudioCtx && stream) {
-                v93AudioCtx = new AudioCtx();
-                v93Analyser = v93AudioCtx.createAnalyser();
-                v93Analyser.fftSize = 128;
-                v93Source = v93AudioCtx.createMediaStreamSource(stream);
-                v93Source.connect(v93Analyser);
-                v93FreqData = new Uint8Array(v93Analyser.frequencyBinCount);
-            }
-        } catch (e) {}
-
-        const startedAt = Date.now();
-        const secLabel = document.getElementById('v93-live-sec');
-
-        function renderWaveFrame() {
-            if (!v93CanvasEl) return;
-            const ctx = v93CanvasEl.getContext('2d');
-            const w = v93CanvasEl.width;
-            const h = v93CanvasEl.height;
-            ctx.clearRect(0, 0, w, h);
-
-            const elapsed = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
-            if (secLabel) secLabel.textContent = `${toBnDigits(elapsed)} সেকেন্ড`;
-
-            const bars = 36;
-            const gap = 4;
-            const bw = Math.max(3, (w - (bars - 1) * gap) / bars);
-
-            if (v93Analyser && v93FreqData) {
-                v93Analyser.getByteFrequencyData(v93FreqData);
-                for (let i = 0; i < bars; i++) {
-                    const idx = Math.min(v93FreqData.length - 1, Math.floor((i / bars) * v93FreqData.length));
-                    const level = v93FreqData[idx] / 255;
-                    const bh = Math.max(6, Math.min(h - 10, Math.round((0.18 + level * 0.82) * (h - 10))));
-                    const x = i * (bw + gap);
-                    const y = Math.round((h - bh) / 2);
-                    ctx.fillStyle = level > 0.35 ? '#34d399' : '#fb7185';
-                    ctx.beginPath();
-                    if (ctx.roundRect) ctx.roundRect(x, y, bw, bh, 3);
-                    else ctx.rect(x, y, bw, bh);
-                    ctx.fill();
-                }
-            } else {
-                const phase = (Date.now() - startedAt) / 140;
-                for (let i = 0; i < bars; i++) {
-                    const amp = (Math.sin(phase + i * 0.5) + 1) * 0.5;
-                    const bh = Math.max(6, Math.round((0.2 + amp * 0.8) * (h - 12)));
-                    const x = i * (bw + gap);
-                    const y = Math.round((h - bh) / 2);
-                    ctx.fillStyle = amp > 0.5 ? '#34d399' : '#fb7185';
-                    ctx.beginPath();
-                    if (ctx.roundRect) ctx.roundRect(x, y, bw, bh, 3);
-                    else ctx.rect(x, y, bw, bh);
-                    ctx.fill();
-                }
-            }
-
-            v93RafId = requestAnimationFrame(renderWaveFrame);
-        }
-
-        v93RafId = requestAnimationFrame(renderWaveFrame);
-    }
-
-    // Chat-style static waveform player (no extra bouncing animation when saved; clean play/pause + progress highlight)
-    function v93BuildStaticChatVoiceBar(audioDataUrl, durationSec, opts = {}) {
-        const safeSec = Math.max(1, Math.round(Number(durationSec) || 1));
-        const durText = v93FormatSecBn(safeSec);
-
-        const wrap = document.createElement('div');
-        wrap.className = 'v93-chat-voice-bar w-full bg-white border border-slate-200 rounded-2xl px-3.5 py-2.5 flex items-center gap-3 shadow-2xs';
-        wrap.style.minHeight = '68px';
-
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'w-10 h-10 rounded-full bg-slate-600 hover:bg-emerald-700 text-white flex items-center justify-center shrink-0 transition';
-        btn.innerHTML = '<svg class="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
-
-        const rightCol = document.createElement('div');
-        rightCol.className = 'flex-1 min-w-0 flex flex-col gap-1';
-
-        const waveRow = document.createElement('div');
-        waveRow.className = 'w-full h-8 flex items-center justify-between gap-[3px] cursor-pointer select-none px-0.5';
-
-        const bars = CHAT_WAVE_BARS.map((ratio) => {
-            const bar = document.createElement('span');
-            bar.style.height = `${Math.max(20, Math.round(ratio * 100))}%`;
-            bar.style.width = '3.5px';
-            bar.style.borderRadius = '9999px';
-            bar.style.backgroundColor = '#94a3b8';
-            bar.style.display = 'inline-block';
-            waveRow.appendChild(bar);
-            return bar;
-        });
-
-        const footerRow = document.createElement('div');
-        footerRow.className = 'flex items-center justify-between text-[11px] font-semibold text-slate-500 px-0.5';
-        footerRow.innerHTML = `<span>${opts.isPreview ? 'প্রিভিউ' : 'ভয়েস'}</span><span class="v93-dur-lbl font-bold text-slate-700">০:০০ / ${durText}</span>`;
-        const durSpan = footerRow.querySelector('.v93-dur-lbl');
-
-        rightCol.appendChild(waveRow);
-        rightCol.appendChild(footerRow);
-
-        wrap.appendChild(btn);
-        wrap.appendChild(rightCol);
-
-        if (opts.isPreview && typeof opts.onRemove === 'function') {
-            const rm = document.createElement('button');
-            rm.type = 'button';
-            rm.className = 'text-rose-600 hover:text-rose-800 font-bold text-sm px-1.5 py-1 shrink-0';
-            rm.textContent = '✕';
-            rm.onclick = opts.onRemove;
-            wrap.appendChild(rm);
-        }
-
-        const audio = new Audio(audioDataUrl);
-        audio.preload = 'metadata';
-
-        let intervalId = null;
-        let playedSec = 0;
-        let isPlaying = false;
-
-        function updateBarsAndTime(secNow) {
-            const c = Math.max(0, Math.min(safeSec, secNow));
-            const ratio = safeSec > 0 ? c / safeSec : 0;
-            const activeIdx = Math.round(ratio * bars.length);
-
-            bars.forEach((b, i) => {
-                b.style.backgroundColor = i < activeIdx ? '#059669' : '#94a3b8';
-            });
-
-            const m = Math.floor(c / 60);
-            const s = Math.floor(c % 60);
-            const curStr = m > 0
-                ? `${toBnDigits(m)}:${String(s).padStart(2, '0')}`
-                : `০:${String(s).padStart(2, '0')}`;
-            if (durSpan) durSpan.textContent = `${curStr} / ${durText}`;
-        }
-
-        function stopPlay(reset) {
-            isPlaying = false;
-            if (intervalId) {
-                clearInterval(intervalId);
-                intervalId = null;
-            }
-            audio.pause();
-            if (reset) {
-                playedSec = 0;
-                updateBarsAndTime(0);
-            }
-            btn.className = 'w-10 h-10 rounded-full bg-slate-600 hover:bg-emerald-700 text-white flex items-center justify-center shrink-0 transition';
-            btn.innerHTML = '<svg class="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
-        }
-
-        btn.addEventListener('click', function() {
-            if (isPlaying) {
-                stopPlay(false);
-                return;
-            }
-            if (playedSec >= safeSec) playedSec = 0;
-            isPlaying = true;
-            btn.className = 'w-10 h-10 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white flex items-center justify-center shrink-0 transition';
-            btn.innerHTML = '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';
-
-            const tickStart = Date.now() - (playedSec * 1000);
-            audio.currentTime = 0;
-            audio.play().catch(() => {});
-
-            intervalId = setInterval(() => {
-                playedSec = (Date.now() - tickStart) / 1000;
-                if (playedSec >= safeSec) {
-                    stopPlay(true);
-                } else {
-                    updateBarsAndTime(playedSec);
-                }
-            }, 150);
-        });
-
-        waveRow.addEventListener('click', function(e) {
-            const rect = waveRow.getBoundingClientRect();
-            const r = rect.width > 0 ? Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)) : 0;
-            playedSec = r * safeSec;
-            updateBarsAndTime(playedSec);
-        });
-
-        audio.addEventListener('ended', function() {
-            stopPlay(true);
-        });
-
-        updateBarsAndTime(0);
-        return wrap;
-    }
-
-    // Hook getUserMedia to start live wave visualizer when recording starts
-    if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
-        const origGetUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
-        navigator.mediaDevices.getUserMedia = async function(constraints) {
-            const stream = await origGetUserMedia(constraints);
-            if (constraints && constraints.audio) {
-                setTimeout(() => v93ShowLiveWave(stream), 30);
-            }
-            return stream;
-        };
-    }
-
-    let v93StartMs = 0;
-    const origStart = MediaRecorder.prototype.start;
-    MediaRecorder.prototype.start = function(...args) {
-        v93StartMs = Date.now();
-        return origStart.apply(this, args);
-    };
-
-    const origStop = MediaRecorder.prototype.stop;
-    MediaRecorder.prototype.stop = function(...args) {
-        if (v93StartMs > 0) {
-            const sec = Math.max(1, Math.round((Date.now() - v93StartMs) / 1000));
-            window.__v89LastAudioDurationSec = sec;
-            v93StartMs = 0;
-        }
-        v93CleanupLiveWave();
-        return origStop.apply(this, args);
-    };
-
-    function v93SyncSinglePreviewBar() {
-        const previewBox = document.getElementById('rn-media-preview');
-        if (!previewBox) return;
-
-        previewBox.querySelectorAll('audio, .v93-chat-voice-bar, .v92-single-voice-bar, .v91-voice-bubble, .v90-tall-player-host').forEach(el => el.remove());
-
-        if (!rnTempAudio && !rnTempPhoto) {
-            previewBox.classList.add('hidden');
-            return;
-        }
-
-        previewBox.classList.remove('hidden');
-
-        if (rnTempAudio) {
-            const dur = window.__v89LastAudioDurationSec || 1;
-            const bar = v93BuildStaticChatVoiceBar(rnTempAudio, dur, {
-                isPreview: true,
-                onRemove: function() {
-                    if (typeof clearRoughMedia === 'function') {
-                        clearRoughMedia('audio');
-                    } else {
-                        rnTempAudio = '';
-                        v93SyncSinglePreviewBar();
-                    }
-                }
-            });
-            previewBox.appendChild(bar);
-        }
-    }
-
-    const origUpdatePreview = window.updateRoughMediaPreview;
-    window.updateRoughMediaPreview = function(...args) {
-        if (typeof origUpdatePreview === 'function') {
-            origUpdatePreview.apply(this, args);
-        }
-        v93SyncSinglePreviewBar();
-    };
-
-    // Save multiple voice recordings (up to 10+ easily) without overwriting or throwing storage quota errors
-    window.saveRoughNote = function() {
-        const padTextEl = document.getElementById('rn-notepad-text');
-        const padText = padTextEl ? padTextEl.value.trim() : '';
-        const audioData = typeof rnTempAudio === 'string' ? rnTempAudio : '';
-        const photoData = typeof rnTempPhoto === 'string' ? rnTempPhoto : '';
-        const durSec = Math.max(1, Math.round(Number(window.__v89LastAudioDurationSec) || 1));
-
-        if (!padText && !photoData && !audioData) {
-            alert('নোটপ্যাডে কিছু লিখুন অথবা ছবি/ভয়েস যুক্ত করুন।');
-            return;
-        }
-
-        if (!Array.isArray(db.roughNotes)) {
-            db.roughNotes = [];
-        }
-
-        const uniqueId = 'rn_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
-        const newEntry = {
-            id: uniqueId,
-            noteType: 'normal',
-            date: typeof todayISO === 'function' ? todayISO() : new Date().toISOString().split('T')[0],
-            categoryId: '',
-            person: padText,
-            amount: 0,
-            bookNo: '',
-            receiptNo: '',
-            photo: photoData,
-            audio: audioData,
-            audioDurationSec: audioData ? durSec : 0
-        };
-
-        db.roughNotes.unshift(newEntry);
-
-        if (padTextEl) padTextEl.value = '';
-        rnTempPhoto = '';
-        rnTempAudio = '';
-        window.__v89LastAudioDurationSec = 0;
-        v93CleanupLiveWave();
-
-        const photoInp = document.getElementById('rn-photo-input');
-        if (photoInp) photoInp.value = '';
-
-        try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
-        } catch (err) {
-            // If storage gets tight after many voice recordings, keep latest 15 notes and retry
-            db.roughNotes = db.roughNotes.slice(0, 15);
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
-            } catch (e2) {
-                alert('ব্রাউজার/অ্যাপ স্টোরেজ পূর্ণ হয়ে গেছে। পুরোনো কিছু নোট মুছে আবার চেষ্টা করুন।');
-                return;
-            }
-        }
-
-        v93SyncSinglePreviewBar();
-        if (typeof renderRoughNotesSection === 'function') {
-            renderRoughNotesSection();
-        }
-        alert('📝 নোট সংরক্ষিত হয়েছে!');
-    };
-
-    const origRenderList = window.renderRoughNotesSection;
-    window.renderRoughNotesSection = function(...args) {
-        if (typeof origRenderList === 'function') {
-            origRenderList.apply(this, args);
-        }
-        const listBox = document.getElementById('rough-notes-list-container');
-        if (!listBox || !Array.isArray(db.roughNotes)) return;
-
-        const cards = Array.from(listBox.children);
-        db.roughNotes.forEach((n, idx) => {
-            const card = cards[idx];
-            if (!card) return;
-            card.querySelectorAll('audio, .v93-chat-voice-bar, .v92-single-voice-bar, .v91-voice-bubble, .v90-tall-player-host').forEach(el => el.remove());
-            if (n && n.audio) {
-                const dur = Number(n.audioDurationSec) > 0 ? Number(n.audioDurationSec) : 1;
-                card.appendChild(v93BuildStaticChatVoiceBar(n.audio, dur, { isPreview: false }));
-            }
-        });
-    };
-
-    v93SyncVersion();
-    setTimeout(v93SyncVersion, 120);
-})();
-
-
-// ==================== V94 NEW RECORDING WAVE, STATIC SAVED BAR & 10+ RECORDINGS (INDEXEDDB + LOCALSTORAGE) ====================
-(function() {
-    const APP_VER_LABEL = 'v2.8';
-    const IDB_NAME = 'BaitunNajatVoiceDB_v1';
-    const IDB_STORE = 'voices';
-
-    let idbPromise = null;
-    function openVoiceIDB() {
-        if (idbPromise) return idbPromise;
-        idbPromise = new Promise((resolve) => {
-            try {
-                if (!window.indexedDB) { resolve(null); return; }
-                const req = indexedDB.open(IDB_NAME, 1);
-                req.onupgradeneeded = (e) => {
-                    const dbObj = e.target.result;
-                    if (!dbObj.objectStoreNames.contains(IDB_STORE)) {
-                        dbObj.createObjectStore(IDB_STORE, { keyPath: 'id' });
-                    }
-                };
-                req.onsuccess = (e) => resolve(e.target.result);
-                req.onerror = () => resolve(null);
-            } catch (err) {
-                resolve(null);
-            }
-        });
-        return idbPromise;
-    }
-
-    async function idbPutVoice(id, audioDataUrl, durationSec) {
-        const idb = await openVoiceIDB();
-        if (!idb) return false;
-        return new Promise((resolve) => {
-            try {
-                const tx = idb.transaction(IDB_STORE, 'readwrite');
-                tx.objectStore(IDB_STORE).put({ id, audio: audioDataUrl, durationSec: Number(durationSec) || 1 });
-                tx.oncomplete = () => resolve(true);
-                tx.onerror = () => resolve(false);
-            } catch (e) {
-                resolve(false);
-            }
-        });
-    }
-
-    async function idbGetVoice(id) {
-        const idb = await openVoiceIDB();
-        if (!idb) return null;
-        return new Promise((resolve) => {
-            try {
-                const tx = idb.transaction(IDB_STORE, 'readonly');
-                const req = tx.objectStore(IDB_STORE).get(id);
-                req.onsuccess = () => resolve(req.result || null);
-                req.onerror = () => resolve(null);
-            } catch (e) {
-                resolve(null);
-            }
-        });
-    }
-
-    async function idbDeleteVoice(id) {
-        const idb = await openVoiceIDB();
-        if (!idb) return;
-        try {
-            const tx = idb.transaction(IDB_STORE, 'readwrite');
-            tx.objectStore(IDB_STORE).delete(id);
-        } catch (e) {}
-    }
-
-    function v94SyncVersion() {
-        const badge = document.getElementById('header-app-version-badge');
-        if (badge) badge.textContent = APP_VER_LABEL;
-    }
-
-    function v94FormatSecBn(totalSec) {
-        const sec = Math.max(1, Math.round(Number(totalSec) || 1));
-        if (sec < 60) return `${toBnDigits(sec)} সেকেন্ড`;
-        const mins = Math.floor(sec / 60);
-        const rem = sec % 60;
-        return rem > 0
-            ? `${toBnDigits(mins)} মিনিট ${toBnDigits(rem)} সেকেন্ড`
-            : `${toBnDigits(mins)} মিনিট`;
-    }
-
-    // --- 1. NEW LIVE RECORDING WAVE ANIMATION (During active recording only) ---
-    let v94LiveCtx = null;
-    let v94LiveAnalyser = null;
-    let v94LiveSource = null;
-    let v94LiveRaf = null;
-    let v94LiveBox = null;
-    let v94LiveCanvas = null;
-    let v94LiveBuf = null;
-
-    function v94StopLiveRecordingWave() {
-        if (v94LiveRaf) {
-            cancelAnimationFrame(v94LiveRaf);
-            v94LiveRaf = null;
-        }
-        if (v94LiveSource) {
-            try { v94LiveSource.disconnect(); } catch (e) {}
-            v94LiveSource = null;
-        }
-        if (v94LiveCtx) {
-            try { v94LiveCtx.close(); } catch (e) {}
-            v94LiveCtx = null;
-        }
-        v94LiveAnalyser = null;
-        v94LiveBuf = null;
-        if (v94LiveBox && v94LiveBox.parentNode) {
-            v94LiveBox.parentNode.removeChild(v94LiveBox);
-        }
-        v94LiveBox = null;
-        v94LiveCanvas = null;
-    }
-
-    function v94StartLiveRecordingWave(stream) {
-        v94StopLiveRecordingWave();
-        const voiceBtn = document.getElementById('btn-rn-voice');
-        if (!voiceBtn || !voiceBtn.parentNode) return;
-
-        const box = document.createElement('div');
-        box.id = 'v94-live-wave-container';
-        box.className = 'w-full bg-emerald-950 border border-emerald-500/60 rounded-2xl p-3 space-y-2 mt-2 shadow-xs';
-
-        const header = document.createElement('div');
-        header.className = 'flex items-center justify-between text-xs font-bold';
-        header.innerHTML = '<span class="text-emerald-200 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span>ভয়েস রেকর্ডিং চলছে...</span><span id="v94-live-timer" class="text-amber-300">০ সেকেন্ড</span>';
-
-        const canvas = document.createElement('canvas');
-        canvas.width = 520;
-        canvas.height = 72;
-        canvas.className = 'w-full h-16 rounded-xl bg-emerald-900/60 block';
-
-        box.appendChild(header);
-        box.appendChild(canvas);
-
-        const preview = document.getElementById('rn-media-preview');
-        if (preview && preview.parentNode) {
-            preview.parentNode.insertBefore(box, preview);
-        } else {
-            voiceBtn.parentNode.parentNode.insertBefore(box, voiceBtn.parentNode.nextSibling);
-        }
-
-        v94LiveBox = box;
-        v94LiveCanvas = canvas;
-
-        try {
-            const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            if (AudioCtx && stream) {
-                v94LiveCtx = new AudioCtx();
-                v94LiveAnalyser = v94LiveCtx.createAnalyser();
-                v94LiveAnalyser.fftSize = 128;
-                v94LiveSource = v94LiveCtx.createMediaStreamSource(stream);
-                v94LiveSource.connect(v94LiveAnalyser);
-                v94LiveBuf = new Uint8Array(v94LiveAnalyser.frequencyBinCount);
-            }
-        } catch (e) {}
-
-        const t0 = Date.now();
-        const timerEl = document.getElementById('v94-live-timer');
-
-        function drawNewWave() {
-            if (!v94LiveCanvas) return;
-            const ctx = v94LiveCanvas.getContext('2d');
-            const w = v94LiveCanvas.width;
-            const h = v94LiveCanvas.height;
-            ctx.clearRect(0, 0, w, h);
-
-            const sec = Math.max(0, Math.floor((Date.now() - t0) / 1000));
-            if (timerEl) timerEl.textContent = `${toBnDigits(sec)} সেকেন্ড`;
-
-            // Symmetric dual-arc / equalizer bars style
-            const count = 40;
-            const gap = 4;
-            const barW = Math.max(3, (w - (count - 1) * gap) / count);
-            const midY = h / 2;
-
-            // Center baseline
-            ctx.strokeStyle = 'rgba(167, 243, 208, 0.25)';
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.moveTo(0, midY);
-            ctx.lineTo(w, midY);
-            ctx.stroke();
-
-            for (let i = 0; i < count; i++) {
-                let amp = 0.2;
-                if (v94LiveAnalyser && v94LiveBuf) {
-                    v94LiveAnalyser.getByteFrequencyData(v94LiveBuf);
-                    const bIdx = Math.min(v94LiveBuf.length - 1, Math.floor((i / count) * v94LiveBuf.length));
-                    amp = Math.max(0.12, v94LiveBuf[bIdx] / 255);
-                } else {
-                    const wave = Math.sin((Date.now() / 130) + i * 0.42) * Math.cos((Date.now() / 210) - i * 0.18);
-                    amp = Math.max(0.15, Math.abs(wave));
-                }
-                const halfH = Math.max(4, Math.min(midY - 6, Math.round(amp * (midY - 6))));
-                const x = i * (barW + gap);
-                ctx.fillStyle = amp > 0.55 ? '#6ee7b7' : '#34d399';
-                ctx.beginPath();
-                if (ctx.roundRect) {
-                    ctx.roundRect(x, midY - halfH, barW, halfH * 2, 3);
-                } else {
-                    ctx.rect(x, midY - halfH, barW, halfH * 2);
-                }
-                ctx.fill();
-            }
-
-            v94LiveRaf = requestAnimationFrame(drawNewWave);
-        }
-
-        v94LiveRaf = requestAnimationFrame(drawNewWave);
-    }
+    function v90StartWaveVisualizer() {}
 
     if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
         const origGUM = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
         navigator.mediaDevices.getUserMedia = async function(constraints) {
             const stream = await origGUM(constraints);
             if (constraints && constraints.audio) {
-                setTimeout(() => v94StartLiveRecordingWave(stream), 25);
+                0;
             }
             return stream;
         };
@@ -29800,7 +28208,7 @@ window.exportToRealExcel = async function() {
         return card;
     }
 
-    function v94SyncPreview() {
+    function v94SyncPreview() { return; } function _unused_v94SyncPreview() {
         const previewBox = document.getElementById('rn-media-preview');
         if (!previewBox) return;
         previewBox.querySelectorAll('audio, .v94-static-voice-card, .v93-chat-voice-bar, .v92-single-voice-bar, .v91-voice-bubble, .v90-tall-player-host').forEach(el => el.remove());
@@ -31009,6 +29417,347 @@ window.exportToRealExcel = async function() {
     setTimeout(() => {
         v100DeleteAllVoiceAnimations();
         v100SyncVersion();
+    }, 200);
+})();
+
+
+// ==================== V101 CLEAN PLAIN RECORDING (NO WAVE BOXES) + 20 RECORDINGS ====================
+(function() {
+    const APP_VER_LABEL = 'v2.16';
+    const IDB_NAME = 'BaitunNajatVoiceStore_v16';
+    const STORE_NAME = 'voice_notes_20';
+    const MAX_NOTES = 20;
+
+    function v101SyncVersion() {
+        const badge = document.getElementById('header-app-version-badge');
+        if (badge) badge.textContent = APP_VER_LABEL;
+    }
+
+    function v101CleanWaveBoxes() {
+        [
+            '#v90-live-wave-box', '#v93-live-rec-wave', '#v94-live-wave-container',
+            '.v90-tall-player-host', '.v91-voice-bubble', '.v92-single-voice-bar',
+            '.v93-chat-voice-bar', '.v94-static-voice-card', '.v95-voice-card',
+            '.v96-audio-row'
+        ].forEach((sel) => {
+            document.querySelectorAll(sel).forEach((el) => {
+                if (el && el.parentNode) el.parentNode.removeChild(el);
+            });
+        });
+
+        // Remove any dark wave box inserted right before #rn-media-preview or after voice button
+        const preview = document.getElementById('rn-media-preview');
+        if (preview && preview.parentNode) {
+            Array.from(preview.parentNode.children).forEach((child) => {
+                if (child !== preview && child.querySelector && child.querySelector('canvas')) {
+                    child.remove();
+                }
+            });
+        }
+
+        const voiceBtn = document.getElementById('btn-rn-voice');
+        if (voiceBtn) {
+            voiceBtn.classList.remove('animate-pulse');
+            voiceBtn.style.animation = 'none';
+        }
+    }
+
+    const observer = new MutationObserver(() => {
+        v101CleanWaveBoxes();
+    });
+    if (document.body) {
+        observer.observe(document.body, { childList: true, subtree: true });
+    }
+
+    let dbRef = null;
+    function openStore() {
+        if (dbRef) return Promise.resolve(dbRef);
+        return new Promise((resolve) => {
+            try {
+                if (!window.indexedDB) { resolve(null); return; }
+                const req = indexedDB.open(IDB_NAME, 1);
+                req.onupgradeneeded = (e) => {
+                    const d = e.target.result;
+                    if (!d.objectStoreNames.contains(STORE_NAME)) {
+                        d.createObjectStore(STORE_NAME, { keyPath: 'id' });
+                    }
+                };
+                req.onsuccess = (e) => {
+                    dbRef = e.target.result;
+                    resolve(dbRef);
+                };
+                req.onerror = () => resolve(null);
+            } catch (_) {
+                resolve(null);
+            }
+        });
+    }
+
+    async function putVoice(id, audioUrl) {
+        const d = await openStore();
+        if (!d || !id || !audioUrl) return false;
+        return new Promise((resolve) => {
+            try {
+                const tx = d.transaction(STORE_NAME, 'readwrite');
+                tx.objectStore(STORE_NAME).put({ id, audio: audioUrl });
+                tx.oncomplete = () => resolve(true);
+                tx.onerror = () => resolve(false);
+            } catch (_) {
+                resolve(false);
+            }
+        });
+    }
+
+    async function getVoice(id) {
+        const d = await openStore();
+        if (!d || !id) return '';
+        return new Promise((resolve) => {
+            try {
+                const tx = d.transaction(STORE_NAME, 'readonly');
+                const req = tx.objectStore(STORE_NAME).get(id);
+                req.onsuccess = () => resolve((req.result && req.result.audio) ? req.result.audio : '');
+                req.onerror = () => resolve('');
+            } catch (_) {
+                resolve('');
+            }
+        });
+    }
+
+    async function delVoice(id) {
+        const d = await openStore();
+        if (!d || !id) return;
+        try {
+            const tx = d.transaction(STORE_NAME, 'readwrite');
+            tx.objectStore(STORE_NAME).delete(id);
+        } catch (_) {}
+    }
+
+    // Standard voice recording toggle without spawning any wave/dot canvas boxes
+    window.toggleVoiceRecording = async function() {
+        v101CleanWaveBoxes();
+        const btn = document.getElementById('btn-rn-voice');
+        if (!isRecordingVoice) {
+            try {
+                if (window.Capacitor && window.Capacitor.isNativePlatform()) {
+                    const capPlugins = window.Capacitor.Plugins || {};
+                    if (capPlugins.Permissions && typeof capPlugins.Permissions.requestPermissions === 'function') {
+                        try { await capPlugins.Permissions.requestPermissions({ permissions: ['microphone', 'audio'] }); } catch (e) {}
+                    }
+                    if (capPlugins.Microphone && typeof capPlugins.Microphone.requestPermissions === 'function') {
+                        try { await capPlugins.Microphone.requestPermissions(); } catch (e) {}
+                    }
+                }
+            } catch (_) {}
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                alert('এই ডিভাইসে মাইক্রোফোন সাপোর্ট পাওয়া যায়নি।');
+                return;
+            }
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                audioChunks = [];
+                mediaRecorder = new MediaRecorder(stream);
+                mediaRecorder.ondataavailable = (e) => {
+                    if (e.data && e.data.size > 0) audioChunks.push(e.data);
+                };
+                mediaRecorder.onstop = () => {
+                    const blob = new Blob(audioChunks, { type: 'audio/webm' });
+                    const reader = new FileReader();
+                    reader.onloadend = () => {
+                        rnTempAudio = reader.result;
+                        window.updateRoughMediaPreview();
+                    };
+                    reader.readAsDataURL(blob);
+                    stream.getTracks().forEach((t) => t.stop());
+                    v101CleanWaveBoxes();
+                };
+                mediaRecorder.start();
+                isRecordingVoice = true;
+                if (btn) {
+                    btn.innerHTML = '⏹️ থামান (Recording...)';
+                    btn.className = 'flex items-center justify-center gap-1.5 bg-rose-600 text-white py-2 px-2 rounded-lg text-xs font-bold';
+                    btn.style.animation = 'none';
+                }
+                v101CleanWaveBoxes();
+            } catch (_) {
+                alert('মাইক্রোফোন পারমিশন চালু করা যায়নি।');
+            }
+        } else {
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                try { mediaRecorder.stop(); } catch (_) {}
+            }
+            isRecordingVoice = false;
+            if (btn) {
+                btn.innerHTML = '🎤 ভয়েস রেকর্ড';
+                btn.className = 'flex items-center justify-center gap-1.5 bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-800 py-2 px-2 rounded-lg text-xs font-bold';
+                btn.style.animation = 'none';
+            }
+            v101CleanWaveBoxes();
+        }
+    };
+
+    window.updateRoughMediaPreview = function() {
+        v101CleanWaveBoxes();
+        const box = document.getElementById('rn-media-preview');
+        if (!box) return;
+        if (!rnTempPhoto && !rnTempAudio) {
+            box.classList.add('hidden');
+            box.innerHTML = '';
+            return;
+        }
+        box.classList.remove('hidden');
+        let html = '';
+        if (rnTempPhoto) {
+            html += `
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <img src="${rnTempPhoto}" class="w-12 h-12 object-cover rounded border">
+                        <span class="font-semibold text-gray-700">ছবি যুক্ত হয়েছে</span>
+                    </div>
+                    <button type="button" onclick="clearRoughMedia('photo')" class="text-rose-600 font-bold text-xs">✕ বাদ দিন</button>
+                </div>
+            `;
+        }
+        if (rnTempAudio) {
+            html += `
+                <div class="flex items-center justify-between gap-2">
+                    <audio controls preload="metadata" src="${rnTempAudio}" class="h-9 flex-1"></audio>
+                    <button type="button" onclick="clearRoughMedia('audio')" class="text-rose-600 font-bold px-2 text-xs">✕</button>
+                </div>
+            `;
+        }
+        box.innerHTML = html;
+        v101CleanWaveBoxes();
+    };
+
+    window.saveRoughNote = async function() {
+        v101CleanWaveBoxes();
+        const padEl = document.getElementById('rn-notepad-text');
+        const padText = padEl ? padEl.value.trim() : '';
+        const audioData = typeof rnTempAudio === 'string' ? rnTempAudio : '';
+        const photoData = typeof rnTempPhoto === 'string' ? rnTempPhoto : '';
+
+        if (!padText && !photoData && !audioData) {
+            alert('নোটপ্যাডে কিছু লিখুন অথবা ছবি/ভয়েস যুক্ত করুন।');
+            return;
+        }
+
+        if (!Array.isArray(db.roughNotes)) {
+            db.roughNotes = [];
+        }
+
+        const newId = 'rn_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9);
+        let storedInIdb = false;
+        if (audioData) {
+            storedInIdb = await putVoice(newId, audioData);
+        }
+
+        db.roughNotes.unshift({
+            id: newId,
+            noteType: 'normal',
+            date: typeof todayISO === 'function' ? todayISO() : new Date().toISOString().split('T')[0],
+            categoryId: '',
+            person: padText || (audioData ? 'ভয়েস রেকর্ডিং' : 'নোট'),
+            amount: 0,
+            bookNo: '',
+            receiptNo: '',
+            photo: photoData,
+            audio: storedInIdb ? '' : audioData,
+            hasV16Audio: storedInIdb
+        });
+
+        if (db.roughNotes.length > MAX_NOTES) {
+            const removed = db.roughNotes.splice(MAX_NOTES);
+            removed.forEach((item) => { if (item && item.id) delVoice(item.id); });
+        }
+
+        if (padEl) padEl.value = '';
+        rnTempPhoto = '';
+        rnTempAudio = '';
+
+        const photoInp = document.getElementById('rn-photo-input');
+        if (photoInp) photoInp.value = '';
+
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+        } catch (_) {}
+
+        window.updateRoughMediaPreview();
+        await window.renderRoughNotesSection();
+        alert('নোট সংরক্ষিত হয়েছে!');
+    };
+
+    const origDelNote = window.deleteRoughNote;
+    window.deleteRoughNote = function(id) {
+        delVoice(id);
+        if (typeof origDelNote === 'function') {
+            return origDelNote.apply(this, arguments);
+        }
+    };
+
+    window.renderRoughNotesSection = async function() {
+        v101CleanWaveBoxes();
+        const box = document.getElementById('rough-notes-list-container');
+        const badge = document.getElementById('rn-total-badge');
+        const notes = Array.isArray(db.roughNotes) ? db.roughNotes.slice(0, MAX_NOTES) : [];
+        if (badge) badge.innerText = `${toBnDigits(notes.length)} টি`;
+        if (!box) return;
+
+        if (notes.length === 0) {
+            box.innerHTML = '<p class="text-xs text-gray-400 text-center py-6">এখনো কোনো রাফ নোট সংরক্ষণ করা হয়নি।</p>';
+            return;
+        }
+
+        const hydrated = [];
+        for (let i = 0; i < notes.length; i++) {
+            const item = Object.assign({}, notes[i]);
+            if (!item.audio && (item.hasV16Audio || item.hasV20Audio || item.hasIdbAudio || item.inVoiceIDB) && item.id) {
+                const aud = await getVoice(item.id);
+                if (aud) item.audio = aud;
+            }
+            hydrated.push(item);
+        }
+
+        box.innerHTML = hydrated.map((n, idx) => {
+            const isNormal = n.noteType === 'normal';
+            const cat = db.categories.find(c => c.id === n.categoryId);
+            const title = isNormal ? (n.person || 'নোট') : `${cat ? cat.name : ''}${n.person ? ' — ' + n.person : ''}`;
+            const metaParts = [
+                n.date,
+                n.bookNo ? `বই-${n.bookNo}` : '',
+                n.receiptNo ? `#${n.receiptNo}` : '',
+                n.amount > 0 ? formatBDT(n.amount) : ''
+            ].filter(Boolean);
+
+            return `
+                <div class="py-3 first:pt-1 last:pb-1 space-y-2">
+                    <div class="flex justify-between items-start gap-2">
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="text-[10px] font-bold bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded">নোট #${toBnDigits(idx + 1)}</span>
+                                <span class="text-[10.5px] text-gray-500">${metaParts.join(' • ')}</span>
+                            </div>
+                            <p class="text-xs font-semibold text-gray-800 mt-1 whitespace-pre-line break-words">${title}</p>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="editRoughNoteAction('${n.id}')" class="bg-gray-100 hover:bg-amber-100 border border-gray-300 text-gray-800 px-2 py-1 rounded-lg text-[10.5px] font-bold">Edit</button>
+                            <button type="button" onclick="deleteRoughNote('${n.id}')" class="bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 px-2 py-1 rounded-lg text-[10.5px] font-bold">✕</button>
+                        </div>
+                    </div>
+                    ${n.photo ? `<img src="${n.photo}" onclick="openPhotoLightbox(this.src)" class="w-full max-h-36 object-cover rounded-lg border cursor-pointer">` : ''}
+                    ${n.audio ? `<audio controls preload="metadata" src="${n.audio}" class="w-full h-9"></audio>` : ''}
+                </div>
+            `;
+        }).join('');
+
+        v101CleanWaveBoxes();
+    };
+
+    v101CleanWaveBoxes();
+    v101SyncVersion();
+    setTimeout(() => {
+        v101CleanWaveBoxes();
+        v101SyncVersion();
     }, 200);
 })();
 
