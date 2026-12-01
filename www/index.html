@@ -231,7 +231,7 @@
                 <p class="text-[11px] text-emerald-100">অফলাইন হিসাব ও লেজার ব্যবস্থাপনা</p>
             </div>
         </div>
-        <span class="text-[11px] bg-white/15 px-2.5 py-1 rounded-lg border border-white/25 font-semibold shrink-0"><span id="header-app-version-badge">v2.20</span></span>
+        <span class="text-[11px] bg-white/15 px-2.5 py-1 rounded-lg border border-white/25 font-semibold shrink-0"><span id="header-app-version-badge">v2.21</span></span>
     </header>
 
     <!-- Main Content Container -->
@@ -27883,17 +27883,6 @@ window.exportToRealExcel = async function() {
     let currentCheckFn = window.checkForAppUpdate;
     let guardedCheckFn = v95GuardCheckForUpdate(currentCheckFn);
 
-    Object.defineProperty(window, 'checkForAppUpdate', {
-        configurable: true,
-        enumerable: true,
-        get() {
-            return guardedCheckFn;
-        },
-        set(fn) {
-            currentCheckFn = fn;
-            guardedCheckFn = v95GuardCheckForUpdate(fn);
-        }
-    });
 
     // Prevent rapid accidental double-clicks on anchor/button download triggers
     document.addEventListener('click', function(ev) {
@@ -27938,16 +27927,7 @@ window.exportToRealExcel = async function() {
     }
 
     // Override checkForAppUpdate cleanly so it never fetches GitHub releases or prompts for updates
-    Object.defineProperty(window, 'checkForAppUpdate', {
-        configurable: true,
-        enumerable: true,
-        get() {
-            return v97DisabledUpdateCheck;
-        },
-        set(_) {
-            // Ignore external reassignments so update check stays disabled
-        }
-    });
+    window.checkForAppUpdate = function() {    alert('স্বয়ংক্রিয় আপডেট চেক বন্ধ আছে। বর্তমান ভার্সন v2.21।');};
 
     const btnCheck = document.getElementById('btn-check-update');
     if (btnCheck) {
