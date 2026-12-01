@@ -160,7 +160,8 @@
         }
 
         #chanda-sheet-year,
-        #khatib-donor-year {
+        #khatib-donor-year,
+        #staff-panel-year {
             background-color: #ecfdf5 !important;
             border: 1px solid #6ee7b7 !important;
             color: #064e3b !important;
@@ -231,7 +232,7 @@
                 <p class="text-[11px] text-emerald-100">অফলাইন হিসাব ও লেজার ব্যবস্থাপনা</p>
             </div>
         </div>
-        <span class="text-[11px] bg-white/15 px-2.5 py-1 rounded-lg border border-white/25 font-semibold shrink-0"><span id="header-app-version-badge">v2.23</span></span>
+        <span class="text-[11px] bg-white/15 px-2.5 py-1 rounded-lg border border-white/25 font-semibold shrink-0"><span id="header-app-version-badge">v2.37</span></span>
     </header>
 
     <!-- Main Content Container -->
@@ -289,7 +290,7 @@
 
                 <!-- Collapsible Previous Balance & Current Status Table (Note #25) -->
                 <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-                    <button type="button" onclick="toggleBalanceSection()" class="w-full p-4 flex justify-between items-center text-left hover:bg-gray-50 transition">
+                    <button type="button" onclick="toggleBalanceSection()" class="w-full p-4 flex justify-between items-center text-left hover:bg-gray-50">
                         <div>
                             <h2 class="text-sm font-bold text-gray-700" id="dash-balance-heading">পূর্ববর্তী জের ও বর্তমান স্থিতি</h2>
                             <p class="text-[11px] text-gray-500 mt-0.5">সর্বমোট তহবিল: <strong class="text-emerald-800" id="dash-collapsed-total">৳ ০</strong></p>
@@ -328,7 +329,7 @@
                 </div>
 
                 <!-- Button to open Full-Page Statement View (Note #7 & #8) -->
-                <button type="button" onclick="openDashboardStatementPage()" class="w-full bg-white hover:bg-emerald-50/60 p-4 rounded-xl shadow-sm border border-gray-200 flex justify-between items-center text-left transition">
+                <button type="button" onclick="openDashboardStatementPage()" class="w-full bg-white hover:bg-emerald-50/60 p-4 rounded-xl shadow-sm border border-gray-200 flex justify-between items-center text-left">
                     <div>
                         <h2 class="text-sm font-bold text-gray-800" id="dash-stmt-btn-title"><svg class="w-4 h-4 inline-block mr-1 -mt-0.5 text-emerald-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>মাসিক লেনদেন স্টেটমেন্ট ও প্রিভিউ</h2>
                         <p class="text-[11px] text-gray-500 mt-0.5" id="dash-tx-preview-subtitle">মোট এন্ট্রি: ০ টি • ক্লিক করে বিস্তারিত স্টেটমেন্ট দেখুন</p>
@@ -430,7 +431,7 @@
 
                     <!-- Summary Box Moved BELOW Table (Note #21) -->
                     <div class="bg-slate-100 border border-slate-300 rounded-lg overflow-hidden">
-                        <button type="button" onclick="toggleStmtSummaryBar('dash')" class="w-full px-3 py-1.5 flex justify-between items-center text-[11px] font-bold text-slate-800 hover:bg-slate-200/70 transition">
+                        <button type="button" onclick="toggleStmtSummaryBar('dash')" class="w-full px-3 py-1.5 flex justify-between items-center text-[11px] font-bold text-slate-800 hover:bg-slate-200/70">
                             <span id="stmt-summary-compact-line">মোট জমা: ৳ ০ • খরচ: ৳ ০ • অগ্রিম: ৳ ০ • ট্রান্সফার: ৳ ০</span>
                             <span id="stmt-summary-toggle-icon" class="text-[10px] bg-white border border-slate-300 px-1.5 py-0.5 rounded shrink-0 ml-2">▼ বিস্তারিত</span>
                         </button>
@@ -569,7 +570,7 @@
                     <div class="flex justify-between items-center border-b border-emerald-200 pb-1.5 gap-2">
                         <span class="text-xs font-bold text-emerald-900"><svg class="w-4 h-4 inline-block mr-1 -mt-0.5 text-emerald-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>মাসিক অনুদানের সদস্য ও ক্যালেন্ডার বিবরণ</span>
                         <button type="button" id="btn-chanda-due-alert" onclick="openPriorYearDueChecker()"
-                            class="hidden bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-0.5 rounded-lg text-[10.5px] font-bold shadow-sm animate-pulse">
+                            class="hidden bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-0.5 rounded-lg text-[10.5px] font-bold shadow-sm">
                             বকেয়া আছে
                         </button>
                     </div>
@@ -821,59 +822,49 @@
                     </div>
                 </div>
 
-                <!-- Row 3: কোন মাসের হিসাব + চলতি মাস বাটন + ছোট বছর বক্স (Shown ONLY when a Monthly Expense Head is selected) -->
-                <div id="exp-target-period-row" class="hidden grid grid-cols-12 gap-1.5 items-end">
-                    <div class="col-span-6">
-                        <label class="block text-[11px] font-semibold text-gray-600 mb-1">মাস</label>
-                        <select id="exp-target-month" onchange="updateExpenseAdvancePreview()" class="w-full border border-gray-300 rounded-lg p-2 text-xs font-semibold bg-gray-50">
-                            <option value="">-- মাস সিলেক্ট --</option>
-                            <option value="0">জানুয়ারি</option>
-                            <option value="1">ফেব্রুয়ারি</option>
-                            <option value="2">মার্চ</option>
-                            <option value="3">এপ্রিল</option>
-                            <option value="4">মে</option>
-                            <option value="5">জুন</option>
-                            <option value="6">জুলাই</option>
-                            <option value="7">আগস্ট</option>
-                            <option value="8">সেপ্টেম্বর</option>
-                            <option value="9">অক্টোবর</option>
-                            <option value="10">নভেম্বর</option>
-                            <option value="11">ডিসেম্বর</option>
-                        </select>
-                    </div>
-                    <div class="col-span-3">
-                        <label class="block text-[11px] font-semibold text-gray-600 mb-1">চলতি মাস</label>
-                        <button type="button" onclick="selectCurrentMonthForExpense()" class="w-full h-[36px] bg-rose-700 hover:bg-rose-800 text-white px-1.5 rounded-lg text-[10.5px] font-bold shadow-sm truncate">
-                            চলতি মাস
-                        </button>
-                    </div>
-                    <div class="col-span-3">
-                        <label class="block text-[11px] font-semibold text-gray-600 mb-1">সাল</label>
-                        <select id="exp-target-year" onchange="updateExpenseAdvancePreview()" class="w-full border border-gray-300 rounded-lg px-1.5 py-2 text-xs font-bold bg-gray-50"></select>
-                    </div>
-                </div>
-
                 <!-- Row 4: Unified Amount & Live Monthly Payable/Due/Remaining Summary -->
                 <div id="exp-amount-section" class="space-y-2">
                     <!-- Live Monthly Payable / Due Summary Card (Red theme, বর্তমান বকেয়া at top, no month name) -->
                     <div id="exp-monthly-payable-card" class="hidden bg-rose-50/70 border-l-4 border-l-rose-700 border border-rose-300 rounded-xl p-2.5 space-y-2 text-xs">
-                        <div class="flex justify-between items-center border-b border-rose-200 pb-1">
+                        <div class="flex justify-between items-center border-b border-rose-200 pb-1.5 gap-2">
                             <span class="font-bold text-rose-950 truncate" id="exp-mp-title">মাসিক হিসাব</span>
+                            <label class="flex items-center gap-1 text-[11px] font-semibold text-rose-900 cursor-pointer select-none shrink-0">
+                                <span>চলতি মাস</span>
+                                <input type="checkbox" id="exp-chk-current-month" onchange="onToggleExpCurrentMonthBox(this.checked)" class="rounded text-rose-700 w-3.5 h-3.5 cursor-pointer">
+                            </label>
                         </div>
-                        <!-- বর্তমান বকেয়া উপরে (Top row in red) -->
-                        <div class="bg-rose-100 border border-rose-400 rounded-lg px-3 py-1.5 flex justify-between items-center">
-                            <span class="text-xs font-bold text-rose-900">বর্তমান বকেয়া</span>
-                            <strong class="text-sm font-bold text-rose-950" id="exp-mp-due">৳ ০</strong>
-                        </div>
-                        <!-- পূর্বে প্রদত্ত ও ধার্য্য প্রাপ্য নিচে -->
-                        <div class="grid grid-cols-2 gap-1.5 text-center">
-                            <div class="bg-white border border-rose-200 rounded-lg p-1.5">
-                                <span class="text-[10px] text-rose-800 font-semibold block">পূর্বে প্রদত্ত</span>
-                                <strong class="text-xs text-rose-950" id="exp-mp-paid">৳ ০</strong>
+                        <div id="exp-target-period-row" class="grid grid-cols-12 gap-1.5 items-end">
+                            <div class="col-span-6">
+                                <label class="block text-[11px] font-semibold text-rose-950 mb-1">মাস</label>
+                                <select id="exp-target-month" onchange="onExpMonthSelectChange()" class="w-full border border-rose-300 rounded-lg p-2 text-xs font-semibold bg-white text-slate-900">
+                                    <option value="">-- মাস সিলেক্ট --</option>
+                                    <option value="0">জানুয়ারি</option>
+                                    <option value="1">ফেব্রুয়ারি</option>
+                                    <option value="2">মার্চ</option>
+                                    <option value="3">এপ্রিল</option>
+                                    <option value="4">মে</option>
+                                    <option value="5">জুন</option>
+                                    <option value="6">জুলাই</option>
+                                    <option value="7">আগস্ট</option>
+                                    <option value="8">সেপ্টেম্বর</option>
+                                    <option value="9">অক্টোবর</option>
+                                    <option value="10">নভেম্বর</option>
+                                    <option value="11">ডিসেম্বর</option>
+                                </select>
                             </div>
-                            <div class="bg-white border border-rose-200 rounded-lg p-1.5">
-                                <span class="text-[10px] text-rose-800 font-semibold block">ধার্য্য প্রাপ্য</span>
-                                <strong class="text-xs text-rose-950" id="exp-mp-target">৳ ০</strong>
+                            <div class="col-span-6">
+                                <label class="block text-[11px] font-semibold text-rose-950 mb-1">সাল</label>
+                                <select id="exp-target-year" onchange="updateExpenseAdvancePreview()" class="w-full border border-rose-300 rounded-lg px-2 py-2 text-xs font-bold bg-white text-slate-900"></select>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 text-center pt-0.5">
+                            <div class="bg-white border border-rose-200 rounded-lg p-2">
+                                <span class="text-[10.5px] text-rose-800 font-semibold block">ধার্য্য পরিমাণ</span>
+                                <strong class="text-xs sm:text-sm text-rose-950" id="exp-mp-target">৳ ০</strong>
+                            </div>
+                            <div class="bg-white border border-rose-200 rounded-lg p-2">
+                                <span class="text-[10.5px] text-rose-800 font-semibold block">পূর্বে প্রদত্ত</span>
+                                <strong class="text-xs sm:text-sm text-rose-950" id="exp-mp-paid">৳ ০</strong>
                             </div>
                         </div>
                     </div>
@@ -1009,42 +1000,42 @@
                     <h2 class="text-sm font-bold text-slate-900">হিসাব বই সমূহ</h2>
                 </div>
                 <div class="grid grid-cols-1 gap-2">
-                    <button type="button" onclick="openLedgerBookPage('cashbook')" class="w-full px-4 py-3 rounded-xl bg-slate-50 hover:bg-emerald-50 border border-slate-200 flex items-center justify-between text-left transition">
+                    <button type="button" onclick="openLedgerBookPage('cashbook')" class="w-full px-4 py-3 rounded-xl bg-slate-50 hover:bg-emerald-50 border border-slate-200 flex items-center justify-between text-left">
                         <span class="font-bold text-sm text-slate-900">নগদান</span>
                         <span class="text-slate-500 font-bold text-sm">➔</span>
                     </button>
 
-                    <button type="button" onclick="openLedgerBookPage('manualcashbook')" class="w-full px-4 py-3 rounded-xl bg-slate-50 hover:bg-amber-50 border border-slate-200 flex items-center justify-between text-left transition">
+                    <button type="button" onclick="openLedgerBookPage('manualcashbook')" class="w-full px-4 py-3 rounded-xl bg-slate-50 hover:bg-amber-50 border border-slate-200 flex items-center justify-between text-left">
                         <span class="font-bold text-sm text-slate-900">ম্যানুয়াল নগদান</span>
                         <span class="text-slate-500 font-bold text-sm">➔</span>
                     </button>
 
-                    <button type="button" onclick="openLedgerBookPage('statement')" class="w-full px-4 py-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 flex items-center justify-between text-left transition">
+                    <button type="button" onclick="openLedgerBookPage('statement')" class="w-full px-4 py-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 flex items-center justify-between text-left">
                         <span class="font-bold text-sm text-slate-900">স্টেটমেন্ট</span>
                         <span class="text-slate-500 font-bold text-sm">➔</span>
                     </button>
 
-                    <button type="button" onclick="openLedgerBookPage('catledger')" class="w-full px-4 py-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 flex items-center justify-between text-left transition">
+                    <button type="button" onclick="openLedgerBookPage('catledger')" class="w-full px-4 py-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 flex items-center justify-between text-left">
                         <span class="font-bold text-sm text-slate-900">লেজার</span>
                         <span class="text-slate-500 font-bold text-sm">➔</span>
                     </button>
 
-                    <button type="button" onclick="openLedgerBookPage('receiptbooks')" class="w-full px-4 py-3 rounded-xl bg-slate-50 hover:bg-teal-50 border border-slate-200 flex items-center justify-between text-left transition">
+                    <button type="button" onclick="openLedgerBookPage('receiptbooks')" class="w-full px-4 py-3 rounded-xl bg-slate-50 hover:bg-teal-50 border border-slate-200 flex items-center justify-between text-left">
                         <span class="font-bold text-sm text-slate-900">রশিদ, ভাউচার ও পত্রাংক</span>
                         <span class="text-slate-500 font-bold text-sm">➔</span>
                     </button>
 
-                    <button type="button" onclick="openLedgerBookPage('chanda')" class="w-full px-4 py-3 rounded-xl bg-slate-50 hover:bg-emerald-50 border border-slate-200 flex items-center justify-between text-left transition">
+                    <button type="button" onclick="openLedgerBookPage('chanda')" class="w-full px-4 py-3 rounded-xl bg-slate-50 hover:bg-emerald-50 border border-slate-200 flex items-center justify-between text-left">
                         <span class="font-bold text-sm text-slate-900">অনুদানদাতা</span>
                         <span class="text-slate-500 font-bold text-sm">➔</span>
                     </button>
 
-                    <button type="button" onclick="openLedgerBookPage('khatib-donors')" class="w-full px-4 py-3 rounded-xl bg-slate-50 hover:bg-amber-50 border border-slate-200 flex items-center justify-between text-left transition">
+                    <button type="button" onclick="openLedgerBookPage('khatib-donors')" class="w-full px-4 py-3 rounded-xl bg-slate-50 hover:bg-amber-50 border border-slate-200 flex items-center justify-between text-left">
                         <span class="font-bold text-sm text-slate-900">খতিব সম্মানী দাতা</span>
                         <span class="text-slate-500 font-bold text-sm">➔</span>
                     </button>
 
-                    <button type="button" onclick="openLedgerBookPage('staff')" class="w-full px-4 py-3 rounded-xl bg-slate-50 hover:bg-rose-50 border border-slate-200 flex items-center justify-between text-left transition">
+                    <button type="button" onclick="openLedgerBookPage('staff')" class="w-full px-4 py-3 rounded-xl bg-slate-50 hover:bg-rose-50 border border-slate-200 flex items-center justify-between text-left">
                         <span class="font-bold text-sm text-slate-900">মাসভিত্তিক খরচ</span>
                         <span class="text-slate-500 font-bold text-sm">➔</span>
                     </button>
@@ -1917,44 +1908,6 @@
                         <button type="button" onclick="openAnnualChandaPdfCustomizer()" class="bg-indigo-700 hover:bg-indigo-800 text-white px-2.5 py-1 rounded-lg text-[11px] font-bold shadow-sm">
                             PDF
                         </button>
-                        <button type="button" onclick="toggleChandaManageToolbar()" id="btn-chanda-manage-toggle" class="macos-btn-slate px-2.5 py-1 rounded-lg text-[11px] font-bold shadow-xs">
-                            অপশন ▼
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Collapsible Organized Manage Toolbar with 'সদস্য যুক্ত' & 'রশিদ বানানো' inside (Notes #11 & #13) -->
-                <div id="chanda-manage-toolbar" class="hidden grid grid-cols-2 gap-2 p-2.5 bg-slate-50 border border-slate-200 rounded-xl">
-                </div>
-
-                <!-- Collapsible Excel & Image Import Panel for Donor List -->
-                <div id="chanda-import-panel" class="hidden bg-indigo-50/80 border border-indigo-300 p-3 rounded-xl space-y-2.5 text-xs">
-                    <div class="flex justify-between items-center border-b border-indigo-200 pb-1.5">
-                        <span class="font-bold text-indigo-950"><svg class="w-3.5 h-3.5 inline-block mr-1 -mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>Excel ফাইল বা ছবি থেকে অনুদানদাতা তালিকা যুক্ত করুন</span>
-                        <button type="button" onclick="toggleChandaImportBox()" class="text-gray-500 font-bold">✕</button>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <label class="flex flex-col items-center justify-center bg-white hover:bg-emerald-50 border-2 border-dashed border-emerald-400 rounded-xl p-2.5 cursor-pointer text-center">
-                            <span class="font-bold text-emerald-900 text-xs"><svg class="w-4 h-4 inline-block mr-1 -mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>Excel ফাইল সিলেক্ট (.xlsx / .csv)</span>
-                            <span class="text-[10px] text-gray-500 mt-0.5">কলাম: নং, নাম, বাড়ী, ধার্য্য</span>
-                            <input type="file" id="chanda-excel-upload-input" accept=".xlsx,.xls,.csv" onchange="handleChandaExcelUpload(event)" class="hidden">
-                        </label>
-                        <label class="flex flex-col items-center justify-center bg-white hover:bg-indigo-50 border-2 border-dashed border-indigo-400 rounded-xl p-2.5 cursor-pointer text-center">
-                            <span class="font-bold text-indigo-900 text-xs"><svg class="w-3.5 h-3.5 inline-block mr-1 -mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>তালিকার ছবি সিলেক্ট (.jpg / .png)</span>
-                            <span class="text-[10px] text-gray-500 mt-0.5">ছবি দেখে তালিকা তৈরি বা পেস্ট করুন</span>
-                            <input type="file" id="chanda-image-upload-input" accept="image/*" onchange="handleChandaImageUpload(event)" class="hidden">
-                        </label>
-                    </div>
-                    <div id="chanda-import-preview-wrap" class="hidden space-y-2 bg-white p-2.5 rounded-xl border border-indigo-200">
-                        <img id="chanda-import-img-preview" src="" class="hidden max-h-40 mx-auto rounded border">
-                        <div class="flex justify-between items-center">
-                            <span class="font-bold text-indigo-950 text-[11px]" id="chanda-import-status-lbl">প্রিভিউ তালিকা:</span>
-                            <button type="button" onclick="addBlankImportPreviewRow()" class="text-[10.5px] bg-indigo-100 text-indigo-900 px-2 py-0.5 rounded font-bold">+ সারি যোগ</button>
-                        </div>
-                        <div id="chanda-import-rows-box" class="space-y-1 max-h-52 overflow-y-auto"></div>
-                        <button type="button" onclick="confirmImportChandaRows()" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white py-2 rounded-lg text-xs font-bold shadow-sm">
-                            ✓ তালিকায় যুক্ত করুন
-                        </button>
                     </div>
                 </div>
 
@@ -1977,17 +1930,24 @@
                         <span class="font-bold text-teal-950">নতুন বছরের অনুদানদাতা তালিকা তৈরি</span>
                         <button type="button" onclick="toggleCreateChandaYearListBox()" class="text-gray-500 font-bold">✕</button>
                     </div>
-                    <div class="grid grid-cols-1 gap-1.5 items-stretch">
+                    <div class="grid grid-cols-3 gap-1.5 items-end">
                         <div>
-                            <label class="block text-[10px] font-semibold text-gray-600 mb-0.5">কমন ধার্য্য (৳)</label>
+                            <label class="block text-[10px] font-semibold text-gray-700 mb-0.5 truncate">কোন বছর থেকে কপি হবে</label>
+                            <select id="v86-chanda-copy-from" class="h-8 w-full border border-teal-300 rounded-lg px-1.5 text-xs font-bold bg-white"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-semibold text-gray-700 mb-0.5 truncate">কোন বছরে যাবে</label>
+                            <select id="v86-chanda-copy-to" class="h-8 w-full border border-teal-300 rounded-lg px-1.5 text-xs font-bold bg-white"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-semibold text-gray-700 mb-0.5 truncate">কমন ধার্য্য (৳)</label>
                             <input type="number" inputmode="numeric" id="chanda-create-year-rate" placeholder="100" class="h-8 w-full border border-teal-300 rounded-lg px-2 text-xs font-bold bg-white">
                         </div>
                     </div>
                     <button type="button" onclick="createNewChandaYearList()" class="w-full bg-teal-700 hover:bg-teal-800 text-white py-2 rounded-lg text-xs font-bold shadow-sm">
-                        ✓ পুরো তালিকা কপি করে নতুন বছরের তালিকা তৈরি করুন
+                        ✓ নতুন বছরের তালিকা তৈরি করুন
                     </button>
-
-                    </div>
+                </div>
 
                 <!-- Add New Member Panel (With Smart Bari Dropdown + New Bari Input) -->
                 <div id="chanda-add-member-panel" class="hidden bg-emerald-50 border border-emerald-300 p-3 rounded-xl space-y-2">
@@ -2113,14 +2073,7 @@
                         <button type="button" onclick="openPdfPreviewModal('khatib_annual')" class="bg-indigo-700 hover:bg-indigo-800 text-white px-2.5 py-1 rounded-lg text-[11px] font-bold shadow-sm">
                             PDF
                         </button>
-                        <button type="button" onclick="toggleKdManageToolbar()" class="macos-btn-slate px-2.5 py-1 rounded-lg text-[11px] font-bold shadow-xs">
-                            অপশন ▼
-                        </button>
                     </div>
-                </div>
-
-                <!-- Collapsible Manage Toolbar for Khatib Donors (Note #42) -->
-                <div id="kd-manage-toolbar" class="hidden grid grid-cols-2">
                 </div>
 
                 <!-- Copy Khatib Donor List to New Year -->
@@ -2215,8 +2168,11 @@
 
             <!-- ==================== BOOK 7: মাসভিত্তিক খরচ (Notes #5, #12 & #29: Add & Remove Monthly Expense Heads) ==================== -->
             <div id="book-sec-staff" class="hidden bg-white p-4 rounded-xl shadow-sm border border-gray-200 space-y-3">
-                <div class="flex justify-between items-center border-b pb-2 gap-2">
-                    <h3 class="text-sm font-bold text-slate-900">মাসভিত্তিক খরচ</h3>
+                <div class="flex justify-between items-center border-b pb-2 gap-2 flex-wrap">
+                    <div class="flex items-center gap-2">
+                        <h3 class="text-sm font-bold text-slate-900">মাসভিত্তিক খরচ</h3>
+                        <select id="staff-panel-year" onchange="renderCurrentStaffLedger()" class="h-7 border border-emerald-400 rounded-lg px-2 text-xs font-bold bg-emerald-50 text-emerald-950"></select>
+                    </div>
                     <div class="flex items-center gap-1.5 shrink-0">
                         <button type="button" onclick="deleteActiveMonthlyExpenseHead()" id="btn-del-monthly-head" class="hidden bg-rose-100 hover:bg-rose-200 border border-rose-300 text-rose-800 px-2.5 py-1 rounded-lg text-[11px] font-bold">
                             খাত বাতিল
@@ -2292,12 +2248,6 @@
                 <div id="reg-staff-panel" class="space-y-3">
                     <div class="flex justify-between items-center border-b pb-2 gap-2">
                         <h4 class="text-sm font-bold text-slate-900" id="staff-panel-title">ইমাম সাহেবের সম্মানী</h4>
-                        <div class="flex items-center gap-1.5 shrink-0">
-                            <button type="button" id="btn-staff-edit-toggle" onclick="toggleStaffMonthsInlineEdit()" class="v37-btn-edit px-2.5 py-1 rounded-lg text-xs font-bold shadow-sm">
-                                <svg class="w-3.5 h-3.5 inline-block mr-1 -mt-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"/></svg>Edit
-                            </button>
-                            <select id="staff-panel-year" onchange="renderCurrentStaffLedger()" class="border border-gray-300 rounded-lg px-2 py-1 text-xs font-bold bg-gray-50"></select>
-                        </div>
                     </div>
 
                     <div class="grid grid-cols-3 gap-2 text-xs">
@@ -2321,7 +2271,7 @@
                                 <tr class="bg-gray-100 text-gray-700 border-b">
                                     <th class="p-1.5 border-r">মাস</th>
                                     <th class="p-1.5 border-r text-right">ধার্য্য</th>
-                                    <th class="p-1.5 border-r">পেমেন্ট (এককালীন / কিস্তি)</th>
+                                    <th class="p-1.5 border-r">পেমেন্ট</th>
                                     <th class="p-1.5 text-right bg-gray-200/70">মোট</th>
                                 </tr>
                             </thead>
@@ -2419,7 +2369,7 @@
 
                 <!-- Summary Box Moved BELOW Table (Note #21) -->
                 <div class="bg-slate-100 border border-slate-300 rounded-lg overflow-hidden">
-                    <button type="button" onclick="toggleStmtSummaryBar('book')" class="w-full px-3 py-1.5 flex justify-between items-center text-[11px] font-bold text-slate-800 hover:bg-slate-200/70 transition">
+                    <button type="button" onclick="toggleStmtSummaryBar('book')" class="w-full px-3 py-1.5 flex justify-between items-center text-[11px] font-bold text-slate-800 hover:bg-slate-200/70">
                         <span id="bstmt-summary-compact-line">মোট জমা: ৳ ০ • খরচ: ৳ ০ • অগ্রিম: ৳ ০ • ট্রান্সফার: ৳ ০</span>
                         <span id="bstmt-summary-toggle-icon" class="text-[10px] bg-white border border-slate-300 px-1.5 py-0.5 rounded shrink-0 ml-2">▼ বিস্তারিত</span>
                     </button>
@@ -4021,12 +3971,7 @@ ${savedLocation}`);
             }
         }
 
-        function scrollChandaCardToTop() {
-            const box = document.getElementById('monthly-chanda-box');
-            if (box && !box.classList.contains('hidden')) {
-                box.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
-        }
+        
 
         function toggleChandaComboArrow(field) {
             const dd = document.getElementById('dropdown-chanda-' + field);
@@ -4094,22 +4039,7 @@ ${savedLocation}`);
             }
         }
 
-        function pickBariFromCombo(bariName) {
-            document.getElementById('combo-chanda-bari').value = bariName;
-            document.getElementById('inc-selected-bari-filter').value = bariName;
-            document.getElementById('dropdown-chanda-bari').classList.add('hidden');
-
-            const curMem = db.members.find(m => m.id === document.getElementById('inc-selected-member-id').value);
-            if (curMem && (curMem.bari || 'সাধারণ') !== bariName) {
-                document.getElementById('inc-selected-member-id').value = '';
-                document.getElementById('combo-chanda-no').value = '';
-                document.getElementById('combo-chanda-name').value = '';
-                renderChandaMonthsGrid();
-                checkPriorYearDueButtonForSelectedMember();
-            }
-            document.getElementById('combo-chanda-name').focus();
-            openComboDropdown('name');
-        }
+        
 
         function pickMemberFromCombo(memId) {
             const mem = db.members.find(m => m.id === memId);
@@ -4424,58 +4354,7 @@ ${savedLocation}`);
             reader.readAsDataURL(file);
         }
 
-        async function toggleVoiceRecording() {
-            const btn = document.getElementById('btn-rn-voice');
-            if (!isRecordingVoice) {
-                try {
-                    if (window.Capacitor && window.Capacitor.isNativePlatform()) {
-                        const capPlugins = window.Capacitor.Plugins || {};
-                        if (capPlugins.Permissions && typeof capPlugins.Permissions.requestPermissions === 'function') {
-                            try { await capPlugins.Permissions.requestPermissions({ permissions: ['microphone', 'audio'] }); } catch (e) {}
-                        }
-                        if (capPlugins.Microphone && typeof capPlugins.Microphone.requestPermissions === 'function') {
-                            try { await capPlugins.Microphone.requestPermissions(); } catch (e) {}
-                        }
-                    }
-                } catch (capErr) {}
-
-                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                    alert('এই ডিভাইস বা APK-তে মাইক্রোফোন সাপোর্ট পাওয়া যায়নি। AndroidManifest.xml-এ RECORD_AUDIO ও WebView-এ মাইক্রোফোন পারমিশন চালু আছে কিনা যাচাই করুন।');
-                    return;
-                }
-                try {
-                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                    audioChunks = [];
-                    mediaRecorder = new MediaRecorder(stream);
-                    mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
-                    mediaRecorder.onstop = () => {
-                        const blob = new Blob(audioChunks, { type: 'audio/webm' });
-                        const reader = new FileReader();
-                        reader.onloadend = () => {
-                            rnTempAudio = reader.result;
-                            updateRoughMediaPreview();
-                        };
-                        reader.readAsDataURL(blob);
-                        stream.getTracks().forEach(t => t.stop());
-                    };
-                    mediaRecorder.start();
-                    isRecordingVoice = true;
-                    if (btn) {
-                        btn.innerHTML = '⏹️ থামান (Recording...)';
-                        btn.className = 'flex items-center justify-center gap-1.5 bg-rose-600 text-white py-2 px-2 rounded-lg text-xs font-bold animate-pulse';
-                    }
-                } catch (err) {
-                    alert('মাইক্রোফোন পারমিশন চালু করা যায়নি। GitHub বিল্ডে AndroidManifest.xml-এ RECORD_AUDIO এবং MainActivity/WebView-এ Audio Permission অনুমোদন (grant) যুক্ত করে নতুন APK বিল্ড করুন।');
-                }
-            } else {
-                if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
-                isRecordingVoice = false;
-                if (btn) {
-                    btn.innerHTML = `<svg class="w-4 h-4 inline-block mr-1 -mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2M12 19v4m-4 0h8"/></svg>ভয়েস রেকর্ড`;
-                    btn.className = 'flex items-center justify-center gap-1.5 bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-800 py-2 px-2 rounded-lg text-xs font-bold';
-                }
-            }
-        }
+        
 
         function clearRoughMedia(kind) {
             if (kind === 'photo') {
@@ -4487,81 +4366,9 @@ ${savedLocation}`);
             updateRoughMediaPreview();
         }
 
-        function updateRoughMediaPreview() {
-            const box = document.getElementById('rn-media-preview');
-            if (!rnTempPhoto && !rnTempAudio) {
-                box.classList.add('hidden');
-                box.innerHTML = '';
-                return;
-            }
-            box.classList.remove('hidden');
-            let html = '';
-            if (rnTempPhoto) {
-                html += `
-                    <div class="flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-2">
-                            <img src="${rnTempPhoto}" class="w-12 h-12 object-cover rounded border">
-                            <span class="font-semibold text-gray-700">📷 ছবি যুক্ত হয়েছে</span>
-                        </div>
-                        <button type="button" onclick="clearRoughMedia('photo')" class="text-rose-600 font-bold">✕ বাদ দিন</button>
-                    </div>
-                `;
-            }
-            if (rnTempAudio) {
-                html += `
-                    <div class="flex items-center justify-between gap-2">
-                        <audio controls src="${rnTempAudio}" class="h-8 flex-1"></audio>
-                        <button type="button" onclick="clearRoughMedia('audio')" class="text-rose-600 font-bold">✕</button>
-                    </div>
-                `;
-            }
-            box.innerHTML = html;
-        }
+        
 
-        function saveRoughNote() {
-            const padTextEl = document.getElementById('rn-notepad-text');
-            const padText = padTextEl ? padTextEl.value.trim() : '';
-            const audioData = typeof rnTempAudio === 'string' ? rnTempAudio : '';
-            const photoData = typeof rnTempPhoto === 'string' ? rnTempPhoto : '';
-            const durSec = Math.max(1, Math.round(Number(window.__v89LastAudioDurationSec) || 1));
-
-            if (!padText && !photoData && !audioData) {
-                alert('নোটপ্যাডে কিছু লিখুন অথবা ছবি/ভয়েস যুক্ত করুন।');
-                return;
-            }
-
-            if (!Array.isArray(db.roughNotes)) {
-                db.roughNotes = [];
-            }
-
-            const uid = 'rn_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9);
-            db.roughNotes.unshift({
-                id: uid,
-                noteType: 'normal',
-                date: typeof todayISO === 'function' ? todayISO() : new Date().toISOString().split('T')[0],
-                categoryId: '',
-                person: padText,
-                amount: 0,
-                bookNo: '',
-                receiptNo: '',
-                photo: photoData,
-                audio: audioData,
-                audioDurationSec: audioData ? durSec : 0
-            });
-
-            if (padTextEl) padTextEl.value = '';
-            rnTempPhoto = '';
-            rnTempAudio = '';
-            window.__v89LastAudioDurationSec = 0;
-
-            const photoInp = document.getElementById('rn-photo-input');
-            if (photoInp) photoInp.value = '';
-
-            saveDB();
-            if (typeof updateRoughMediaPreview === 'function') updateRoughMediaPreview();
-            if (typeof renderRoughNotesSection === 'function') renderRoughNotesSection();
-            alert('📝 নোট সংরক্ষিত হয়েছে!');
-        }
+        
 
         function deleteRoughNote(id) {
             if (!confirm('এই রাফ নোটটি মুছে ফেলতে চান?')) return;
@@ -4604,56 +4411,7 @@ ${savedLocation}`);
             document.getElementById('img-lightbox-modal').classList.remove('hidden');
         }
 
-        function renderRoughNotesSection() {
-            const box = document.getElementById('rough-notes-list-container');
-            const badge = document.getElementById('rn-total-badge');
-            if (badge) badge.innerText = `${toBnDigits((db.roughNotes || []).length)} টি`;
-            if (!box) return;
-
-            if (!db.roughNotes || db.roughNotes.length === 0) {
-                box.innerHTML = '<p class="text-xs text-gray-400 text-center py-6">এখনো কোনো রাফ নোট সংরক্ষণ করা হয়নি।</p>';
-                return;
-            }
-
-            box.innerHTML = db.roughNotes.map((n, idx) => {
-                const cat = db.categories.find(c => c.id === n.categoryId);
-                const isNormal = n.noteType === 'normal';
-                const isIncome = n.noteType === 'income';
-                const tagHtml = isNormal
-                    ? `<span class="text-[10px] font-bold bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded">🗒️ নোট #${toBnDigits(idx + 1)}</span>`
-                    : (isIncome
-                        ? `<span class="text-[10px] font-bold bg-emerald-100 text-emerald-900 px-1.5 py-0.5 rounded">💰 জমা খসড়া</span>`
-                        : `<span class="text-[10px] font-bold bg-rose-100 text-rose-900 px-1.5 py-0.5 rounded">💸 খরচ খসড়া</span>`);
-
-                const title = isNormal ? (n.person || 'নোট') : `${cat ? cat.name : ''}${n.person ? ' — ' + n.person : ''}`;
-                const metaParts = [
-                    n.date,
-                    n.bookNo ? `বই-${n.bookNo}` : '',
-                    n.receiptNo ? `#${n.receiptNo}` : '',
-                    n.amount > 0 ? formatBDT(n.amount) : ''
-                ].filter(Boolean);
-
-                return `
-                    <div class="py-3 first:pt-1 last:pb-1 space-y-2">
-                        <div class="flex justify-between items-start gap-2">
-                            <div class="flex-1 min-w-0">
-                                <div class="flex items-center gap-1.5 flex-wrap">
-                                    ${tagHtml}
-                                    <span class="text-[10.5px] text-gray-500">${metaParts.join(' • ')}</span>
-                                </div>
-                                <p class="text-xs font-semibold text-gray-800 mt-1 whitespace-pre-line break-words">${title}</p>
-                            </div>
-                            <div class="flex items-center gap-1.5 shrink-0">
-                                <button type="button" onclick="editRoughNoteAction('${n.id}')" class="bg-gray-100 hover:bg-amber-100 border border-gray-300 text-gray-800 px-2 py-1 rounded-lg text-[10.5px] font-bold">✏️ Edit</button>
-                                <button type="button" onclick="deleteRoughNote('${n.id}')" class="bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 px-2 py-1 rounded-lg text-[10.5px] font-bold">🗑️</button>
-                            </div>
-                        </div>
-                        ${n.photo ? `<img src="${n.photo}" onclick="openPhotoLightbox(this.src)" class="w-full max-h-36 object-cover rounded-lg border cursor-pointer">` : ''}
-                        ${n.audio ? `<audio controls src="${n.audio}" class="w-full h-8"></audio>` : ''}
-                    </div>
-                `;
-            }).join('');
-        }
+        
 
         // ==================== NAVIGATION & SUB-TABS ====================
         function switchMainTab(tab) {
@@ -6889,7 +6647,7 @@ ${savedLocation}`);
             triggerMobileDownload(blob, `Baitun_Najat_Chanda_${year}.xlsx`);
         }
 
-        let isStaffInlineEditMode = false;
+        window.isStaffInlineEditMode = false;
 
         function getStaffMonthlyTargetRate(role, year, monthIdx) {
             const yStr = String(year);
@@ -6900,8 +6658,17 @@ ${savedLocation}`);
             return Number((db.settings.staffFixedSalaries || {})[role] || 0);
         }
 
+        function getStaffMonthlyRecipientName(role, year, monthIdx) {
+            const yStr = String(year);
+            const map = db.settings.staffYearMonthNames || {};
+            if (map[role] && map[role][yStr] && map[role][yStr][monthIdx] !== undefined) {
+                return String(map[role][yStr][monthIdx] || '');
+            }
+            return '';
+        }
+
         function toggleStaffMonthsInlineEdit() {
-            if (isStaffInlineEditMode) {
+            if (window.isStaffInlineEditMode) {
                 const year = String(document.getElementById('staff-panel-year')?.value || new Date().getFullYear());
                 if (!db.settings.staffYearMonthRates) db.settings.staffYearMonthRates = {};
                 if (!db.settings.staffYearMonthRates[activeStaffRole]) db.settings.staffYearMonthRates[activeStaffRole] = {};
@@ -6911,13 +6678,23 @@ ${savedLocation}`);
                     const mIdx = parseInt(inp.dataset.monthIdx, 10);
                     db.settings.staffYearMonthRates[activeStaffRole][year][mIdx] = parseFloat(inp.value) || 0;
                 });
+
+                if (!db.settings.staffYearMonthNames) db.settings.staffYearMonthNames = {};
+                if (!db.settings.staffYearMonthNames[activeStaffRole]) db.settings.staffYearMonthNames[activeStaffRole] = {};
+                if (!db.settings.staffYearMonthNames[activeStaffRole][year]) db.settings.staffYearMonthNames[activeStaffRole][year] = {};
+
+                document.querySelectorAll('.staff-month-name-inp').forEach(inp => {
+                    const mIdx = parseInt(inp.dataset.monthIdx, 10);
+                    db.settings.staffYearMonthNames[activeStaffRole][year][mIdx] = inp.value.trim();
+                });
+
                 saveDB();
-                isStaffInlineEditMode = false;
+                window.isStaffInlineEditMode = false;
                 renderCurrentStaffLedger();
                 renderDashboard();
-                alert(`✅ ${toBnDigits(year)} সালের ধার্য্য সম্মানী সংরক্ষিত হয়েছে!`);
+                alert(`✅ ${toBnDigits(year)} সালের ধার্য্য সম্মানী ও তথ্য সংরক্ষিত হয়েছে!`);
             } else {
-                isStaffInlineEditMode = true;
+                window.isStaffInlineEditMode = true;
                 renderCurrentStaffLedger();
             }
         }
@@ -6959,7 +6736,7 @@ ${savedLocation}`);
             }
             wrap.innerHTML = heads.map(h => `
                 <button type="button" onclick="switchRegisterInner('${h.key}')"
-                    class="px-3 py-1.5 rounded-lg whitespace-nowrap shrink-0 transition ${h.key === activeStaffRole ? 'bg-slate-800 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-200/70'}">
+                    class="px-3 py-1.5 rounded-lg whitespace-nowrap shrink-0 ${h.key === activeStaffRole ? 'bg-slate-800 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-200/70'}">
                     ${h.label}
                 </button>
             `).join('');
@@ -7433,6 +7210,22 @@ ${savedLocation}`);
             const periodTag = periodParts.length ? `[${periodParts.join(' ')}]` : '';
             const fullNote = [rawRecipient, expChRef ? `(${expChRef})` : '', periodTag].filter(Boolean).join(' ');
 
+            const _mRole = (typeof getStaffRoleFromCategory === 'function') ? getStaffRoleFromCategory(_expCatId) : null;
+            if (_mRole && rawRecipient) {
+                const _mIdx = (targetMonth !== '' && targetMonth !== undefined)
+                    ? parseInt(targetMonth, 10)
+                    : (parseInt(date.slice(5, 7), 10) - 1);
+                const _yStr = (targetYear !== '' && targetYear !== undefined)
+                    ? String(targetYear)
+                    : date.slice(0, 4);
+                if (!isNaN(_mIdx) && _mIdx >= 0 && _mIdx < 12 && _yStr) {
+                    if (!db.settings.staffYearMonthNames) db.settings.staffYearMonthNames = {};
+                    if (!db.settings.staffYearMonthNames[_mRole]) db.settings.staffYearMonthNames[_mRole] = {};
+                    if (!db.settings.staffYearMonthNames[_mRole][_yStr]) db.settings.staffYearMonthNames[_mRole][_yStr] = {};
+                    db.settings.staffYearMonthNames[_mRole][_yStr][_mIdx] = rawRecipient;
+                }
+            }
+
             db.transactions.push({
                 id: 'tx_' + Date.now(),
                 type: 'expense',
@@ -7862,28 +7655,7 @@ ${savedLocation}`);
             renderDashboard();
         }
 
-        function renderSettingsBanksList() {
-            const el = document.getElementById('settings-banks-list');
-            const badge = document.getElementById('set-banks-count-badge');
-            if (badge) badge.innerText = `${toBnDigits(db.banks.length)} টি`;
-            if (!el) return;
-            if (!db.banks.length) {
-                el.innerHTML = '<p class="text-[11px] text-gray-400">কোনো ব্যাংক অ্যাকাউন্ট যুক্ত নেই।</p>';
-                return;
-            }
-            el.innerHTML = db.banks.map(b => `
-                <div class="flex items-center justify-between gap-2 bg-white p-2 rounded-lg border border-indigo-200 text-xs">
-                    <div class="flex-1">
-                        <strong class="text-indigo-950 block">${b.name} ${b.accountNo ? '(' + b.accountNo + ')' : ''}</strong>
-                        <div class="flex items-center gap-1 mt-1">
-                            <span class="text-[11px] text-gray-600">শুরুর জের:</span>
-                            <input type="number" inputmode="numeric" data-bank-open-id="${b.id}" value="${b.openingBalance || 0}" class="set-bank-open-input w-28 border border-gray-300 rounded px-1.5 py-0.5 text-xs font-bold bg-gray-50">
-                        </div>
-                    </div>
-                    <button type="button" onclick="deleteBankAccount('${b.id}')" class="text-rose-600 font-bold text-xs px-2 py-1">✕</button>
-                </div>
-            `).join('');
-        }
+        
 
         function addMfsFromSettings() {
             if (!Array.isArray(db.mfsAccounts)) db.mfsAccounts = [];
@@ -7914,29 +7686,7 @@ ${savedLocation}`);
             renderDashboard();
         }
 
-        function renderSettingsMfsList() {
-            const el = document.getElementById('settings-mfs-list');
-            const badge = document.getElementById('set-mfs-count-badge');
-            const list = db.mfsAccounts || [];
-            if (badge) badge.innerText = `${toBnDigits(list.length)} টি`;
-            if (!el) return;
-            if (!list.length) {
-                el.innerHTML = '<p class="text-[11px] text-gray-400">কোনো MFS অ্যাকাউন্ট যুক্ত নেই।</p>';
-                return;
-            }
-            el.innerHTML = list.map(m => `
-                <div class="flex items-center justify-between gap-2 bg-white p-2 rounded-lg border border-pink-200 text-xs">
-                    <div class="flex-1">
-                        <strong class="text-pink-950 block">${m.name} ${m.accountNo ? '(' + m.accountNo + ')' : ''}</strong>
-                        <div class="flex items-center gap-1 mt-1">
-                            <span class="text-[11px] text-gray-600">শুরুর জের:</span>
-                            <input type="number" inputmode="numeric" data-mfs-open-id="${m.id}" value="${m.openingBalance || 0}" class="set-mfs-open-input w-28 border border-gray-300 rounded px-1.5 py-0.5 text-xs font-bold bg-gray-50">
-                        </div>
-                    </div>
-                    <button type="button" onclick="deleteMfsAccount('${m.id}')" class="text-rose-600 font-bold text-xs px-2 py-1">✕</button>
-                </div>
-            `).join('');
-        }
+        
 
         function addChandaMember() {
             const rawSl = document.getElementById('set-mem-sl').value.trim();
@@ -8002,54 +7752,6 @@ ${savedLocation}`);
                     </div>
                 </div>
             `).join('') || '<p class="text-xs text-gray-400 text-center py-3">কোনো সদস্য পাওয়া যায়নি।</p>';
-        }
-
-        function importChandaExcel(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            if (typeof XLSX === 'undefined') { alert('Excel লাইব্রেরি লোড হয়নি।'); return; }
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                try {
-                    const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
-                    const ws = wb.Sheets[wb.SheetNames[0]];
-                    const rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
-                    const parsed = [];
-                    let curBari = 'সাধারণ';
-                    for (let i = 0; i < rows.length; i++) {
-                        const r = rows[i] || [];
-                        const c0 = r[0] !== undefined && r[0] !== null ? String(r[0]).trim() : '';
-                        const c1 = r[1] !== undefined && r[1] !== null ? String(r[1]).trim() : '';
-                        const c2 = parseFloat(r[2]) || 0;
-                        if (!c0 && !c1) continue;
-                        if (c0 === 'ক্র.নং' || c1 === 'নাম' || c1 === 'মোট') continue;
-                        if (c0 && !c1 && !c0.includes('মসজিদ') && !c0.includes('তালিকা') && !c0.includes('বিসমিল্লাহ') && !c0.includes('চট্টগ্রাম')) {
-                            curBari = c0;
-                        } else if (c0 && c1) {
-                            parsed.push({
-                                id: 'mem_' + Date.now() + '_' + parsed.length,
-                                sl: toBnDigits(c0),
-                                name: c1,
-                                bari: curBari,
-                                fixed: c2
-                            });
-                        }
-                    }
-                    if (parsed.length > 0) {
-                        if (confirm(`Excel ফাইল থেকে মোট ${parsed.length} জন সদস্য পাওয়া গেছে। আগের তালিকা আপডেট করবেন?`)) {
-                            db.members = parsed;
-                            saveDB();
-                            renderSettingsMembersList();
-                            alert(`✅ ${parsed.length} জন অনুদানদাতা সদস্য আপডেট হয়েছে!`);
-                        }
-                    } else {
-                        alert('Excel ফাইলে সঠিক ফরম্যাটে সদস্যের নাম পাওয়া যায়নি।');
-                    }
-                } catch (err) {
-                    alert('Excel ফাইল পড়তে সমস্যা হয়েছে।');
-                }
-            };
-            reader.readAsArrayBuffer(file);
         }
 
         function toggleSettingsAccountReveal(kind) {
@@ -8462,25 +8164,7 @@ ${savedLocation}`);
             return allIds.filter(id => sel.includes(id));
         }
 
-        function openDashboardStatementPage() {
-            document.getElementById('dash-main-view')?.classList.add('hidden');
-            document.getElementById('dash-statement-page')?.classList.remove('hidden');
-            const st = stmtContexts.dash;
-            st.cashOn = true;
-            st.bankOn = true;
-            st.mfsOn = true;
-            st.selectedBankIds = null;
-            st.selectedMfsIds = null;
-            const cCash = document.getElementById('stmt-chk-cash');
-            const cBank = document.getElementById('stmt-chk-bank');
-            const cMfs = document.getElementById('stmt-chk-mfs');
-            if (cCash) cCash.checked = true;
-            if (cBank) cBank.checked = true;
-            if (cMfs) cMfs.checked = true;
-            syncStmtFilterDropdowns('dash');
-            renderDashboardStatementPage();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
+        
 
         function closeDashboardStatementPage() {
             closeAllCustomDropdowns();
@@ -8488,29 +8172,7 @@ ${savedLocation}`);
             document.getElementById('dash-main-view')?.classList.remove('hidden');
         }
 
-        function initAndOpenBookStatement() {
-            const now = new Date();
-            const mEl = document.getElementById('bstmt-month');
-            const yEl = document.getElementById('bstmt-year');
-            const fEl = document.getElementById('bstmt-from-date');
-            const tEl = document.getElementById('bstmt-to-date');
-            if (mEl && !mEl.dataset.inited) {
-                mEl.value = String(now.getMonth());
-                mEl.dataset.inited = '1';
-            }
-            if (yEl && !yEl.dataset.inited) {
-                yEl.value = String(now.getFullYear());
-                yEl.dataset.inited = '1';
-            }
-            if (fEl && !fEl.value) {
-                fEl.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
-            }
-            if (tEl && !tEl.value) {
-                tEl.value = todayISO();
-            }
-            syncStmtFilterDropdowns('book');
-            renderBookStatementPage();
-        }
+        
 
         function switchBookStmtPeriodType(pType) {
             stmtContexts.book.periodType = pType;
@@ -8648,76 +8310,7 @@ ${savedLocation}`);
             else renderBookStatementPage();
         }
 
-        function syncStmtFilterDropdowns(ctxKey = 'dash') {
-            const st = stmtContexts[ctxKey];
-            const prefix = ctxKey === 'dash' ? 'stmt' : 'bstmt';
-
-            // Banks dropdown & tag
-            const banks = db.banks || [];
-            const effBanks = getEffectiveIdsForCtx(ctxKey, 'bank');
-            const bankTag = document.getElementById(`${prefix}-bank-count-tag`);
-            if (bankTag) {
-                if (!st.bankOn || banks.length === 0) bankTag.innerText = 'বন্ধ';
-                else if (effBanks.length === banks.length) bankTag.innerText = st.bankCombine ? 'সব(একত্রে)' : 'সব(আলাদা)';
-                else bankTag.innerText = `${toBnDigits(effBanks.length)}/${toBnDigits(banks.length)}`;
-            }
-            const bankDD = document.getElementById(`dropdown-${prefix}-bank`);
-            if (bankDD) {
-                if (!banks.length) {
-                    bankDD.innerHTML = '<div class="p-2 text-slate-400 text-center">কোনো ব্যাংক যুক্ত নেই</div>';
-                } else {
-                    bankDD.innerHTML = `
-                        <div class="bg-slate-100 p-1 rounded-lg grid grid-cols-2 gap-1 text-[10.5px] font-bold">
-                            <button type="button" onclick="setStmtCombineMode('${ctxKey}', 'bank', true)" class="py-1 rounded ${st.bankCombine ? 'bg-slate-800 text-white' : 'text-slate-700'}">কম্বাইন কলাম</button>
-                            <button type="button" onclick="setStmtCombineMode('${ctxKey}', 'bank', false)" class="py-1 rounded ${!st.bankCombine ? 'bg-slate-800 text-white' : 'text-slate-700'}">আলাদা কলাম</button>
-                        </div>
-                        <div class="flex justify-between items-center px-1 pt-1 border-b border-slate-200 text-[10px] font-bold text-slate-600">
-                            <span>ব্যাংক নির্বাচন:</span>
-                            <button type="button" onclick="selectAllStmtSubAccounts('bank', '${ctxKey}')" class="underline text-slate-900">সবগুলো</button>
-                        </div>
-                    ` + banks.map(b => `
-                        <label class="flex items-center gap-2 px-1.5 py-1 hover:bg-slate-100 rounded cursor-pointer font-semibold text-slate-800">
-                            <input type="checkbox" ${st.bankOn && effBanks.includes(b.id) ? 'checked' : ''}
-                                onchange="toggleStmtSubAccount('bank', '${b.id}', this.checked, '${ctxKey}')" class="rounded text-slate-800">
-                            <span class="truncate">${b.name}</span>
-                        </label>
-                    `).join('');
-                }
-            }
-
-            // MFS dropdown & tag
-            const mfsList = db.mfsAccounts || [];
-            const effMfs = getEffectiveIdsForCtx(ctxKey, 'mfs');
-            const mfsTag = document.getElementById(`${prefix}-mfs-count-tag`);
-            if (mfsTag) {
-                if (!st.mfsOn || mfsList.length === 0) mfsTag.innerText = 'বন্ধ';
-                else if (effMfs.length === mfsList.length) mfsTag.innerText = st.mfsCombine ? 'সব(একত্রে)' : 'সব(আলাদা)';
-                else mfsTag.innerText = `${toBnDigits(effMfs.length)}/${toBnDigits(mfsList.length)}`;
-            }
-            const mfsDD = document.getElementById(`dropdown-${prefix}-mfs`);
-            if (mfsDD) {
-                if (!mfsList.length) {
-                    mfsDD.innerHTML = '<div class="p-2 text-slate-400 text-center">কোনো MFS যুক্ত নেই</div>';
-                } else {
-                    mfsDD.innerHTML = `
-                        <div class="bg-slate-100 p-1 rounded-lg grid grid-cols-2 gap-1 text-[10.5px] font-bold">
-                            <button type="button" onclick="setStmtCombineMode('${ctxKey}', 'mfs', true)" class="py-1 rounded ${st.mfsCombine ? 'bg-slate-800 text-white' : 'text-slate-700'}">কম্বাইন কলাম</button>
-                            <button type="button" onclick="setStmtCombineMode('${ctxKey}', 'mfs', false)" class="py-1 rounded ${!st.mfsCombine ? 'bg-slate-800 text-white' : 'text-slate-700'}">আলাদা কলাম</button>
-                        </div>
-                        <div class="flex justify-between items-center px-1 pt-1 border-b border-slate-200 text-[10px] font-bold text-slate-600">
-                            <span>MFS নির্বাচন:</span>
-                            <button type="button" onclick="selectAllStmtSubAccounts('mfs', '${ctxKey}')" class="underline text-slate-900">সবগুলো</button>
-                        </div>
-                    ` + mfsList.map(m => `
-                        <label class="flex items-center gap-2 px-1.5 py-1 hover:bg-slate-100 rounded cursor-pointer font-semibold text-slate-800">
-                            <input type="checkbox" ${st.mfsOn && effMfs.includes(m.id) ? 'checked' : ''}
-                                onchange="toggleStmtSubAccount('mfs', '${m.id}', this.checked, '${ctxKey}')" class="rounded text-slate-800">
-                            <span class="truncate">${m.name}</span>
-                        </label>
-                    `).join('');
-                }
-            }
-        }
+        
 
         // Compute opening balances strictly BEFORE startDate (supports both Month and Custom Date Range)
         function getOpeningBalancesBeforeDate(startDate) {
@@ -8916,217 +8509,7 @@ ${savedLocation}`);
 
         // Build Mature Header-Column Statement Table (Order: তারিখ -> রশিদ/ভাউচার নং -> বিবরণ -> ক্যাশ -> ব্যাংক -> MFS -> মোট স্থিতি)
         // Supports Sticky Header & Sticky Footer on screen, and pure Black & White Print layout for PDF (Notes #1 & #2)
-        function buildStatementTableHTML(startDate, endDate, ctxKey = 'dash', isForPDF = false, targetMonthForBatch = null, targetYearForBatch = null) {
-            const st = stmtContexts[ctxKey];
-            const data = getStatementRangeData(startDate, endDate, ctxKey, targetMonthForBatch, targetYearForBatch);
-            const openData = getOpeningBalancesBeforeDate(startDate);
-
-            // Build dynamic header columns in strict order: Cash -> Bank (Combined or Separate) -> MFS (Combined or Separate)
-            const activeCols = [];
-            if (st.cashOn) {
-                activeCols.push({
-                    key: 'cash',
-                    label: 'ক্যাশ',
-                    memberKeys: ['cash'],
-                    openBal: openData.prevCash
-                });
-            }
-
-            if (st.bankOn && data.bankIds.length > 0) {
-                if (st.bankCombine) {
-                    const bOpenSum = data.bankIds.reduce((s, id) => s + Number(openData.bankPrev[id] || 0), 0);
-                    const bTitle = data.bankIds.length === 1
-                        ? getBankName(data.bankIds[0])
-                        : `ব্যাংক (${toBnDigits(data.bankIds.length)}টি)`;
-                    activeCols.push({
-                        key: 'bank_combined',
-                        label: bTitle,
-                        memberKeys: data.bankIds.map(id => `bank_${id}`),
-                        openBal: bOpenSum
-                    });
-                } else {
-                    data.bankIds.forEach(bId => {
-                        activeCols.push({
-                            key: `bank_${bId}`,
-                            label: getBankName(bId),
-                            memberKeys: [`bank_${bId}`],
-                            openBal: Number(openData.bankPrev[bId] || 0)
-                        });
-                    });
-                }
-            }
-
-            if (st.mfsOn && data.mfsIds.length > 0) {
-                if (st.mfsCombine) {
-                    const mOpenSum = data.mfsIds.reduce((s, id) => s + Number(openData.mfsPrev[id] || 0), 0);
-                    const mTitle = data.mfsIds.length === 1
-                        ? getMfsName(data.mfsIds[0])
-                        : `MFS (${toBnDigits(data.mfsIds.length)}টি)`;
-                    activeCols.push({
-                        key: 'mfs_combined',
-                        label: mTitle,
-                        memberKeys: data.mfsIds.map(id => `mfs_${id}`),
-                        openBal: mOpenSum
-                    });
-                } else {
-                    data.mfsIds.forEach(mId => {
-                        activeCols.push({
-                            key: `mfs_${mId}`,
-                            label: getMfsName(mId),
-                            memberKeys: [`mfs_${mId}`],
-                            openBal: Number(openData.mfsPrev[mId] || 0)
-                        });
-                    });
-                }
-            }
-
-            if (activeCols.length === 0) {
-                return {
-                    data,
-                    tableHtml: '<p style="text-align:center;color:#475569;padding:18px;font-size:12px;">উপরের ফিল্টার থেকে কমপক্ষে একটি মাধ্যম (ক্যাশ, ব্যাংক বা MFS) চালু করুন।</p>'
-                };
-            }
-
-            const totalOpening = activeCols.reduce((s, c) => s + c.openBal, 0);
-            const colBalances = {};
-            activeCols.forEach(c => { colBalances[c.key] = c.openBal; });
-
-            if (isForPDF) {
-                // PURE BLACK & WHITE PRINT TABLE (Note #2)
-                const thCols = activeCols.map(c =>
-                    `<th style="border:1px solid #000;padding:5px 4px;text-align:right;background:#f3f4f6;color:#000;white-space:nowrap;">${c.label}</th>`
-                ).join('');
-
-                const openCols = activeCols.map(c =>
-                    `<td style="border:1px solid #000;padding:4px;text-align:right;color:#000;font-weight:bold;">${formatBDT(c.openBal)}</td>`
-                ).join('');
-
-                const bodyRows = data.items.map(it => {
-                    const tds = activeCols.map(c => {
-                        const d = c.memberKeys.reduce((s, mk) => s + Number((it.colDeltas || {})[mk] || 0), 0);
-                        colBalances[c.key] += d;
-                        if (d > 0) return `<td style="border:1px solid #000;padding:4px;text-align:right;color:#000;font-weight:600;white-space:nowrap;">+${formatBDT(d)}</td>`;
-                        if (d < 0) return `<td style="border:1px solid #000;padding:4px;text-align:right;color:#000;font-weight:600;white-space:nowrap;">-${formatBDT(Math.abs(d))}</td>`;
-                        return `<td style="border:1px solid #000;padding:4px;text-align:right;color:#555;">-</td>`;
-                    }).join('');
-                    const grandRun = activeCols.reduce((s, c) => s + colBalances[c.key], 0);
-
-                    return `
-                        <tr style="page-break-inside:avoid;">
-                            <td style="border:1px solid #000;padding:4px;white-space:nowrap;color:#000;">${it.date}</td>
-                            <td style="border:1px solid #000;padding:4px;white-space:nowrap;color:#000;font-weight:600;">${it.refNo}</td>
-                            <td style="border:1px solid #000;padding:4px;color:#000;">${it.title}</td>
-                            ${tds}
-                            <td style="border:1px solid #000;padding:4px;text-align:right;font-weight:bold;color:#000;white-space:nowrap;">${formatBDT(grandRun)}</td>
-                        </tr>
-                    `;
-                }).join('');
-
-                const closingTotal = activeCols.reduce((s, c) => s + colBalances[c.key], 0);
-                const closeCols = activeCols.map(c =>
-                    `<td style="border:1px solid #000;padding:5px 4px;text-align:right;background:#f3f4f6;color:#000;font-weight:bold;white-space:nowrap;">${formatBDT(colBalances[c.key])}</td>`
-                ).join('');
-
-                const tableHtml = `
-                    <table style="width:100%;font-size:10px;text-align:left;border-collapse:collapse;color:#000;">
-                        <thead>
-                            <tr>
-                                <th style="border:1px solid #000;padding:5px 4px;background:#f3f4f6;color:#000;white-space:nowrap;">তারিখ</th>
-                                <th style="border:1px solid #000;padding:5px 4px;background:#f3f4f6;color:#000;white-space:nowrap;">রশিদ / ভাউ.</th>
-                                <th style="border:1px solid #000;padding:5px 4px;background:#f3f4f6;color:#000;">বিবরণ</th>
-                                ${thCols}
-                                <th style="border:1px solid #000;padding:5px 4px;text-align:right;background:#e5e7eb;color:#000;white-space:nowrap;">মোট স্থিতি</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr style="font-weight:bold;">
-                                <td style="border:1px solid #000;padding:4px;white-space:nowrap;">${startDate}</td>
-                                <td style="border:1px solid #000;padding:4px;">-</td>
-                                <td style="border:1px solid #000;padding:4px;">প্রারম্ভিক জের</td>
-                                ${openCols}
-                                <td style="border:1px solid #000;padding:4px;text-align:right;">${formatBDT(totalOpening)}</td>
-                            </tr>
-                            ${bodyRows || `<tr><td colspan="${activeCols.length + 4}" style="border:1px solid #000;padding:10px;text-align:center;">নির্বাচিত সময়ে কোনো লেনদেন নেই।</td></tr>`}
-                            <tr style="font-weight:bold;background:#f3f4f6;">
-                                <td colspan="3" style="border:1px solid #000;padding:5px 4px;">সমাপনী স্থিতি (Closing Balance)</td>
-                                ${closeCols}
-                                <td style="border:1px solid #000;padding:5px 4px;text-align:right;background:#e5e7eb;">${formatBDT(closingTotal)}</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                `;
-                return { data, tableHtml };
-            }
-
-            // ON-SCREEN MATURE TABLE WITH STICKY TOP HEADER & STICKY BOTTOM CLOSING ROW (Note #1)
-            const thCols = activeCols.map(c =>
-                `<th class="p-2 border-r border-slate-600 text-right whitespace-nowrap">${c.label}</th>`
-            ).join('');
-
-            const openCols = activeCols.map(c =>
-                `<td class="p-1.5 border-r border-slate-300 text-right font-bold text-slate-800 whitespace-nowrap">${formatBDT(c.openBal)}</td>`
-            ).join('');
-
-            const bodyRows = data.items.map(it => {
-                const tds = activeCols.map(c => {
-                    const d = c.memberKeys.reduce((s, mk) => s + Number((it.colDeltas || {})[mk] || 0), 0);
-                    colBalances[c.key] += d;
-                    if (d > 0) return `<td class="p-1.5 border-r border-slate-200 text-right font-semibold text-emerald-800 whitespace-nowrap">+${formatBDT(d)}</td>`;
-                    if (d < 0) return `<td class="p-1.5 border-r border-slate-200 text-right font-semibold text-rose-800 whitespace-nowrap">-${formatBDT(Math.abs(d))}</td>`;
-                    return `<td class="p-1.5 border-r border-slate-200 text-right text-slate-300">-</td>`;
-                }).join('');
-                const grandRun = activeCols.reduce((s, c) => s + colBalances[c.key], 0);
-
-                return `
-                    <tr class="border-b border-slate-200 hover:bg-slate-50">
-                        <td class="p-1.5 border-r border-slate-200 whitespace-nowrap text-slate-600">${it.date}</td>
-                        <td class="p-1.5 border-r border-slate-200 whitespace-nowrap font-bold text-slate-800">${it.refNo}</td>
-                        <td class="p-1.5 border-r border-slate-200 font-medium text-slate-800">${it.title}</td>
-                        ${tds}
-                        <td class="p-1.5 text-right font-bold text-slate-900 bg-slate-50 whitespace-nowrap">${formatBDT(grandRun)}</td>
-                    </tr>
-                `;
-            }).join('');
-
-            const closingTotal = activeCols.reduce((s, c) => s + colBalances[c.key], 0);
-            const closeCols = activeCols.map(c =>
-                `<td class="p-2 border-r border-slate-400 text-right font-bold text-slate-900 whitespace-nowrap">${formatBDT(colBalances[c.key])}</td>`
-            ).join('');
-
-            const tableHtml = `
-                <div class="overflow-auto max-h-[430px] border border-slate-400 rounded-lg relative">
-                    <table class="w-full text-[10.5px] text-left border-collapse">
-                        <thead class="sticky top-0 z-20 shadow-sm">
-                            <tr class="bg-slate-800 text-white">
-                                <th class="p-2 border-r border-slate-600 whitespace-nowrap">তারিখ</th>
-                                <th class="p-2 border-r border-slate-600 whitespace-nowrap">রশিদ / ভাউ.</th>
-                                <th class="p-2 border-r border-slate-600 min-w-[150px]">বিবরণ</th>
-                                ${thCols}
-                                <th class="p-2 text-right bg-slate-900 whitespace-nowrap">মোট স্থিতি</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr class="bg-slate-100 font-bold border-b border-slate-300">
-                                <td class="p-1.5 border-r border-slate-300 whitespace-nowrap text-slate-700">${startDate}</td>
-                                <td class="p-1.5 border-r border-slate-300 text-slate-500">-</td>
-                                <td class="p-1.5 border-r border-slate-300 text-slate-900">প্রারম্ভিক জের</td>
-                                ${openCols}
-                                <td class="p-1.5 text-right bg-slate-200/70 text-slate-900 whitespace-nowrap">${formatBDT(totalOpening)}</td>
-                            </tr>
-                            ${bodyRows || `<tr><td colspan="${activeCols.length + 4}" class="p-6 text-center text-slate-400">নির্বাচিত ফিল্টার ও সময়ে কোনো লেনদেন নেই।</td></tr>`}
-                        </tbody>
-                        <tfoot class="sticky bottom-0 z-20 shadow-[0_-2px_6px_rgba(0,0,0,0.08)]">
-                            <tr class="bg-slate-200 font-bold border-t-2 border-slate-500">
-                                <td colspan="3" class="p-2 border-r border-slate-400 text-slate-950 whitespace-nowrap">মাস শেষে সমাপনী স্থিতি</td>
-                                ${closeCols}
-                                <td class="p-2 text-right bg-slate-300 text-slate-950 whitespace-nowrap">${formatBDT(closingTotal)}</td>
-                            </tr>
-                        </tfoot>
-                    </table>
-                </div>
-            `;
-            return { data, tableHtml };
-        }
+        
 
         function updateStmtSummaryUI(data, ctxKey) {
             const compactEl = document.getElementById(ctxKey === 'dash' ? 'stmt-summary-compact-line' : 'bstmt-summary-compact-line');
@@ -10482,35 +9865,7 @@ ${savedLocation}`);
         };
 
         // ==================== NOTE #29: DELETE MONTHLY EXPENSE HEAD ====================
-        async function deleteActiveMonthlyExpenseHead() {
-            if (!activeStaffRole || ['imam', 'khatib', 'muazzin'].includes(activeStaffRole)) return;
-            const cat = db.categories.find(c => c.id === activeStaffRole);
-            const headName = cat ? cat.name : 'এই মাসভিত্তিক খাত';
-            const ok = await showCustomWarningModal({
-                title: 'মাসিক খরচের খাত বাতিল',
-                subtitle: 'সতর্কতা: খাতটি মাসভিত্তিক তালিকা থেকে বাদ যাবে',
-                bodyHtml: `<p>আপনি কি নিশ্চিতভাবে <strong>"${headName}"</strong> খাতটি মাসভিত্তিক খরচ বই থেকে বাতিল করতে চান?</p>`,
-                confirmText: 'হ্যাঁ, বাতিল করুন',
-                cancelText: 'থাকুক',
-                confirmVariant: 'rose'
-            });
-            if (!ok) return;
-
-            if (cat) {
-                cat.isMonthly = false;
-                const hasTx = db.transactions.some(t => t.categoryId === cat.id);
-                if (!hasTx) {
-                    db.categories = db.categories.filter(c => c.id !== cat.id);
-                }
-            }
-            if (db.settings.staffFixedSalaries) {
-                delete db.settings.staffFixedSalaries[activeStaffRole];
-            }
-            activeStaffRole = 'imam';
-            saveDB();
-            refreshAllDropdowns();
-            renderCurrentStaffLedger();
-        }
+        
 
         // ==================== NOTES #22, #23 & #30: STATEMENT GROUP-WISE FIX + GROUPED BANK/MFS HEADERS + SMART JOMA/KHOROCH COLUMNS ====================
         const _prevGetStatementRangeData = getStatementRangeData;
@@ -10742,382 +10097,7 @@ ${savedLocation}`);
         };
 
         // Note #22: Grouped Group-Header Row ('ব্যাংক', 'MFS') above multi-column accounts + 2-Section (জমা / খরচ) vs 3-Section (+/-) Smart Display
-        buildStatementTableHTML = function(startDate, endDate, ctxKey = 'dash', isForPDF = false, targetMonthForBatch = null, targetYearForBatch = null) {
-            const st = stmtContexts[ctxKey];
-            const data = getStatementRangeData(startDate, endDate, ctxKey, targetMonthForBatch, targetYearForBatch);
-            const openData = getOpeningBalancesBeforeDate(startDate);
-
-            const bankIdsWithData = (st.bankOn ? data.bankIds : []).filter(id => {
-                const hasOpen = Number(openData.bankPrev[id] || 0) !== 0;
-                const hasTx = data.items.some(it => Number((it.colDeltas || {})[`bank_${id}`] || 0) !== 0);
-                return hasOpen || hasTx || !st.bankCombine;
-            });
-            const mfsIdsWithData = (st.mfsOn ? data.mfsIds : []).filter(id => {
-                const hasOpen = Number(openData.mfsPrev[id] || 0) !== 0;
-                const hasTx = data.items.some(it => Number((it.colDeltas || {})[`mfs_${id}`] || 0) !== 0);
-                return hasOpen || hasTx || !st.mfsCombine;
-            });
-
-            const activeCols = [];
-            if (st.cashOn) {
-                activeCols.push({
-                    key: 'cash',
-                    group: 'single',
-                    label: 'ক্যাশ',
-                    memberKeys: ['cash'],
-                    openBal: openData.prevCash
-                });
-            }
-
-            if (st.bankOn && bankIdsWithData.length > 0) {
-                if (st.bankCombine) {
-                    const bOpenSum = bankIdsWithData.reduce((s, id) => s + Number(openData.bankPrev[id] || 0), 0);
-                    const bTitle = bankIdsWithData.length === 1
-                        ? getBankName(bankIdsWithData[0])
-                        : `ব্যাংক (${toBnDigits(bankIdsWithData.length)}টি)`;
-                    activeCols.push({
-                        key: 'bank_combined',
-                        group: 'single',
-                        label: bTitle,
-                        memberKeys: bankIdsWithData.map(id => `bank_${id}`),
-                        openBal: bOpenSum
-                    });
-                } else {
-                    bankIdsWithData.forEach(bId => {
-                        activeCols.push({
-                            key: `bank_${bId}`,
-                            group: bankIdsWithData.length > 1 ? 'bank' : 'single',
-                            label: getBankName(bId),
-                            memberKeys: [`bank_${bId}`],
-                            openBal: Number(openData.bankPrev[bId] || 0)
-                        });
-                    });
-                }
-            }
-
-            if (st.mfsOn && mfsIdsWithData.length > 0) {
-                if (st.mfsCombine) {
-                    const mOpenSum = mfsIdsWithData.reduce((s, id) => s + Number(openData.mfsPrev[id] || 0), 0);
-                    const mTitle = mfsIdsWithData.length === 1
-                        ? getMfsName(mfsIdsWithData[0])
-                        : `MFS (${toBnDigits(mfsIdsWithData.length)}টি)`;
-                    activeCols.push({
-                        key: 'mfs_combined',
-                        group: 'single',
-                        label: mTitle,
-                        memberKeys: mfsIdsWithData.map(id => `mfs_${id}`),
-                        openBal: mOpenSum
-                    });
-                } else {
-                    mfsIdsWithData.forEach(mId => {
-                        activeCols.push({
-                            key: `mfs_${mId}`,
-                            group: mfsIdsWithData.length > 1 ? 'mfs' : 'single',
-                            label: getMfsName(mId),
-                            memberKeys: [`mfs_${mId}`],
-                            openBal: Number(openData.mfsPrev[mId] || 0)
-                        });
-                    });
-                }
-            }
-
-            if (activeCols.length === 0) {
-                return {
-                    data,
-                    tableHtml: '<p style="text-align:center;color:#475569;padding:18px;font-size:12px;">উপরের ফিল্টার থেকে কমপক্ষে একটি মাধ্যম (ক্যাশ, ব্যাংক বা MFS) চালু করুন।</p>'
-                };
-            }
-
-            const useJomaKhorochCols = activeCols.length <= 2;
-            const bankGroupCount = activeCols.filter(c => c.group === 'bank').length;
-            const mfsGroupCount = activeCols.filter(c => c.group === 'mfs').length;
-            const hasGroupSuperHeader = !useJomaKhorochCols && (bankGroupCount > 1 || mfsGroupCount > 1);
-
-            const totalOpening = activeCols.reduce((s, c) => s + c.openBal, 0);
-            const colBalances = {};
-            activeCols.forEach(c => { colBalances[c.key] = c.openBal; });
-
-            const borderStyle = isForPDF ? 'border:1px solid #000;' : '';
-
-            let theadHtml = '';
-            if (useJomaKhorochCols) {
-                const subBalanceHeaders = activeCols.length === 2
-                    ? activeCols.map(c => isForPDF
-                        ? `<th style="${borderStyle}padding:5px 4px;text-align:right;background:#f3f4f6;color:#000;white-space:nowrap;">${c.label}</th>`
-                        : `<th class="p-2 border-r border-slate-600 text-right whitespace-nowrap">${c.label}</th>`
-                    ).join('')
-                    : '';
-
-                if (isForPDF) {
-                    theadHtml = `
-                        <thead>
-                            <tr>
-                                <th style="${borderStyle}padding:5px 4px;background:#f3f4f6;color:#000;white-space:nowrap;">তারিখ</th>
-                                <th style="${borderStyle}padding:5px 4px;background:#f3f4f6;color:#000;white-space:nowrap;">রশিদ / ভাউ.</th>
-                                <th style="${borderStyle}padding:5px 4px;background:#f3f4f6;color:#000;">বিবরণ</th>
-                                <th style="${borderStyle}padding:5px 4px;text-align:right;background:#f3f4f6;color:#000;white-space:nowrap;">জমা</th>
-                                <th style="${borderStyle}padding:5px 4px;text-align:right;background:#f3f4f6;color:#000;white-space:nowrap;">খরচ</th>
-                                ${subBalanceHeaders}
-                                <th style="${borderStyle}padding:5px 4px;text-align:right;background:#e5e7eb;color:#000;white-space:nowrap;">মোট স্থিতি</th>
-                            </tr>
-                        </thead>
-                    `;
-                } else {
-                    theadHtml = `
-                        <thead class="sticky top-0 z-20 shadow-sm">
-                            <tr class="bg-slate-800 text-white">
-                                <th class="p-2 border-r border-slate-600 whitespace-nowrap">তারিখ</th>
-                                <th class="p-2 border-r border-slate-600 whitespace-nowrap">রশিদ / ভাউ.</th>
-                                <th class="p-2 border-r border-slate-600 min-w-[150px]">বিবরণ</th>
-                                <th class="p-2 border-r border-slate-600 text-right whitespace-nowrap">জমা</th>
-                                <th class="p-2 border-r border-slate-600 text-right whitespace-nowrap">খরচ</th>
-                                ${subBalanceHeaders}
-                                <th class="p-2 text-right bg-slate-900 whitespace-nowrap">মোট স্থিতি</th>
-                            </tr>
-                        </thead>
-                    `;
-                }
-            } else if (hasGroupSuperHeader) {
-                let topRowCells = '';
-                let i = 0;
-                while (i < activeCols.length) {
-                    const col = activeCols[i];
-                    if (col.group === 'bank' && bankGroupCount > 1) {
-                        topRowCells += isForPDF
-                            ? `<th colspan="${bankGroupCount}" style="${borderStyle}padding:4px;text-align:center;background:#e5e7eb;color:#000;font-weight:bold;">ব্যাংক</th>`
-                            : `<th colspan="${bankGroupCount}" class="p-1.5 border-r border-b border-slate-600 text-center bg-indigo-950 text-indigo-100 font-bold">ব্যাংক</th>`;
-                        i += bankGroupCount;
-                    } else if (col.group === 'mfs' && mfsGroupCount > 1) {
-                        topRowCells += isForPDF
-                            ? `<th colspan="${mfsGroupCount}" style="${borderStyle}padding:4px;text-align:center;background:#e5e7eb;color:#000;font-weight:bold;">MFS</th>`
-                            : `<th colspan="${mfsGroupCount}" class="p-1.5 border-r border-b border-slate-600 text-center bg-pink-950 text-pink-100 font-bold">MFS</th>`;
-                        i += mfsGroupCount;
-                    } else {
-                        topRowCells += isForPDF
-                            ? `<th rowspan="2" style="${borderStyle}padding:5px 4px;text-align:right;background:#f3f4f6;color:#000;white-space:nowrap;">${col.label}</th>`
-                            : `<th rowspan="2" class="p-2 border-r border-slate-600 text-right whitespace-nowrap">${col.label}</th>`;
-                        i++;
-                    }
-                }
-
-                const bottomRowCells = activeCols
-                    .filter(c => (c.group === 'bank' && bankGroupCount > 1) || (c.group === 'mfs' && mfsGroupCount > 1))
-                    .map(c => isForPDF
-                        ? `<th style="${borderStyle}padding:4px;text-align:right;background:#f3f4f6;color:#000;white-space:nowrap;">${c.label}</th>`
-                        : `<th class="p-1.5 border-r border-slate-600 text-right whitespace-nowrap text-[10px]">${c.label}</th>`
-                    ).join('');
-
-                if (isForPDF) {
-                    theadHtml = `
-                        <thead>
-                            <tr>
-                                <th rowspan="2" style="${borderStyle}padding:5px 4px;background:#f3f4f6;color:#000;white-space:nowrap;">তারিখ</th>
-                                <th rowspan="2" style="${borderStyle}padding:5px 4px;background:#f3f4f6;color:#000;white-space:nowrap;">রশিদ / ভাউ.</th>
-                                <th rowspan="2" style="${borderStyle}padding:5px 4px;background:#f3f4f6;color:#000;">বিবরণ</th>
-                                ${topRowCells}
-                                <th rowspan="2" style="${borderStyle}padding:5px 4px;text-align:right;background:#e5e7eb;color:#000;white-space:nowrap;">মোট স্থিতি</th>
-                            </tr>
-                            <tr>${bottomRowCells}</tr>
-                        </thead>
-                    `;
-                } else {
-                    theadHtml = `
-                        <thead class="sticky top-0 z-20 shadow-sm">
-                            <tr class="bg-slate-800 text-white">
-                                <th rowspan="2" class="p-2 border-r border-slate-600 whitespace-nowrap">তারিখ</th>
-                                <th rowspan="2" class="p-2 border-r border-slate-600 whitespace-nowrap">রশিদ / ভাউ.</th>
-                                <th rowspan="2" class="p-2 border-r border-slate-600 min-w-[150px]">বিবরণ</th>
-                                ${topRowCells}
-                                <th rowspan="2" class="p-2 text-right bg-slate-900 whitespace-nowrap">মোট স্থিতি</th>
-                            </tr>
-                            <tr class="bg-slate-800 text-white">${bottomRowCells}</tr>
-                        </thead>
-                    `;
-                }
-            } else {
-                const thCols = activeCols.map(c => isForPDF
-                    ? `<th style="${borderStyle}padding:5px 4px;text-align:right;background:#f3f4f6;color:#000;white-space:nowrap;">${c.label}</th>`
-                    : `<th class="p-2 border-r border-slate-600 text-right whitespace-nowrap">${c.label}</th>`
-                ).join('');
-                theadHtml = isForPDF
-                    ? `<thead><tr><th style="${borderStyle}padding:5px 4px;background:#f3f4f6;color:#000;white-space:nowrap;">তারিখ</th><th style="${borderStyle}padding:5px 4px;background:#f3f4f6;color:#000;white-space:nowrap;">রশিদ / ভাউ.</th><th style="${borderStyle}padding:5px 4px;background:#f3f4f6;color:#000;">বিবরণ</th>${thCols}<th style="${borderStyle}padding:5px 4px;text-align:right;background:#e5e7eb;color:#000;white-space:nowrap;">মোট স্থিতি</th></tr></thead>`
-                    : `<thead class="sticky top-0 z-20 shadow-sm"><tr class="bg-slate-800 text-white"><th class="p-2 border-r border-slate-600 whitespace-nowrap">তারিখ</th><th class="p-2 border-r border-slate-600 whitespace-nowrap">রশিদ / ভাউ.</th><th class="p-2 border-r border-slate-600 min-w-[150px]">বিবরণ</th>${thCols}<th class="p-2 text-right bg-slate-900 whitespace-nowrap">মোট স্থিতি</th></tr></thead>`;
-            }
-
-            let openRowCells = '';
-            let closeRowCells = '';
-            let colSpanCount = 0;
-
-            if (useJomaKhorochCols) {
-                colSpanCount = activeCols.length === 2 ? 8 : 6;
-                const subOpen = activeCols.length === 2
-                    ? activeCols.map(c => isForPDF
-                        ? `<td style="${borderStyle}padding:4px;text-align:right;font-weight:bold;">${formatBDT(c.openBal)}</td>`
-                        : `<td class="p-1.5 border-r border-slate-300 text-right font-bold text-slate-800 whitespace-nowrap">${formatBDT(c.openBal)}</td>`
-                    ).join('')
-                    : '';
-                openRowCells = isForPDF
-                    ? `<td style="${borderStyle}padding:4px;text-align:right;">-</td><td style="${borderStyle}padding:4px;text-align:right;">-</td>${subOpen}`
-                    : `<td class="p-1.5 border-r border-slate-300 text-right text-slate-400">-</td><td class="p-1.5 border-r border-slate-300 text-right text-slate-400">-</td>${subOpen}`;
-            } else {
-                colSpanCount = activeCols.length + 4;
-                openRowCells = activeCols.map(c => isForPDF
-                    ? `<td style="${borderStyle}padding:4px;text-align:right;font-weight:bold;">${formatBDT(c.openBal)}</td>`
-                    : `<td class="p-1.5 border-r border-slate-300 text-right font-bold text-slate-800 whitespace-nowrap">${formatBDT(c.openBal)}</td>`
-                ).join('');
-            }
-
-            let sumJoma = 0;
-            let sumKhoroch = 0;
-
-            const bodyRows = data.items.map(it => {
-                let rowIn = 0;
-                let rowOut = 0;
-                activeCols.forEach(c => {
-                    const d = c.memberKeys.reduce((s, mk) => s + Number((it.colDeltas || {})[mk] || 0), 0);
-                    colBalances[c.key] += d;
-                    if (d > 0) rowIn += d;
-                    if (d < 0) rowOut += Math.abs(d);
-                });
-                sumJoma += rowIn;
-                sumKhoroch += rowOut;
-                const grandRun = activeCols.reduce((s, c) => s + colBalances[c.key], 0);
-
-                if (useJomaKhorochCols) {
-                    const subBalTds = activeCols.length === 2
-                        ? activeCols.map(c => isForPDF
-                            ? `<td style="${borderStyle}padding:4px;text-align:right;white-space:nowrap;">${formatBDT(colBalances[c.key])}</td>`
-                            : `<td class="p-1.5 border-r border-slate-200 text-right font-semibold text-slate-800 whitespace-nowrap">${formatBDT(colBalances[c.key])}</td>`
-                        ).join('')
-                        : '';
-                    if (isForPDF) {
-                        return `
-                            <tr style="page-break-inside:avoid;">
-                                <td style="${borderStyle}padding:4px;white-space:nowrap;">${it.date}</td>
-                                <td style="${borderStyle}padding:4px;white-space:nowrap;font-weight:600;">${it.refNo}</td>
-                                <td style="${borderStyle}padding:4px;">${it.title}</td>
-                                <td style="${borderStyle}padding:4px;text-align:right;font-weight:600;white-space:nowrap;">${rowIn > 0 ? formatBDT(rowIn) : '-'}</td>
-                                <td style="${borderStyle}padding:4px;text-align:right;font-weight:600;white-space:nowrap;">${rowOut > 0 ? formatBDT(rowOut) : '-'}</td>
-                                ${subBalTds}
-                                <td style="${borderStyle}padding:4px;text-align:right;font-weight:bold;white-space:nowrap;">${formatBDT(grandRun)}</td>
-                            </tr>
-                        `;
-                    }
-                    return `
-                        <tr class="border-b border-slate-200 hover:bg-slate-50">
-                            <td class="p-1.5 border-r border-slate-200 whitespace-nowrap text-slate-600">${it.date}</td>
-                            <td class="p-1.5 border-r border-slate-200 whitespace-nowrap font-bold text-slate-800">${it.refNo}</td>
-                            <td class="p-1.5 border-r border-slate-200 font-medium text-slate-800">${it.title}</td>
-                            <td class="p-1.5 border-r border-slate-200 text-right font-semibold text-emerald-800 whitespace-nowrap">${rowIn > 0 ? formatBDT(rowIn) : '-'}</td>
-                            <td class="p-1.5 border-r border-slate-200 text-right font-semibold text-rose-800 whitespace-nowrap">${rowOut > 0 ? formatBDT(rowOut) : '-'}</td>
-                            ${subBalTds}
-                            <td class="p-1.5 text-right font-bold text-slate-900 bg-slate-50 whitespace-nowrap">${formatBDT(grandRun)}</td>
-                        </tr>
-                    `;
-                }
-
-                const tds = activeCols.map(c => {
-                    const d = c.memberKeys.reduce((s, mk) => s + Number((it.colDeltas || {})[mk] || 0), 0);
-                    if (isForPDF) {
-                        if (d > 0) return `<td style="${borderStyle}padding:4px;text-align:right;font-weight:600;white-space:nowrap;">+${formatBDT(d)}</td>`;
-                        if (d < 0) return `<td style="${borderStyle}padding:4px;text-align:right;font-weight:600;white-space:nowrap;">-${formatBDT(Math.abs(d))}</td>`;
-                        return `<td style="${borderStyle}padding:4px;text-align:right;color:#555;">-</td>`;
-                    }
-                    if (d > 0) return `<td class="p-1.5 border-r border-slate-200 text-right font-semibold text-emerald-800 whitespace-nowrap">+${formatBDT(d)}</td>`;
-                    if (d < 0) return `<td class="p-1.5 border-r border-slate-200 text-right font-semibold text-rose-800 whitespace-nowrap">-${formatBDT(Math.abs(d))}</td>`;
-                    return `<td class="p-1.5 border-r border-slate-200 text-right text-slate-300">-</td>`;
-                }).join('');
-
-                if (isForPDF) {
-                    return `
-                        <tr style="page-break-inside:avoid;">
-                            <td style="${borderStyle}padding:4px;white-space:nowrap;">${it.date}</td>
-                            <td style="${borderStyle}padding:4px;white-space:nowrap;font-weight:600;">${it.refNo}</td>
-                            <td style="${borderStyle}padding:4px;">${it.title}</td>
-                            ${tds}
-                            <td style="${borderStyle}padding:4px;text-align:right;font-weight:bold;white-space:nowrap;">${formatBDT(grandRun)}</td>
-                        </tr>
-                    `;
-                }
-                return `
-                    <tr class="border-b border-slate-200 hover:bg-slate-50">
-                        <td class="p-1.5 border-r border-slate-200 whitespace-nowrap text-slate-600">${it.date}</td>
-                        <td class="p-1.5 border-r border-slate-200 whitespace-nowrap font-bold text-slate-800">${it.refNo}</td>
-                        <td class="p-1.5 border-r border-slate-200 font-medium text-slate-800">${it.title}</td>
-                        ${tds}
-                        <td class="p-1.5 text-right font-bold text-slate-900 bg-slate-50 whitespace-nowrap">${formatBDT(grandRun)}</td>
-                    </tr>
-                `;
-            }).join('');
-
-            const closingTotal = activeCols.reduce((s, c) => s + colBalances[c.key], 0);
-            if (useJomaKhorochCols) {
-                const subClose = activeCols.length === 2
-                    ? activeCols.map(c => isForPDF
-                        ? `<td style="${borderStyle}padding:5px 4px;text-align:right;background:#f3f4f6;font-weight:bold;white-space:nowrap;">${formatBDT(colBalances[c.key])}</td>`
-                        : `<td class="p-2 border-r border-slate-400 text-right font-bold text-slate-900 whitespace-nowrap">${formatBDT(colBalances[c.key])}</td>`
-                    ).join('')
-                    : '';
-                closeRowCells = isForPDF
-                    ? `<td style="${borderStyle}padding:5px 4px;text-align:right;background:#f3f4f6;font-weight:bold;white-space:nowrap;">${formatBDT(sumJoma)}</td><td style="${borderStyle}padding:5px 4px;text-align:right;background:#f3f4f6;font-weight:bold;white-space:nowrap;">${formatBDT(sumKhoroch)}</td>${subClose}`
-                    : `<td class="p-2 border-r border-slate-400 text-right font-bold text-emerald-900 whitespace-nowrap">${formatBDT(sumJoma)}</td><td class="p-2 border-r border-slate-400 text-right font-bold text-rose-900 whitespace-nowrap">${formatBDT(sumKhoroch)}</td>${subClose}`;
-            } else {
-                closeRowCells = activeCols.map(c => isForPDF
-                    ? `<td style="${borderStyle}padding:5px 4px;text-align:right;background:#f3f4f6;font-weight:bold;white-space:nowrap;">${formatBDT(colBalances[c.key])}</td>`
-                    : `<td class="p-2 border-r border-slate-400 text-right font-bold text-slate-900 whitespace-nowrap">${formatBDT(colBalances[c.key])}</td>`
-                ).join('');
-            }
-
-            if (isForPDF) {
-                const tableHtml = `
-                    <table style="width:100%;font-size:10px;text-align:left;border-collapse:collapse;color:#000;">
-                        ${theadHtml}
-                        <tbody>
-                            <tr style="font-weight:bold;">
-                                <td style="${borderStyle}padding:4px;white-space:nowrap;">${startDate}</td>
-                                <td style="${borderStyle}padding:4px;">-</td>
-                                <td style="${borderStyle}padding:4px;">প্রারম্ভিক জের</td>
-                                ${openRowCells}
-                                <td style="${borderStyle}padding:4px;text-align:right;">${formatBDT(totalOpening)}</td>
-                            </tr>
-                            ${bodyRows || `<tr><td colspan="${colSpanCount}" style="${borderStyle}padding:10px;text-align:center;">নির্বাচিত সময়ে কোনো লেনদেন নেই।</td></tr>`}
-                            <tr style="font-weight:bold;background:#f3f4f6;">
-                                <td colspan="3" style="${borderStyle}padding:5px 4px;">সমাপনী স্থিতি (Closing Balance)</td>
-                                ${closeRowCells}
-                                <td style="${borderStyle}padding:5px 4px;text-align:right;background:#e5e7eb;">${formatBDT(closingTotal)}</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                `;
-                return { data, tableHtml };
-            }
-
-            const tableHtml = `
-                <div class="overflow-auto max-h-[430px] border border-slate-400 rounded-lg relative">
-                    <table class="w-full text-[10.5px] text-left border-collapse">
-                        ${theadHtml}
-                        <tbody>
-                            <tr class="bg-slate-100 font-bold border-b border-slate-300">
-                                <td class="p-1.5 border-r border-slate-300 whitespace-nowrap text-slate-700">${startDate}</td>
-                                <td class="p-1.5 border-r border-slate-300 text-slate-500">-</td>
-                                <td class="p-1.5 border-r border-slate-300 text-slate-900">প্রারম্ভিক জের</td>
-                                ${openRowCells}
-                                <td class="p-1.5 text-right bg-slate-200/70 text-slate-900 whitespace-nowrap">${formatBDT(totalOpening)}</td>
-                            </tr>
-                            ${bodyRows || `<tr><td colspan="${colSpanCount}" class="p-6 text-center text-slate-400">নির্বাচিত ফিল্টার ও সময়ে কোনো লেনদেন নেই।</td></tr>`}
-                        </tbody>
-                        <tfoot class="sticky bottom-0 z-20 shadow-[0_-2px_6px_rgba(0,0,0,0.08)]">
-                            <tr class="bg-slate-200 font-bold border-t-2 border-slate-500">
-                                <td colspan="3" class="p-2 border-r border-slate-400 text-slate-950 whitespace-nowrap">সমাপনী স্থিতি</td>
-                                ${closeRowCells}
-                                <td class="p-2 text-right bg-slate-300 text-slate-950 whitespace-nowrap">${formatBDT(closingTotal)}</td>
-                            </tr>
-                        </tfoot>
-                    </table>
-                </div>
-            `;
-            return { data, tableHtml };
-        };
+        
 
         const _prevRenderDashboardStatementPage = renderDashboardStatementPage;
         renderDashboardStatementPage = function() {
@@ -12911,126 +11891,6 @@ ${savedLocation}`);
             _prevSwitchMainTab(tab);
         };
 
-        // ==================== DONOR LIST EXCEL & IMAGE UPLOAD HANDLERS ====================
-        let pendingChandaImportRows = [];
-
-        function toggleChandaImportBox() {
-            const panel = document.getElementById('chanda-import-panel');
-            if (!panel) return;
-            panel.classList.toggle('hidden');
-            document.getElementById('chanda-manage-toolbar')?.classList.add('hidden');
-        }
-
-        function renderChandaImportPreviewRows() {
-            const wrap = document.getElementById('chanda-import-preview-wrap');
-            const box = document.getElementById('chanda-import-rows-box');
-            const lbl = document.getElementById('chanda-import-status-lbl');
-            if (!wrap || !box) return;
-            wrap.classList.remove('hidden');
-            if (lbl) lbl.innerText = `প্রিভিউ তালিকা (${toBnDigits(pendingChandaImportRows.length)} জন):`;
-
-            box.innerHTML = pendingChandaImportRows.map((r, idx) => `
-                <div class="grid grid-cols-12 gap-1 items-center text-[11px] bg-slate-50 p-1 rounded border border-slate-200">
-                    <input type="text" value="${r.sl}" onchange="pendingChandaImportRows[${idx}].sl=this.value" placeholder="নং" class="col-span-2 border border-gray-300 rounded px-1 py-0.5 font-bold bg-white">
-                    <input type="text" value="${r.name}" onchange="pendingChandaImportRows[${idx}].name=this.value" placeholder="নাম *" class="col-span-5 border border-gray-300 rounded px-1 py-0.5 font-semibold bg-white">
-                    <input type="text" value="${r.bari}" onchange="pendingChandaImportRows[${idx}].bari=this.value" placeholder="বাড়ী" class="col-span-3 border border-gray-300 rounded px-1 py-0.5 bg-white">
-                    <div class="col-span-2 flex items-center gap-0.5">
-                        <input type="number" value="${r.fixed || ''}" onchange="pendingChandaImportRows[${idx}].fixed=parseFloat(this.value)||0" placeholder="ধার্য্য" class="w-full border border-gray-300 rounded px-1 py-0.5 bg-white">
-                        <button type="button" onclick="pendingChandaImportRows.splice(${idx},1); renderChandaImportPreviewRows();" class="text-rose-600 font-bold px-0.5">✕</button>
-                    </div>
-                </div>
-            `).join('');
-        }
-
-        function addBlankImportPreviewRow() {
-            const nextSl = toBnDigits((db.members?.length || 0) + pendingChandaImportRows.length + 1);
-            pendingChandaImportRows.push({ sl: nextSl, name: '', bari: 'সাধারণ', fixed: 0 });
-            renderChandaImportPreviewRows();
-        }
-
-        function handleChandaExcelUpload(event) {
-            const file = event.target.files?.[0];
-            if (!file) return;
-            if (typeof XLSX === 'undefined') { alert('Excel লাইব্রেরি লোড হয়নি।'); return; }
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                try {
-                    const data = new Uint8Array(e.target.result);
-                    const wb = XLSX.read(data, { type: 'array' });
-                    const ws = wb.Sheets[wb.SheetNames[0]];
-                    const json = XLSX.utils.sheet_to_json(ws, { defval: '' });
-                    pendingChandaImportRows = json.map((row, idx) => {
-                        const keys = Object.keys(row);
-                        const getByHints = (hints) => {
-                            const k = keys.find(key => hints.some(h => key.toLowerCase().includes(h)));
-                            return k ? String(row[k]).trim() : '';
-                        };
-                        const sl = getByHints(['নং', 'sl', 'no', 'ক্র']) || toBnDigits((db.members?.length || 0) + idx + 1);
-                        const name = getByHints(['নাম', 'name', 'দাতা', 'সদস্য']);
-                        const bari = getByHints(['বাড়ী', 'বাড়ি', 'bari', 'ঠিকানা', 'address']) || 'সাধারণ';
-                        const fixedRaw = getByHints(['ধার্য্য', 'ধার্য', 'fixed', 'rate', 'টাকা', 'amount']);
-                        const fixed = parseFloat(normalizeDigitsForSearch(fixedRaw).rawNormalized) || 0;
-                        return { sl, name, bari, fixed };
-                    }).filter(r => r.name);
-
-                    document.getElementById('chanda-import-img-preview')?.classList.add('hidden');
-                    if (!pendingChandaImportRows.length) {
-                        alert('Excel ফাইলে কোনো নাম খুঁজে পাওয়া যায়নি। কলামের নাম "নাম", "নং", "বাড়ী", "ধার্য্য" রাখুন।');
-                        return;
-                    }
-                    renderChandaImportPreviewRows();
-                } catch (err) {
-                    alert('Excel ফাইল পড়তে সমস্যা হয়েছে: ' + (err.message || err));
-                }
-            };
-            reader.readAsArrayBuffer(file);
-        }
-
-        function handleChandaImageUpload(event) {
-            const file = event.target.files?.[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                const imgEl = document.getElementById('chanda-import-img-preview');
-                if (imgEl) {
-                    imgEl.src = e.target.result;
-                    imgEl.classList.remove('hidden');
-                }
-                if (!pendingChandaImportRows.length) {
-                    pendingChandaImportRows = [
-                        { sl: toBnDigits((db.members?.length || 0) + 1), name: '', bari: 'সাধারণ', fixed: 0 }
-                    ];
-                }
-                renderChandaImportPreviewRows();
-            };
-            reader.readAsDataURL(file);
-        }
-
-        function confirmImportChandaRows() {
-            const valid = pendingChandaImportRows.filter(r => r.name && r.name.trim());
-            if (!valid.length) {
-                alert('যুক্ত করার জন্য কমপক্ষে একজন সদস্যের নাম লিখুন।');
-                return;
-            }
-            const year = String(document.getElementById('chanda-sheet-year')?.value || new Date().getFullYear());
-            valid.forEach((r, idx) => {
-                db.members.push({
-                    id: 'mem_' + Date.now() + '_' + idx,
-                    sl: r.sl || toBnDigits(db.members.length + 1),
-                    name: r.name.trim(),
-                    bari: (r.bari || 'সাধারণ').trim(),
-                    fixed: Number(r.fixed || 0),
-                    activeYears: [year]
-                });
-            });
-            saveDB();
-            pendingChandaImportRows = [];
-            document.getElementById('chanda-import-preview-wrap')?.classList.add('hidden');
-            document.getElementById('chanda-import-panel')?.classList.add('hidden');
-            renderChandaSummarySheet();
-            alert(`✅ মোট ${toBnDigits(valid.length)} জন সদস্য সফলভাবে অনুদানদাতা তালিকায় যুক্ত হয়েছেন।`);
-        }
-
         // ==================== CLICK RELIABILITY & CLEAN OUTSIDE-CLICK FIX ====================
         (function() {
             // Ensure all custom dropdowns and interactive buttons work smoothly on touch & mouse click
@@ -13521,136 +12381,11 @@ ${savedLocation}`);
         }
 
         // ==================== SECTION C: পত্রাংক (COMBINED RECEIPTS & VOUCHERS) ====================
-        function toggleNewPatrankaForm() {
-            ensureVoucherAndPatrankaDB();
-            const form = document.getElementById('new-patranka-form');
-            if (!form) return;
-            const willShow = form.classList.contains('hidden');
-            form.classList.toggle('hidden');
-            if (willShow) {
-                const dEl = document.getElementById('patranka-date-inp');
-                if (dEl && !dEl.value) dEl.value = todayISO();
-                populatePatrankaPickLists();
-            }
-        }
+        
 
-        function populatePatrankaPickLists() {
-            ensureVoucherAndPatrankaDB();
-            const rBox = document.getElementById('patranka-receipt-pick-list');
-            const vBox = document.getElementById('patranka-voucher-pick-list');
+        
 
-            if (rBox) {
-                const rItems = [];
-                (db.receiptBatches || []).forEach(b => {
-                    const bk = db.books.find(x => x.id === b.bookId);
-                    rItems.push({
-                        id: 'rb_' + b.id,
-                        label: `বই-${bk ? toBnDigits(bk.bookNo) : '?'} (#${toBnDigits(b.startPage)}-${toBnDigits(b.endPage)})`,
-                        amount: Number(b.totalAmount || 0)
-                    });
-                });
-                (db.transactions || []).filter(t => t.type === 'income' && !t.noReceiptListOnly).forEach(t => {
-                    rItems.push({
-                        id: 'tx_' + t.id,
-                        label: `${t.receiptNo ? '#' + t.receiptNo + ' — ' : ''}${t.note || 'জমা'}`,
-                        amount: Number(t.amount || 0)
-                    });
-                });
-
-                rBox.innerHTML = rItems.length
-                    ? rItems.map(item => `
-                        <label class="flex items-center justify-between gap-1.5 p-1 hover:bg-emerald-50 rounded cursor-pointer">
-                            <span class="flex items-center gap-1.5 truncate">
-                                <input type="checkbox" value="${item.id}" data-label="${item.label.replace(/"/g, '&quot;')}" data-amt="${item.amount}" class="patranka-rec-chk rounded text-emerald-700">
-                                <span class="truncate">${item.label}</span>
-                            </span>
-                            <span class="font-bold text-emerald-800 shrink-0">${formatBDT(item.amount)}</span>
-                        </label>
-                    `).join('')
-                    : '<p class="text-gray-400 py-2 text-center">কোনো রশিদ পাওয়া যায়নি</p>';
-            }
-
-            if (vBox) {
-                const vItems = [];
-                (db.voucherBatches || []).forEach(vb => {
-                    const bk = db.voucherBooks.find(x => x.id === vb.bookId);
-                    vItems.push({
-                        id: 'vb_' + vb.id,
-                        label: `ভাউচার বই-${bk ? toBnDigits(bk.bookNo) : '?'} (#${toBnDigits(vb.startPage)}-${toBnDigits(vb.endPage)})`,
-                        amount: Number(vb.totalAmount || 0)
-                    });
-                });
-                (db.transactions || []).filter(t => t.type === 'expense' && !String(t.id).startsWith('tx_vb_')).forEach(t => {
-                    const cat = db.categories.find(c => c.id === t.categoryId);
-                    vItems.push({
-                        id: 'tx_' + t.id,
-                        label: `${t.voucherNo ? '#' + t.voucherNo + ' — ' : ''}${cat ? cat.name : 'খরচ'}`,
-                        amount: Number(t.amount || 0)
-                    });
-                });
-
-                vBox.innerHTML = vItems.length
-                    ? vItems.map(item => `
-                        <label class="flex items-center justify-between gap-1.5 p-1 hover:bg-rose-50 rounded cursor-pointer">
-                            <span class="flex items-center gap-1.5 truncate">
-                                <input type="checkbox" value="${item.id}" data-label="${item.label.replace(/"/g, '&quot;')}" data-amt="${item.amount}" class="patranka-vch-chk rounded text-rose-700">
-                                <span class="truncate">${item.label}</span>
-                            </span>
-                            <span class="font-bold text-rose-800 shrink-0">${formatBDT(item.amount)}</span>
-                        </label>
-                    `).join('')
-                    : '<p class="text-gray-400 py-2 text-center">কোনো ভাউচার পাওয়া যায়নি</p>';
-            }
-        }
-
-        function saveNewPatrankaGroup() {
-            ensureVoucherAndPatrankaDB();
-            const patrankaNo = document.getElementById('patranka-no-inp')?.value.trim() || '';
-            const date = document.getElementById('patranka-date-inp')?.value || todayISO();
-            const title = document.getElementById('patranka-title-inp')?.value.trim() || '';
-
-            if (!patrankaNo) {
-                alert('পত্রাংক নং লিখুন।');
-                return;
-            }
-
-            const receipts = Array.from(document.querySelectorAll('.patranka-rec-chk:checked')).map(c => ({
-                refId: c.value,
-                label: c.dataset.label || '',
-                amount: parseFloat(c.dataset.amt) || 0
-            }));
-            const vouchers = Array.from(document.querySelectorAll('.patranka-vch-chk:checked')).map(c => ({
-                refId: c.value,
-                label: c.dataset.label || '',
-                amount: parseFloat(c.dataset.amt) || 0
-            }));
-
-            if (!receipts.length && !vouchers.length) {
-                alert('এই পত্রাংকের অধীনে যুক্ত করার জন্য কমপক্ষে একটি রশিদ বা ভাউচার সিলেক্ট করুন।');
-                return;
-            }
-
-            const totalReceiptAmt = receipts.reduce((s, x) => s + x.amount, 0);
-            const totalVoucherAmt = vouchers.reduce((s, x) => s + x.amount, 0);
-
-            db.patrankaGroups.unshift({
-                id: 'pat_' + Date.now(),
-                patrankaNo,
-                date,
-                title,
-                receipts,
-                vouchers,
-                totalReceiptAmt,
-                totalVoucherAmt
-            });
-
-            saveDB();
-            document.getElementById('patranka-no-inp').value = '';
-            document.getElementById('patranka-title-inp').value = '';
-            document.getElementById('new-patranka-form')?.classList.add('hidden');
-            renderPatrankaGroupsList();
-            alert(`✅ পত্রাংক "${patrankaNo}" সফলভাবে তৈরি ও সংরক্ষিত হয়েছে!`);
-        }
+        
 
         function deletePatrankaGroup(patId) {
             if (!confirm('আপনি কি এই পত্রাংক গ্রুপটি মুছে ফেলতে চান?')) return;
@@ -13659,51 +12394,7 @@ ${savedLocation}`);
             renderPatrankaGroupsList();
         }
 
-        function renderPatrankaGroupsList() {
-            ensureVoucherAndPatrankaDB();
-            const box = document.getElementById('patranka-groups-list');
-            if (!box) return;
-            if (!db.patrankaGroups.length) {
-                box.innerHTML = '<p class="text-xs text-gray-400 text-center py-6">এখনো কোনো পত্রাংক তৈরি করা হয়নি। উপরে "+ নতুন পত্রাংক" বাটনে ক্লিক করে রশিদ ও ভাউচার কম্বাইন করুন।</p>';
-                return;
-            }
-
-            box.innerHTML = db.patrankaGroups.map(p => {
-                const netAmt = Number(p.totalReceiptAmt || 0) - Number(p.totalVoucherAmt || 0);
-                return `
-                    <div class="border border-indigo-200 bg-indigo-50/40 rounded-xl p-3 space-y-2 text-xs">
-                        <div class="flex justify-between items-start gap-2 border-b border-indigo-200 pb-1.5">
-                            <div>
-                                <div class="flex items-center gap-1.5 flex-wrap">
-                                    <span class="bg-indigo-800 text-white px-2 py-0.5 rounded font-bold">পত্রাংক: ${p.patrankaNo}</span>
-                                    <span class="text-[10.5px] text-gray-600 font-semibold">${p.date}</span>
-                                </div>
-                                ${p.title ? `<p class="font-bold text-slate-900 mt-1">${p.title}</p>` : ''}
-                            </div>
-                            <button type="button" onclick="deletePatrankaGroup('${p.id}')" class="bg-rose-100 text-rose-700 px-2 py-0.5 rounded text-[10.5px] font-bold shrink-0">মুছুন</button>
-                        </div>
-
-                        <div class="grid grid-cols-3 gap-1.5 text-center">
-                            <div class="bg-white border border-emerald-200 rounded-lg p-1.5">
-                                <span class="text-[10px] text-emerald-700 block">রশিদ (${toBnDigits(p.receipts.length)}টি)</span>
-                                <strong class="text-emerald-900">${formatBDT(p.totalReceiptAmt)}</strong>
-                            </div>
-                            <div class="bg-white border border-rose-200 rounded-lg p-1.5">
-                                <span class="text-[10px] text-rose-700 block">ভাউচার (${toBnDigits(p.vouchers.length)}টি)</span>
-                                <strong class="text-rose-900">${formatBDT(p.totalVoucherAmt)}</strong>
-                            </div>
-                            <div class="bg-slate-900 text-white rounded-lg p-1.5">
-                                <span class="text-[10px] text-slate-300 block">নিট উদ্বৃত্ত</span>
-                                <strong class="${netAmt >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${formatBDT(netAmt)}</strong>
-                            </div>
-                        </div>
-
-                        ${p.receipts.length ? `<div class="text-[11px] text-emerald-950 bg-white/80 rounded p-1.5 border border-emerald-100"><strong>রশিদ:</strong> ${p.receipts.map(r => r.label).join(', ')}</div>` : ''}
-                        ${p.vouchers.length ? `<div class="text-[11px] text-rose-950 bg-white/80 rounded p-1.5 border border-rose-100"><strong>ভাউচার:</strong> ${p.vouchers.map(v => v.label).join(', ')}</div>` : ''}
-                    </div>
-                `;
-            }).join('');
-        }
+        
 
         // ==================== NOTE #56: EXPENSE FORM VOUCHER NO + VOUCHER BOOK NO ====================
         function getVoucherBookUsedPageNumbersSet(book) {
@@ -19665,7 +18356,7 @@ window.exportToRealExcel = async function() {
                 ? c.customCols
                 : [
                     { label: 'ধার্য্য', type: 'rate' },
-                    { label: 'পেমেন্ট (এককালীন / কিস্তি)', type: 'payment' }
+                    { label: 'পেমেন্ট', type: 'payment' }
                 ]
         }));
     };
@@ -19732,7 +18423,7 @@ window.exportToRealExcel = async function() {
         if (tabsWrap) {
             tabsWrap.innerHTML = heads.map(h => `
                 <button type="button" onclick="switchRegisterInner('${h.key}')"
-                    class="px-3 py-1.5 rounded-lg whitespace-nowrap shrink-0 transition ${h.key === activeStaffRole ? 'bg-slate-800 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-200/70'}">
+                    class="px-3 py-1.5 rounded-lg whitespace-nowrap shrink-0 ${h.key === activeStaffRole ? 'bg-slate-800 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-200/70'}">
                     ${h.label}
                 </button>
             `).join('');
@@ -21697,6 +20388,7 @@ window.exportToRealExcel = async function() {
         if (typeof _origStaffToggle === 'function') _origStaffToggle();
         syncEditSaveButton(document.getElementById('top-btn-staff-edit'), Boolean(window.isStaffInlineEditMode));
         syncEditSaveButton(document.getElementById('btn-staff-edit-toggle'), Boolean(window.isStaffInlineEditMode));
+        if (typeof syncButtons34 === 'function') syncButtons34();
     };
 
     // --- 3. Voucher Book Entry Custom Dropdowns (Category & Book No) ---
@@ -22427,157 +21119,7 @@ window.exportToRealExcel = async function() {
         cleanExpenseVoucherHint();
     };
 
-    // 2. Refine Monthly Expense Card & Month/Year Selector inside the card
-    window.toggleExpCurrentMonthCheckbox = function(checked) {
-        if (!checked) return;
-        const now = new Date();
-        const mEl = document.getElementById('exp-target-month');
-        const yEl = document.getElementById('exp-target-year');
-        if (mEl) mEl.value = String(now.getMonth());
-        if (yEl) {
-            const yrStr = String(now.getFullYear());
-            if (!Array.from(yEl.options).some(o => o.value === yrStr)) {
-                const opt = document.createElement('option');
-                opt.value = yrStr;
-                opt.innerText = toBnDigits(yrStr);
-                yEl.appendChild(opt);
-            }
-            yEl.value = yrStr;
-        }
-        if (typeof updateExpenseAdvancePreview === 'function') updateExpenseAdvancePreview();
-    };
-
-    function refineMonthlyExpenseSectionLayout() {
-        const periodRow = document.getElementById('exp-target-period-row');
-        const card = document.getElementById('exp-monthly-payable-card');
-        const remRow = document.getElementById('exp-adv-remaining-row');
-        const mEl = document.getElementById('exp-target-month');
-        const yEl = document.getElementById('exp-target-year');
-
-        // Hide the old external periodRow & remove remaining balance row completely
-        if (periodRow) {
-            periodRow.classList.add('hidden');
-            periodRow.style.display = 'none';
-        }
-        if (remRow) {
-            remRow.classList.add('hidden');
-            remRow.style.display = 'none';
-            remRow.remove();
-        }
-
-        const catId = document.getElementById('exp-category')?.value || '';
-        const role = typeof getStaffRoleFromCategory === 'function' ? getStaffRoleFromCategory(catId) : null;
-
-        if (!card) return;
-        if (!role) {
-            card.classList.add('hidden');
-            card.style.display = 'none';
-            return;
-        }
-
-        card.classList.remove('hidden');
-        card.style.display = 'block';
-
-        const expDateVal = document.getElementById('exp-date')?.value || todayISO();
-        const curMVal = (mEl && mEl.value !== '') ? mEl.value : String(parseInt(expDateVal.slice(5, 7), 10) - 1);
-        const curYVal = (yEl && yEl.value !== '') ? yEl.value : expDateVal.slice(0, 4);
-
-        const effMonth = parseInt(curMVal, 10);
-        const effYear = String(curYVal);
-
-        const targetSal = (typeof getStaffMonthlyTargetRate === 'function')
-            ? getStaffMonthlyTargetRate(role, effYear, effMonth)
-            : Number((db.settings.staffFixedSalaries || {})[role] || 0);
-
-        let alreadyGiven = 0;
-        (db.transactions || []).forEach(t => {
-            if (t.type === 'expense') {
-                const r = getStaffRoleFromCategory(t.categoryId);
-                const txM = (t.targetMonth !== undefined && t.targetMonth !== '') ? parseInt(t.targetMonth, 10) : (parseInt(t.date.slice(5, 7), 10) - 1);
-                const txY = (t.targetYear !== undefined && t.targetYear !== '') ? String(t.targetYear) : t.date.slice(0, 4);
-                if (r === role && txM === effMonth && txY === effYear) {
-                    alreadyGiven += Number(t.amount || 0);
-                }
-            }
-        });
-
-        const now = new Date();
-        const isCurrentMonthSelected = (effMonth === now.getMonth() && parseInt(effYear, 10) === now.getFullYear());
-        const catObj = (db.categories || []).find(c => c.id === catId);
-        const years = typeof getActiveYearsList === 'function' ? getActiveYearsList() : [now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1];
-
-        card.innerHTML = `
-            <div class="flex justify-between items-center border-b border-rose-200 pb-1.5">
-                <span class="font-bold text-rose-950 truncate" id="exp-mp-title">${catObj ? catObj.name : 'মাসিক হিসাব'}</span>
-            </div>
-
-            <!-- Month (wider) with thin right-aligned "চলতি মাস" checkbox + Year -->
-            <div class="grid grid-cols-12 gap-2 items-end pt-0.5">
-                <div class="col-span-8">
-                    <div class="flex justify-between items-center mb-1">
-                        <label class="text-[11px] font-semibold text-rose-950">মাস</label>
-                        <label class="flex items-center gap-1 text-[10.5px] font-normal text-rose-900 cursor-pointer select-none">
-                            <span>চলতি মাস</span>
-                            <input type="checkbox" id="exp-chk-current-month" ${isCurrentMonthSelected ? 'checked' : ''} onchange="toggleExpCurrentMonthCheckbox(this.checked)" class="rounded text-rose-700 w-3.5 h-3.5">
-                        </label>
-                    </div>
-                    <select id="exp-mp-month-sel" onchange="syncExpenseMonthFromCard(this.value)" class="w-full border border-rose-300 rounded-lg p-2 text-xs font-semibold bg-white text-slate-900">
-                        <option value="">-- মাস সিলেক্ট --</option>
-                        ${bnMonths.map((mName, idx) => `<option value="${idx}" ${String(idx) === String(curMVal) ? 'selected' : ''}>${mName}</option>`).join('')}
-                    </select>
-                </div>
-                <div class="col-span-4">
-                    <label class="block text-[11px] font-semibold text-rose-950 mb-1">সাল</label>
-                    <select id="exp-mp-year-sel" onchange="syncExpenseYearFromCard(this.value)" class="w-full border border-rose-300 rounded-lg p-2 text-xs font-bold bg-white text-slate-900">
-                        <option value="">-- সাল --</option>
-                        ${years.map(y => `<option value="${y}" ${String(y) === String(curYVal) ? 'selected' : ''}>${toBnDigits(y)}</option>`).join('')}
-                    </select>
-                </div>
-            </div>
-
-            <!-- Only 2 boxes: ধার্য্য পরিমাণ & পূর্বে প্রদত্ত (no বকেয়া or বাকি box) -->
-            <div class="grid grid-cols-2 gap-2 text-center pt-0.5">
-                <div class="bg-white border border-rose-200 rounded-lg p-2">
-                    <span class="text-[10.5px] text-rose-800 font-semibold block">ধার্য্য পরিমাণ</span>
-                    <strong class="text-xs sm:text-sm text-rose-950" id="exp-mp-target">${formatBDT(targetSal)}</strong>
-                </div>
-                <div class="bg-white border border-rose-200 rounded-lg p-2">
-                    <span class="text-[10.5px] text-rose-800 font-semibold block">পূর্বে প্রদত্ত</span>
-                    <strong class="text-xs sm:text-sm text-rose-950" id="exp-mp-paid">${formatBDT(alreadyGiven)}</strong>
-                </div>
-            </div>
-        `;
-    }
-
-    window.syncExpenseMonthFromCard = function(val) {
-        const mEl = document.getElementById('exp-target-month');
-        if (mEl) mEl.value = val;
-        if (typeof updateExpenseAdvancePreview === 'function') updateExpenseAdvancePreview();
-    };
-
-    window.syncExpenseYearFromCard = function(val) {
-        const yEl = document.getElementById('exp-target-year');
-        if (yEl) yEl.value = val;
-        if (typeof updateExpenseAdvancePreview === 'function') updateExpenseAdvancePreview();
-    };
-
-    const _origExpAdvFn = window.updateExpenseAdvancePreview;
-    window.updateExpenseAdvancePreview = function() {
-        if (typeof _origExpAdvFn === 'function') _origExpAdvFn();
-        refineMonthlyExpenseSectionLayout();
-        cleanExpenseVoucherHint();
-    };
-
-    // Keep sync when category input/dropdown changes
-    document.addEventListener('click', () => {
-        setTimeout(() => {
-            refineMonthlyExpenseSectionLayout();
-            cleanExpenseVoucherHint();
-        }, 15);
-    }, true);
-
-    refineMonthlyExpenseSectionLayout();
-    cleanExpenseVoucherHint();
+    if (typeof cleanExpenseVoucherHint === 'function') cleanExpenseVoucherHint();
 })();
 
 
@@ -22896,8 +21438,10 @@ window.exportToRealExcel = async function() {
     }
 
     function mountCard32() {
-        const legacyCard = document.getElementById('exp-monthly-payable-card');
-        if (legacyCard) legacyCard.remove();
+        // Unified #exp-monthly-payable-card handles monthly rate/paid/due cleanly
+        const old32 = document.getElementById('v32-monthly-card');
+        if (old32) old32.remove();
+        return;
 
         const expAmountSec = document.getElementById('exp-amount-section');
         if (!expAmountSec) return;
@@ -23168,26 +21712,6 @@ window.exportToRealExcel = async function() {
     };
 
     function applyDonorListPolish33() {
-        const chandaOptBtn = document.getElementById('btn-chanda-manage-toggle');
-        if (chandaOptBtn) chandaOptBtn.innerText = 'ব্যবস্থাপনা ▼';
-
-        document.querySelectorAll('#book-sec-khatib-donors button').forEach(btn => {
-            if ((btn.innerText || '').includes('অপশন')) {
-                btn.innerText = 'ব্যবস্থাপনা ▼';
-            }
-        });
-
-        const chandaToolbar = document.getElementById('chanda-manage-toolbar');
-        if (chandaToolbar && !document.getElementById('btn-v33-prior-norec')) {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.id = 'btn-v33-prior-norec';
-            btn.onclick = () => window.v33MarkPaymentWithoutReceipt();
-            btn.className = 'col-span-2 bg-white hover:bg-amber-50 border border-slate-300 text-amber-950 py-1.5 px-2 rounded-lg shadow-sm';
-            btn.innerText = 'রশিদ ছাড়া পেমেন্ট';
-            chandaToolbar.appendChild(btn);
-        }
-
         const chandaWrap = document.getElementById('chanda-table-zoom-wrap');
         if (chandaWrap) {
             let sib = chandaWrap.nextElementSibling;
@@ -23358,15 +21882,7 @@ window.exportToRealExcel = async function() {
         };
     }
 
-    const _origToggleStaffEdit34 = window.toggleStaffMonthsInlineEdit;
-    if (typeof _origToggleStaffEdit34 === 'function') {
-        window.toggleStaffMonthsInlineEdit = function(...args) {
-            const res = _origToggleStaffEdit34.apply(this, args);
-            window.isStaffMonthsInlineEdit = !window.isStaffMonthsInlineEdit;
-            syncButtons34();
-            return res;
-        };
-    }
+
 
     const _origOpenPdf34 = window.openPdfPreviewModal;
     if (typeof _origOpenPdf34 === 'function') {
@@ -23379,84 +21895,6 @@ window.exportToRealExcel = async function() {
 
     syncButtons34();
 })();
-
-// ==================== V36 TOP BAR MANAGEMENT BUTTON & CLEAN DONOR HEADER ====================
-(function() {
-    function moveManagementAndRemoveDuplicatePdf36() {
-        const slot = document.getElementById('ledger-book-top-actions');
-        const isChandaVisible = !document.getElementById('book-sec-chanda')?.classList.contains('hidden');
-        const isKdVisible = !document.getElementById('book-sec-khatib-donors')?.classList.contains('hidden');
-
-        // 1. Hide duplicate PDF & ব্যবস্থাপনা buttons inside #book-sec-chanda header
-        const chandaSec = document.getElementById('book-sec-chanda');
-        if (chandaSec) {
-            const innerPdf = chandaSec.querySelector('button[onclick*="openAnnualChandaPdfCustomizer"]');
-            if (innerPdf) innerPdf.remove();
-            const innerOpt = document.getElementById('btn-chanda-manage-toggle');
-            if (innerOpt) innerOpt.remove();
-        }
-
-        // 2. Hide duplicate PDF & ব্যবস্থাপনা buttons inside #book-sec-khatib-donors header
-        const kdSec = document.getElementById('book-sec-khatib-donors');
-        if (kdSec) {
-            const innerKdPdf = kdSec.querySelector('button[onclick*="khatib_annual"]');
-            if (innerKdPdf) innerKdPdf.remove();
-            const innerKdOpt = kdSec.querySelector('button[onclick*="toggleKdManageToolbar"]');
-            if (innerKdOpt) innerKdOpt.remove();
-        }
-
-        // 3. Place ব্যবস্থাপনা ▼ button right beside Edit & PDF in the top bar (#ledger-book-top-actions)
-        if (slot && isChandaVisible) {
-            if (!document.getElementById('top-btn-chanda-manage')) {
-                const mBtn = document.createElement('button');
-                mBtn.type = 'button';
-                mBtn.id = 'top-btn-chanda-manage';
-                mBtn.onclick = function() {
-                    if (typeof toggleChandaManageToolbar === 'function') toggleChandaManageToolbar();
-                };
-                mBtn.className = 'bg-slate-800 hover:bg-slate-700 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold shadow-sm shrink-0';
-                mBtn.innerText = 'ব্যবস্থাপনা ▼';
-                const editBtn = document.getElementById('top-btn-chanda-edit');
-                if (editBtn && editBtn.nextSibling) {
-                    slot.insertBefore(mBtn, editBtn.nextSibling);
-                } else {
-                    slot.appendChild(mBtn);
-                }
-            }
-        } else if (slot && isKdVisible) {
-            if (!document.getElementById('top-btn-kd-manage')) {
-                const mBtn = document.createElement('button');
-                mBtn.type = 'button';
-                mBtn.id = 'top-btn-kd-manage';
-                mBtn.onclick = function() {
-                    if (typeof toggleKdManageToolbar === 'function') toggleKdManageToolbar();
-                };
-                mBtn.className = 'bg-slate-800 hover:bg-slate-700 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold shadow-sm shrink-0';
-                mBtn.innerText = 'ব্যবস্থাপনা ▼';
-                const editBtn = document.getElementById('top-btn-kd-edit');
-                if (editBtn && editBtn.nextSibling) {
-                    slot.insertBefore(mBtn, editBtn.nextSibling);
-                } else {
-                    slot.appendChild(mBtn);
-                }
-            }
-        }
-    }
-
-    ['openLedgerBookPage', 'renderChandaSummarySheet', 'renderKhatibDonorsSheet'].forEach(fnName => {
-        const orig = window[fnName];
-        if (typeof orig === 'function') {
-            window[fnName] = function(...args) {
-                const res = orig.apply(this, args);
-                moveManagementAndRemoveDuplicatePdf36();
-                return res;
-            };
-        }
-    });
-
-    moveManagementAndRemoveDuplicatePdf36();
-})();
-
 
 // ==================== V37 INSTANT DIRECT EDIT -> ✓ সেভ TRANSITION ====================
 (function() {
@@ -23601,51 +22039,6 @@ window.exportToRealExcel = async function() {
     `;
     document.head.appendChild(style39);
 
-    function syncToolbarOpenState39(barId, btnIds) {
-        const bar = document.getElementById(barId);
-        if (!bar) return;
-        const isOpen = !bar.classList.contains('hidden');
-        if (isOpen) {
-            bar.classList.add('v39-open');
-            bar.style.display = 'grid';
-        } else {
-            bar.classList.remove('v39-open');
-            bar.style.display = 'none';
-        }
-        btnIds.forEach(id => {
-            const b = document.getElementById(id);
-            if (b) b.innerText = isOpen ? 'ব্যবস্থাপনা ▲' : 'ব্যবস্থাপনা ▼';
-        });
-    }
-
-    window.toggleChandaManageToolbar = function() {
-        const bar = document.getElementById('chanda-manage-toolbar');
-        if (!bar) return;
-        bar.classList.toggle('hidden');
-        syncToolbarOpenState39('chanda-manage-toolbar', ['top-btn-chanda-manage', 'btn-chanda-manage-toggle']);
-    };
-
-    window.toggleKdManageToolbar = function() {
-        const bar = document.getElementById('kd-manage-toolbar');
-        if (!bar) return;
-        bar.classList.toggle('hidden');
-        syncToolbarOpenState39('kd-manage-toolbar', ['top-btn-kd-manage']);
-    };
-
-    // Prevent outside-click listeners from closing when clicking top-bar ব্যবস্থাপনা buttons
-    document.addEventListener('click', (e) => {
-        const t = e.target;
-        if (!t) return;
-        if (t.closest('#top-btn-chanda-manage')) {
-            setTimeout(() => syncToolbarOpenState39('chanda-manage-toolbar', ['top-btn-chanda-manage', 'btn-chanda-manage-toggle']), 10);
-        }
-        if (t.closest('#top-btn-kd-manage')) {
-            setTimeout(() => syncToolbarOpenState39('kd-manage-toolbar', ['top-btn-kd-manage']), 10);
-        }
-    }, true);
-
-    syncToolbarOpenState39('chanda-manage-toolbar', ['top-btn-chanda-manage', 'btn-chanda-manage-toggle']);
-    syncToolbarOpenState39('kd-manage-toolbar', ['top-btn-kd-manage']);
 })();
 
 
@@ -24592,54 +22985,143 @@ window.exportToRealExcel = async function() {
     const PENCIL_SVG_52 = '<svg class="w-3.5 h-3.5 inline-block mr-1 -mt-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"/></svg>';
     const SAVE_SVG_52 = '<svg class="w-3.5 h-3.5 inline-block mr-1 -mt-0.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
 
-    // Remove monthly due / remaining / rate preview cards & extra period rows from expense entry
-    function hideMonthlyDueAndRemainingInExpense52() {
-        ['exp-monthly-payable-card', 'v32-monthly-card', 'v32-monthly-card-style', 'exp-adv-remaining-row', 'v46-rate-info-box'].forEach(id => {
-            const el = document.getElementById(id);
-            if (el) {
-                el.classList.add('hidden');
-                el.style.display = 'none';
-            }
-        });
-
-        const periodRow = document.getElementById('exp-target-period-row');
-        const catId = document.getElementById('exp-category')?.value || '';
-        const role = typeof getStaffRoleFromCategory === 'function' ? getStaffRoleFromCategory(catId) : null;
-        if (periodRow) {
-            if (role) {
-                periodRow.classList.remove('hidden');
-                periodRow.style.display = '';
-                // Hide year & current-month helper if only month tag is wanted, keeping month select visible
-                const yEl = document.getElementById('exp-target-year');
-                if (yEl && yEl.parentElement) yEl.parentElement.style.display = 'none';
-                const cols = periodRow.children;
-                if (cols && cols.length >= 2) {
-                    cols[0].className = 'col-span-12';
-                    cols[1].style.display = 'none';
-                }
-            } else {
-                periodRow.classList.add('hidden');
-                periodRow.style.display = 'none';
-            }
+    function ensureExpYearOptions52() {
+        const yEl = document.getElementById('exp-target-year');
+        if (!yEl) return;
+        const now = new Date();
+        const years = (typeof getActiveYearsList === 'function')
+            ? getActiveYearsList()
+            : [now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1];
+        const prevVal = yEl.value;
+        yEl.innerHTML = '<option value="">-- সাল --</option>' +
+            years.map(y => `<option value="${y}">${toBnDigits(y)}</option>`).join('');
+        if (prevVal && Array.from(yEl.options).some(o => o.value === prevVal)) {
+            yEl.value = prevVal;
+        } else {
+            yEl.value = String(now.getFullYear());
         }
     }
 
-    // Override updateExpenseAdvancePreview cleanly without monthly rate/due/remaining math
+    window.onToggleExpCurrentMonthBox = function(checked) {
+        const mEl = document.getElementById('exp-target-month');
+        const yEl = document.getElementById('exp-target-year');
+        const now = new Date();
+        ensureExpYearOptions52();
+        if (checked) {
+            if (mEl) mEl.value = String(now.getMonth());
+            if (yEl) yEl.value = String(now.getFullYear());
+        }
+        if (typeof window.updateExpenseAdvancePreview === 'function') {
+            window.updateExpenseAdvancePreview();
+        }
+    };
+
+    window.onExpMonthSelectChange = function() {
+        const chk = document.getElementById('exp-chk-current-month');
+        const mVal = document.getElementById('exp-target-month')?.value;
+        const yVal = document.getElementById('exp-target-year')?.value;
+        const now = new Date();
+        if (chk) {
+            chk.checked = (mVal !== '' && Number(mVal) === now.getMonth() && String(yVal || now.getFullYear()) === String(now.getFullYear()));
+        }
+        if (typeof window.updateExpenseAdvancePreview === 'function') {
+            window.updateExpenseAdvancePreview();
+        }
+    };
+
+    function syncMonthlyPeriodAndPayable52() {
+        const periodRow = document.getElementById('exp-target-period-row');
+        const payableCard = document.getElementById('exp-monthly-payable-card');
+        const catId = document.getElementById('exp-category')?.value || '';
+        const role = typeof getStaffRoleFromCategory === 'function' ? getStaffRoleFromCategory(catId) : null;
+
+        ['v32-monthly-card', 'v46-rate-info-box', 'exp-adv-remaining-row'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.remove();
+        });
+        const st32 = document.getElementById('v32-monthly-card-style');
+        if (st32) st32.remove();
+
+        if (!payableCard) return;
+        if (!role) {
+            payableCard.classList.add('hidden');
+            payableCard.style.display = 'none';
+            if (periodRow) periodRow.classList.add('hidden');
+            return;
+        }
+
+        payableCard.classList.remove('hidden');
+        payableCard.style.display = 'block';
+        if (periodRow) {
+            periodRow.classList.remove('hidden');
+            periodRow.style.display = '';
+        }
+        ensureExpYearOptions52();
+    }
+
     window.updateExpenseAdvancePreview = function() {
         const isAdv = document.getElementById('exp-is-advance')?.checked;
         const amountGrid = document.getElementById('exp-amount-grid');
         const totalCol = document.getElementById('exp-adv-total-col');
+        const totalLabel = document.getElementById('exp-adv-total-label');
+        const totalInp = document.getElementById('exp-adv-total-contract');
         const amountLabel = document.getElementById('exp-amount-label');
-        const remRow = document.getElementById('exp-adv-remaining-row');
 
-        hideMonthlyDueAndRemainingInExpense52();
+        const mpTitle = document.getElementById('exp-mp-title');
+        const mpTargetEl = document.getElementById('exp-mp-target');
+        const mpPaidEl = document.getElementById('exp-mp-paid');
 
-        if (!amountGrid || !totalCol) return;
-        if (remRow) {
-            remRow.classList.add('hidden');
-            remRow.style.display = 'none';
+        syncMonthlyPeriodAndPayable52();
+
+        const catId = document.getElementById('exp-category')?.value || '';
+        const role = typeof getStaffRoleFromCategory === 'function' ? getStaffRoleFromCategory(catId) : null;
+
+        if (role) {
+            const mEl = document.getElementById('exp-target-month');
+            const yEl = document.getElementById('exp-target-year');
+            const chk = document.getElementById('exp-chk-current-month');
+            const expDateVal = document.getElementById('exp-date')?.value || todayISO();
+            const now = new Date();
+
+            const effYear = (yEl && yEl.value !== '') ? String(yEl.value) : String(now.getFullYear());
+            const effMonth = (mEl && mEl.value !== '') ? parseInt(mEl.value, 10) : (parseInt(expDateVal.slice(5, 7), 10) - 1);
+
+            if (chk) {
+                chk.checked = (mEl && mEl.value !== '' && effMonth === now.getMonth() && effYear === String(now.getFullYear()));
+            }
+
+            const targetSal = (typeof getStaffMonthlyTargetRate === 'function')
+                ? Number(getStaffMonthlyTargetRate(role, effYear, effMonth) || 0)
+                : Number((db.settings.staffFixedSalaries || {})[role] || 0);
+
+            let alreadyGiven = 0;
+            (db.transactions || []).forEach(t => {
+                if (t.type !== 'expense') return;
+                if (getStaffRoleFromCategory(t.categoryId) !== role) return;
+                const txM = (t.targetMonth !== undefined && t.targetMonth !== '')
+                    ? parseInt(t.targetMonth, 10)
+                    : (parseInt((t.date || '').slice(5, 7), 10) - 1);
+                const txY = (t.targetYear !== undefined && t.targetYear !== '')
+                    ? String(t.targetYear)
+                    : (t.date || '').slice(0, 4);
+                if (txM === effMonth && String(txY) === String(effYear)) {
+                    alreadyGiven += Number(t.amount || 0);
+                }
+            });
+
+            const catObj = (db.categories || []).find(c => c.id === catId);
+            const mLabel = (mEl && mEl.value !== '' && bnMonths[effMonth]) ? ` — ${bnMonths[effMonth]} ${toBnDigits(effYear)}` : '';
+            if (mpTitle) mpTitle.innerText = `${catObj ? catObj.name : 'মাসিক সম্মানী'}${mLabel}`;
+            if (mpTargetEl) mpTargetEl.innerText = formatBDT(targetSal);
+            if (mpPaidEl) mpPaidEl.innerText = formatBDT(alreadyGiven);
+
+            if (amountGrid) amountGrid.className = 'grid grid-cols-1 gap-2';
+            if (totalCol) totalCol.classList.add('hidden');
+            if (amountLabel) amountLabel.innerHTML = isAdv ? 'অগ্রিম প্রদানের পরিমাণ <span class="text-rose-600 font-bold">*</span>' : 'পেমেন্ট / খরচের পরিমাণ <span class="text-rose-600 font-bold">*</span>';
+            return;
         }
 
+        if (!amountGrid || !totalCol) return;
         if (!isAdv) {
             amountGrid.className = 'grid grid-cols-1 gap-2';
             totalCol.classList.add('hidden');
@@ -24649,6 +23131,7 @@ window.exportToRealExcel = async function() {
 
         amountGrid.className = 'grid grid-cols-2 gap-2';
         totalCol.classList.remove('hidden');
+        if (totalLabel) totalLabel.innerText = 'মোট অ্যামাউন্ট (৳)';
         if (amountLabel) amountLabel.innerHTML = 'অগ্রিম / খরচের পরিমাণ <span class="text-rose-600 font-bold">*</span>';
     };
 
@@ -24839,7 +23322,6 @@ window.exportToRealExcel = async function() {
             { key: 'khatib', catId: 'exp_3', label: 'খতিব', title: 'খতিব সাহেবের সম্মানী', keyword: 'খতিব', noFixedRate: false },
             { key: 'imam', catId: 'exp_1', label: 'ইমাম', title: 'ইমাম সাহেবের সম্মানী', keyword: 'ইমাম', noFixedRate: false },
             { key: 'muazzin', catId: 'exp_2', label: 'মুয়াজ্জিন', title: 'মুয়াজ্জিন সাহেবের সম্মানী', keyword: 'মুয়াজ্জিন', noFixedRate: false },
-            { key: 'exp_4', catId: 'exp_4', label: 'বিদ্যুৎ', title: 'বিদ্যুৎ বিল', keyword: 'বিদ্যুৎ', noFixedRate: true }
         ];
         const customCats = (db.categories || []).filter(c =>
             c && c.type === 'expense' && c.isMonthly && !c.deleted && !['exp_1', 'exp_2', 'exp_3', 'exp_4'].includes(c.id)
@@ -24988,52 +23470,6 @@ window.exportToRealExcel = async function() {
 
 
 
-// ==================== V54 FIX ব্যবস্থাপনা (MANAGE TOOLBAR) AUTO-CLOSE BUG ====================
-(function() {
-    window.toggleChandaManageToolbar = function(ev) {
-        if (ev && ev.stopPropagation) ev.stopPropagation();
-        const bar = document.getElementById('chanda-manage-toolbar');
-        if (!bar) return;
-        const willOpen = bar.classList.contains('hidden');
-        if (willOpen) {
-            bar.classList.remove('hidden');
-            bar.classList.add('v39-open');
-            bar.style.display = 'grid';
-        } else {
-            bar.classList.add('hidden');
-            bar.classList.remove('v39-open');
-            bar.style.display = 'none';
-        }
-        ['top-btn-chanda-manage', 'btn-chanda-manage-toggle'].forEach(id => {
-            const b = document.getElementById(id);
-            if (b) b.innerText = willOpen ? 'ব্যবস্থাপনা ▲' : 'ব্যবস্থাপনা ▼';
-        });
-    };
-
-    window.toggleKdManageToolbar = function(ev) {
-        if (ev && ev.stopPropagation) ev.stopPropagation();
-        const bar = document.getElementById('kd-manage-toolbar');
-        if (!bar) return;
-        const willOpen = bar.classList.contains('hidden');
-        if (willOpen) {
-            bar.classList.remove('hidden');
-            bar.classList.add('v39-open');
-            bar.style.display = 'grid';
-        } else {
-            bar.classList.add('hidden');
-            bar.classList.remove('v39-open');
-            bar.style.display = 'none';
-        }
-        ['top-btn-kd-manage'].forEach(id => {
-            const b = document.getElementById(id);
-            if (b) b.innerText = willOpen ? 'ব্যবস্থাপনা ▲' : 'ব্যবস্থাপনা ▼';
-        });
-    };
-})();
-
-
-
-// ==================== V55 SINGLE CALENDAR FOR MONTHLY CHANDA + DONOR LIST SYNCED DUE YEARS & AUTO RATE ====================
 (function() {
     function isChandaMonthSettled55(memId, year, mIdx) {
         const yStr = String(year);
@@ -25188,7 +23624,7 @@ window.exportToRealExcel = async function() {
                 <div class="flex flex-wrap items-center gap-1">
                     ${dueYears.map(y => `
                         <button type="button" onclick="selectDueYearIntoMainCalendar55('${memId}', ${y})"
-                            class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold transition ${Number(y) === selYr ? 'bg-rose-700 text-white shadow-sm' : 'bg-white hover:bg-rose-100 border border-rose-300 text-rose-900'}">
+                            class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold ${Number(y) === selYr ? 'bg-rose-700 text-white shadow-sm' : 'bg-white hover:bg-rose-100 border border-rose-300 text-rose-900'}">
                             ${toBnDigits(y)} সাল
                         </button>
                     `).join('')}
@@ -25285,8 +23721,7 @@ window.exportToRealExcel = async function() {
             line-height: 1.25 !important;
             background-color: #ecfdf5 !important;
             border: 1px solid #cbd5e1 !important;
-            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08), inset 0 1px 0 #ffffff !important;
-            transition: transform 0.08s ease, box-shadow 0.12s ease, background 0.12s ease !important;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08), inset 0 1px 0 #ffffff !important;: transform 0.08s ease, box-shadow 0.12s ease, background 0.12s ease !important;
             cursor: pointer !important;
         }
         .macos-pill-btn:active {
@@ -25315,113 +23750,6 @@ window.exportToRealExcel = async function() {
         }
     `;
     document.head.appendChild(style56);
-
-    function setChandaToolbarOpen56(open) {
-        const bar = document.getElementById('chanda-manage-toolbar');
-        if (!bar) return;
-        if (open) {
-            bar.classList.remove('hidden');
-            bar.classList.add('v39-open', 'v56-open');
-            bar.style.display = 'grid';
-        } else {
-            bar.classList.add('hidden');
-            bar.classList.remove('v39-open', 'v56-open');
-            bar.style.display = 'none';
-        }
-        ['top-btn-chanda-manage', 'btn-chanda-manage-toggle'].forEach(id => {
-            const b = document.getElementById(id);
-            if (b) b.innerText = open ? 'ব্যবস্থাপনা ▲' : 'ব্যবস্থাপনা ▼';
-        });
-    }
-
-    function setKdToolbarOpen56(open) {
-        const bar = document.getElementById('kd-manage-toolbar');
-        if (!bar) return;
-        if (open) {
-            bar.classList.remove('hidden');
-            bar.classList.add('v39-open');
-            bar.style.display = 'grid';
-        } else {
-            bar.classList.add('hidden');
-            bar.classList.remove('v39-open');
-            bar.style.display = 'none';
-        }
-        ['top-btn-kd-manage'].forEach(id => {
-            const b = document.getElementById(id);
-            if (b) b.innerText = open ? 'ব্যবস্থাপনা ▲' : 'ব্যবস্থাপনা ▼';
-        });
-    }
-
-    // Build clean macOS-styled 4-button layout inside মাসিক অনুদান 'ব্যবস্থাপনা':
-    // 1. নতুন সদস্য  2. Edit  3. রশিদ ছাড়া পেমেন্ট  4. নতুন বছরের তালিকা
-    // (Removes পূর্বের পেমেন্ট চিহ্ন, Excel ডাউনলোড, Excel / ছবি আপলোড)
-    function rebuildChandaManageToolbar56() {
-        const bar = document.getElementById('chanda-manage-toolbar');
-        if (bar) bar.innerHTML = '';
-    }
-    window.setChandaToolbarOpen56 = setChandaToolbarOpen56;
-
-    // Also remove পূর্বের পেমেন্ট চিহ্ন & Excel ডাউনলোড from Khatib Donor manage toolbar if present
-    function cleanKdManageToolbar56() {
-        const kdBar = document.getElementById('kd-manage-toolbar');
-        if (!kdBar) return;
-        document.getElementById('btn-v41-kd-mark')?.remove();
-        Array.from(kdBar.querySelectorAll('button')).forEach(btn => {
-            const txt = (btn.innerText || '').trim();
-            if (txt.includes('Excel') || txt.includes('পূর্বের পেমেন্ট')) {
-                btn.remove();
-            } else {
-                btn.classList.add('macos-pill-btn');
-            }
-        });
-    }
-
-    // Single-click open AND single-click close for 'ব্যবস্থাপনা' button (capture phase intercept before legacy listeners)
-    let lastManageToggleTs = 0;
-    document.addEventListener('click', function(ev) {
-        const t = ev.target;
-        if (!t) return;
-        const chandaBtn = t.closest('#top-btn-chanda-manage, #btn-chanda-manage-toggle');
-        if (chandaBtn) {
-            ev.preventDefault();
-            ev.stopImmediatePropagation();
-            const now = Date.now();
-            if (now - lastManageToggleTs < 120) return;
-            lastManageToggleTs = now;
-            rebuildChandaManageToolbar56();
-            const bar = document.getElementById('chanda-manage-toolbar');
-            const isCurrentlyOpen = bar && !bar.classList.contains('hidden');
-            setChandaToolbarOpen56(!isCurrentlyOpen);
-            return;
-        }
-        const kdBtn = t.closest('#top-btn-kd-manage');
-        if (kdBtn) {
-            ev.preventDefault();
-            ev.stopImmediatePropagation();
-            const now = Date.now();
-            if (now - lastManageToggleTs < 120) return;
-            lastManageToggleTs = now;
-            cleanKdManageToolbar56();
-            const bar = document.getElementById('kd-manage-toolbar');
-            const isCurrentlyOpen = bar && !bar.classList.contains('hidden');
-            setKdToolbarOpen56(!isCurrentlyOpen);
-            return;
-        }
-    }, true);
-
-    window.toggleChandaManageToolbar = function() {
-        rebuildChandaManageToolbar56();
-        const bar = document.getElementById('chanda-manage-toolbar');
-        const isOpen = bar && !bar.classList.contains('hidden');
-        setChandaToolbarOpen56(!isOpen);
-    };
-
-    window.toggleKdManageToolbar = function() {
-        cleanKdManageToolbar56();
-        const bar = document.getElementById('kd-manage-toolbar');
-        const isOpen = bar && !bar.classList.contains('hidden');
-        setKdToolbarOpen56(!isOpen);
-    };
 
     // Enhanced "রশিদ ছাড়া পেমেন্ট" modal:
     // - Allows selecting member & month (disables/marks already-paid months, auto-selects first unpaid month)
@@ -25559,8 +23887,6 @@ window.exportToRealExcel = async function() {
     }
 
     fixExpenseLabels56();
-    rebuildChandaManageToolbar56();
-    cleanKdManageToolbar56();
 
     ['renderChandaSummarySheet', 'renderKhatibDonorsSheet', 'openLedgerBookPage', 'toggleChandaListEditMode', 'switchMainTab'].forEach(fnName => {
         const orig = window[fnName];
@@ -25568,8 +23894,6 @@ window.exportToRealExcel = async function() {
             window[fnName] = function(...args) {
                 const res = orig.apply(this, args);
                 setTimeout(() => {
-                    rebuildChandaManageToolbar56();
-                    cleanKdManageToolbar56();
                     fixExpenseLabels56();
                 }, 0);
                 return res;
@@ -27152,7 +25476,7 @@ window.exportToRealExcel = async function() {
                 ? cfg.customCols
                 : [
                     ...(cfg.noFixedRate ? [] : [{ label: 'ধার্য্য', type: 'rate' }]),
-                    { label: 'পেমেন্ট (এককালীন / কিস্তি)', type: 'payment' }
+                    { label: 'পেমেন্ট', type: 'payment' }
                 ];
 
             if (tbl && tbl.querySelector('thead')) {
@@ -27269,7 +25593,7 @@ window.exportToRealExcel = async function() {
             tabsWrap.classList.remove('hidden');
             tabsWrap.innerHTML = heads.map(h => `
                 <button type="button" onclick="switchRegisterInner('${h.key}')"
-                    class="px-3 py-1.5 rounded-lg whitespace-nowrap shrink-0 transition ${h.key === activeStaffRole ? 'bg-slate-800 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-200/70'}">
+                    class="px-3 py-1.5 rounded-lg whitespace-nowrap shrink-0 ${h.key === activeStaffRole ? 'bg-slate-800 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-200/70'}">
                     ${h.label}
                 </button>
             `).join('');
@@ -27323,8 +25647,9 @@ window.exportToRealExcel = async function() {
                 thead.innerHTML = `
                     <tr class="bg-gray-100 text-gray-800 border-b text-[11px]">
                         <th class="p-1.5 border-r font-bold">মাস</th>
+                        <th class="p-1.5 border-r font-bold text-left">নাম</th>
                         <th class="p-1.5 border-r font-bold text-right">ধার্য্য</th>
-                        <th class="p-1.5 border-r font-bold text-left">পেমেন্ট (এককালীন / কিস্তি)</th>
+                        <th class="p-1.5 border-r font-bold text-left">পেমেন্ট</th>
                         <th class="p-1.5 text-right bg-gray-200/70 font-bold">মোট</th>
                     </tr>
                 `;
@@ -27337,11 +25662,19 @@ window.exportToRealExcel = async function() {
             const targetRate = (!cfg.noFixedRate && typeof getStaffMonthlyTargetRate === 'function')
                 ? Number(getStaffMonthlyTargetRate(activeStaffRole, year, idx) || 0)
                 : 0;
+            const savedName = (typeof getStaffMonthlyRecipientName === 'function')
+                ? getStaffMonthlyRecipientName(activeStaffRole, year, idx)
+                : '';
+            const displayName = savedName;
+
+            const nameCellHtml = `<td class="p-1.5 border-r text-left">${window.isStaffInlineEditMode
+                ? `<input type="text" data-month-idx="${idx}" value="${displayName.replace(/"/g, '&quot;')}" placeholder="নাম লিখুন" class="staff-month-name-inp w-28 border border-amber-400 rounded px-1.5 py-0.5 text-xs font-semibold bg-amber-50 text-slate-900">`
+                : (displayName ? `<span class="text-slate-800 font-medium">${displayName}</span>` : '<span class="text-gray-300">—</span>')}</td>`;
 
             const rateHtml = cfg.noFixedRate
                 ? '<span class="text-gray-400">—</span>'
                 : (window.isStaffInlineEditMode
-                    ? `<input type="number" inputmode="numeric" data-month-idx="${idx}" value="${targetRate || ''}" class="staff-month-rate-inp w-20 border border-amber-400 rounded px-1.5 py-0.5 text-right font-bold bg-amber-50 text-slate-900">`
+                    ? `<input type="number" inputmode="numeric" data-month-idx="${idx}" value="${targetRate || ''}" placeholder="0" class="staff-month-rate-inp w-20 border border-amber-400 rounded px-1.5 py-0.5 text-right font-bold bg-amber-50 text-slate-900">`
                     : (targetRate > 0 ? `<span class="text-indigo-900 font-semibold">${formatBDT(targetRate)}</span>` : '<span class="text-gray-300">—</span>'));
 
             let payHtml = '<span class="text-gray-300">—</span>';
@@ -27357,6 +25690,7 @@ window.exportToRealExcel = async function() {
             return `
                 <tr class="border-b border-gray-200 hover:bg-gray-50">
                     <td class="p-1.5 border-r font-semibold whitespace-nowrap">${mName}</td>
+                    ${nameCellHtml}
                     <td class="p-1.5 border-r text-right">${rateHtml}</td>
                     <td class="p-1.5 border-r">${payHtml}</td>
                     <td class="p-1.5 text-right font-bold bg-gray-100/60">${paySum > 0 ? formatBDT(paySum) : '—'}</td>
@@ -27426,19 +25760,19 @@ window.exportToRealExcel = async function() {
                     <span class="font-bold text-teal-950">নতুন বছরের অনুদানদাতা তালিকা তৈরি</span>
                     <button type="button" onclick="toggleCreateChandaYearListBox()" class="text-gray-500 font-bold">✕</button>
                 </div>
-                <div class="grid grid-cols-2 gap-2">
+                <div class="grid grid-cols-3 gap-1.5 items-end">
                     <div>
-                        <label class="block text-[10px] font-semibold text-gray-700 mb-0.5">কোন বছর থেকে কপি হবে</label>
-                        <select id="v86-chanda-copy-from" class="h-8 w-full border border-teal-300 rounded-lg px-2 text-xs font-bold bg-white">${yearOpts}</select>
+                        <label class="block text-[10px] font-semibold text-gray-700 mb-0.5 truncate">কোন বছর থেকে কপি হবে</label>
+                        <select id="v86-chanda-copy-from" class="h-8 w-full border border-teal-300 rounded-lg px-1.5 text-xs font-bold bg-white">${yearOpts}</select>
                     </div>
                     <div>
-                        <label class="block text-[10px] font-semibold text-gray-700 mb-0.5">কোন বছরে যাবে</label>
-                        <select id="v86-chanda-copy-to" class="h-8 w-full border border-teal-300 rounded-lg px-2 text-xs font-bold bg-white">${yearOpts}</select>
+                        <label class="block text-[10px] font-semibold text-gray-700 mb-0.5 truncate">কোন বছরে যাবে</label>
+                        <select id="v86-chanda-copy-to" class="h-8 w-full border border-teal-300 rounded-lg px-1.5 text-xs font-bold bg-white">${yearOpts}</select>
                     </div>
-                </div>
-                <div>
-                    <label class="block text-[10px] font-semibold text-gray-700 mb-0.5">কমন ধার্য্য (৳)</label>
-                    <input type="number" inputmode="numeric" id="chanda-create-year-rate" placeholder="100" class="h-8 w-full border border-teal-300 rounded-lg px-2 text-xs font-bold bg-white">
+                    <div>
+                        <label class="block text-[10px] font-semibold text-gray-700 mb-0.5 truncate">কমন ধার্য্য (৳)</label>
+                        <input type="number" inputmode="numeric" id="chanda-create-year-rate" placeholder="100" class="h-8 w-full border border-teal-300 rounded-lg px-2 text-xs font-bold bg-white">
+                    </div>
                 </div>
                 ${btnHtml}
             `;
@@ -27566,125 +25900,16 @@ window.exportToRealExcel = async function() {
 })();
 
 
-// ==================== V87 VERSION BADGE SYNC & STATEMENT LOWER ZOOM LIMIT ====================
+// ==================== CLEAN ZOOM, CUTOFF, UPDATE GUARD & v2.24 SYNC ====================
 (function() {
-    const APP_VER_LABEL = 'v2.1';
+    const APP_VER_LABEL = 'v2.37';
 
-    function v87SyncVersionBadge() {
+    function v224SyncVersionBadge() {
         const badge = document.getElementById('header-app-version-badge');
-        if (badge) {
-            badge.textContent = APP_VER_LABEL;
-        }
+        if (badge) badge.textContent = APP_VER_LABEL;
     }
 
-    function v87EnableLowerStatementZoom() {
-        const stmtKeys = ['dash-stmt', 'book-stmt'];
-        if (!window.__v87ZoomLevels) {
-            window.__v87ZoomLevels = { 'dash-stmt': 100, 'book-stmt': 100 };
-        }
-
-        function applyZoomToKey(key, pct) {
-            const clamped = Math.max(40, Math.min(150, pct));
-            window.__v87ZoomLevels[key] = clamped;
-            const lbl = document.getElementById('zoom-lbl-' + key);
-            if (lbl) lbl.textContent = toBnDigits(clamped) + '%';
-
-            const targetContainer = (key === 'dash-stmt')
-                ? document.getElementById('dash-tx-preview-list')
-                : document.getElementById('bstmt-preview-list');
-
-            if (targetContainer) {
-                const scale = clamped / 100;
-                const tbl = targetContainer.querySelector('table');
-                if (tbl) {
-                    tbl.style.transformOrigin = 'top left';
-                    tbl.style.transform = scale === 1 ? '' : `scale(${scale})`;
-                    tbl.style.width = scale < 1 ? `${(100 / scale).toFixed(2)}%` : '100%';
-                }
-            }
-        }
-
-        const origAdjust = window.adjustTableZoom;
-        window.adjustTableZoom = function(key, delta) {
-            if (stmtKeys.includes(key)) {
-                const cur = window.__v87ZoomLevels[key] ?? 100;
-                applyZoomToKey(key, cur + delta);
-                return;
-            }
-            if (typeof origAdjust === 'function') return origAdjust.apply(this, arguments);
-        };
-
-        const origReset = window.resetTableZoom;
-        window.resetTableZoom = function(key) {
-            if (stmtKeys.includes(key)) {
-                applyZoomToKey(key, 100);
-                return;
-            }
-            if (typeof origReset === 'function') return origReset.apply(this, arguments);
-        };
-
-        const origRenderDashStmt = window.renderDashboardStatementPreview;
-        if (typeof origRenderDashStmt === 'function') {
-            window.renderDashboardStatementPreview = function(...args) {
-                const res = origRenderDashStmt.apply(this, args);
-                applyZoomToKey('dash-stmt', window.__v87ZoomLevels['dash-stmt'] ?? 100);
-                return res;
-            };
-        }
-
-        const origRenderBookStmt = window.renderBookStatementPage;
-        if (typeof origRenderBookStmt === 'function') {
-            window.renderBookStatementPage = function(...args) {
-                const res = origRenderBookStmt.apply(this, args);
-                applyZoomToKey('book-stmt', window.__v87ZoomLevels['book-stmt'] ?? 100);
-                return res;
-            };
-        }
-
-        applyZoomToKey('dash-stmt', window.__v87ZoomLevels['dash-stmt'] ?? 100);
-        applyZoomToKey('book-stmt', window.__v87ZoomLevels['book-stmt'] ?? 100);
-    }
-
-    const origCheckUpdate = window.checkForAppUpdate;
-    if (typeof origCheckUpdate === 'function') {
-        window.checkForAppUpdate = async function(...args) {
-            try {
-                const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`, { cache: 'no-store' });
-                if (res.ok) {
-                    const rel = await res.json();
-                    const tag = (rel && (rel.tag_name || rel.name)) ? String(rel.tag_name || rel.name).trim() : '';
-                    if (tag) {
-                        const cleanCurrent = APP_VER_LABEL.replace(/^v/i, '').trim().toLowerCase();
-                        const cleanRemote = tag.replace(/^v/i, '').trim().toLowerCase();
-                        if (cleanCurrent === cleanRemote || cleanRemote === 'latest-debug') {
-                            alert(`✅ আপনি ইতিমধ্যে সর্বশেষ ভার্সন (${APP_VER_LABEL}) ব্যবহার করছেন। নতুন কোনো আপডেট নেই।`);
-                            return;
-                        }
-                    }
-                }
-            } catch (e) {}
-            return origCheckUpdate.apply(this, args);
-        };
-    }
-
-    v87SyncVersionBadge();
-    setTimeout(v87SyncVersionBadge, 80);
-    setTimeout(v87EnableLowerStatementZoom, 150);
-})();
-
-
-// ==================== V88 STATEMENT 70% DEFAULT ZOOM & v2.2 SYNC ====================
-(function() {
-    const APP_VER_LABEL = 'v2.2';
-
-    function v88SyncVersion() {
-        const badge = document.getElementById('header-app-version-badge');
-        if (badge) {
-            badge.textContent = APP_VER_LABEL;
-        }
-    }
-
-    function v88ApplyStmtZoom(key, pct) {
+    function v224ApplyStmtZoom(key, pct) {
         const clamped = Math.max(40, Math.min(150, pct));
         if (!window.__v87ZoomLevels) {
             window.__v87ZoomLevels = { 'dash-stmt': 70, 'book-stmt': 70 };
@@ -27710,7 +25935,6 @@ window.exportToRealExcel = async function() {
     }
 
     window.__v87ZoomLevels = { 'dash-stmt': 70, 'book-stmt': 70 };
-
     const stmtKeys = ['dash-stmt', 'book-stmt'];
     const prevAdjust = window.adjustTableZoom;
     window.adjustTableZoom = function(key, delta) {
@@ -27718,7 +25942,7 @@ window.exportToRealExcel = async function() {
             const cur = (window.__v87ZoomLevels && typeof window.__v87ZoomLevels[key] === 'number')
                 ? window.__v87ZoomLevels[key]
                 : 70;
-            v88ApplyStmtZoom(key, cur + delta);
+            v224ApplyStmtZoom(key, cur + delta);
             return;
         }
         if (typeof prevAdjust === 'function') return prevAdjust.apply(this, arguments);
@@ -27727,7 +25951,7 @@ window.exportToRealExcel = async function() {
     const prevReset = window.resetTableZoom;
     window.resetTableZoom = function(key) {
         if (stmtKeys.includes(key)) {
-            v88ApplyStmtZoom(key, 70);
+            v224ApplyStmtZoom(key, 70);
             return;
         }
         if (typeof prevReset === 'function') return prevReset.apply(this, arguments);
@@ -27737,7 +25961,7 @@ window.exportToRealExcel = async function() {
     if (typeof prevRenderDashStmt === 'function') {
         window.renderDashboardStatementPreview = function(...args) {
             const res = prevRenderDashStmt.apply(this, args);
-            v88ApplyStmtZoom('dash-stmt', window.__v87ZoomLevels['dash-stmt'] ?? 70);
+            v224ApplyStmtZoom('dash-stmt', window.__v87ZoomLevels['dash-stmt'] ?? 70);
             return res;
         };
     }
@@ -27746,188 +25970,14 @@ window.exportToRealExcel = async function() {
     if (typeof prevRenderBookStmt === 'function') {
         window.renderBookStatementPage = function(...args) {
             const res = prevRenderBookStmt.apply(this, args);
-            v88ApplyStmtZoom('book-stmt', window.__v87ZoomLevels['book-stmt'] ?? 70);
+            v224ApplyStmtZoom('book-stmt', window.__v87ZoomLevels['book-stmt'] ?? 70);
             return res;
         };
     }
 
-    const prevCheckUpdate = window.checkForAppUpdate;
-    if (typeof prevCheckUpdate === 'function') {
-        window.checkForAppUpdate = async function(...args) {
-            try {
-                const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`, { cache: 'no-store' });
-                if (res.ok) {
-                    const rel = await res.json();
-                    const tag = (rel && (rel.tag_name || rel.name)) ? String(rel.tag_name || rel.name).trim() : '';
-                    if (tag) {
-                        const cleanCurrent = APP_VER_LABEL.replace(/^v/i, '').trim().toLowerCase();
-                        const cleanRemote = tag.replace(/^v/i, '').trim().toLowerCase();
-                        if (cleanCurrent === cleanRemote || cleanRemote === 'latest-debug') {
-                            alert(`✅ আপনি ইতিমধ্যে সর্বশেষ ভার্সন (${APP_VER_LABEL}) ব্যবহার করছেন। নতুন কোনো আপডেট নেই।`);
-                            return;
-                        }
-                    }
-                }
-            } catch (e) {}
-            return prevCheckUpdate.apply(this, args);
-        };
-    }
-
-    v88SyncVersion();
-    v88ApplyStmtZoom('dash-stmt', 70);
-    v88ApplyStmtZoom('book-stmt', 70);
-    setTimeout(() => {
-        v88SyncVersion();
-        v88ApplyStmtZoom('dash-stmt', window.__v87ZoomLevels['dash-stmt'] ?? 70);
-        v88ApplyStmtZoom('book-stmt', window.__v87ZoomLevels['book-stmt'] ?? 70);
-    }, 150);
-})();
-
-
-// ==================== V95 UPDATE DOWNLOAD BUTTON LOCK / GUARD & v2.9 SYNC ====================
-(function() {
-    const APP_VER_LABEL = 'v2.9';
-    let v95UpdateInFlight = false;
-    let v95LastTriggerAt = 0;
-
-    function v95SyncVersion() {
-        const badge = document.getElementById('header-app-version-badge');
-        if (badge) badge.textContent = APP_VER_LABEL;
-    }
-
-    function v95SetUpdateButtonsLocked(locked) {
-        const btnIds = ['btn-check-update'];
-        btnIds.forEach((id) => {
-            const el = document.getElementById(id);
-            if (!el) return;
-            el.disabled = !!locked;
-            el.setAttribute('aria-disabled', locked ? 'true' : 'false');
-            if (locked) {
-                el.dataset.v95OrigHtml = el.dataset.v95OrigHtml || el.innerHTML;
-                el.innerHTML = '⏳ অপেক্ষা করুন...';
-                el.classList.add('opacity-60', 'cursor-not-allowed');
-            } else {
-                if (el.dataset.v95OrigHtml) {
-                    el.innerHTML = el.dataset.v95OrigHtml;
-                }
-                el.classList.remove('opacity-60', 'cursor-not-allowed');
-            }
-        });
-
-        // Also guard any visible button/link whose label mentions Update / আপডেট / ডাউনলোড
-        document.querySelectorAll('button, a').forEach((node) => {
-            if (node.id === 'btn-check-update') return;
-            const txt = (node.textContent || '').trim();
-            if (/আপডেট|update|ডাউনলোড|download/i.test(txt) && node.closest('#tab-settings, #tab-dashboard, .fixed, .modal, [role="dialog"]')) {
-                node.dataset.v95Guarded = '1';
-                if (locked) {
-                    node.style.pointerEvents = 'none';
-                    node.classList.add('opacity-60');
-                } else {
-                    node.style.pointerEvents = '';
-                    node.classList.remove('opacity-60');
-                }
-            }
-        });
-    }
-
-    function v95GuardCheckForUpdate(origFn) {
-        return async function(...args) {
-            const now = Date.now();
-            if (v95UpdateInFlight || (now - v95LastTriggerAt) < 2500) {
-                return;
-            }
-            v95UpdateInFlight = true;
-            v95LastTriggerAt = now;
-            v95SetUpdateButtonsLocked(true);
-
-            try {
-                if (typeof origFn === 'function') {
-                    return await origFn.apply(this, args);
-                }
-                const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`, { cache: 'no-store' });
-                if (res.ok) {
-                    const rel = await res.json();
-                    const tag = (rel && (rel.tag_name || rel.name)) ? String(rel.tag_name || rel.name).trim() : '';
-                    if (tag) {
-                        const cleanCurrent = APP_VER_LABEL.replace(/^v/i, '').trim().toLowerCase();
-                        const cleanRemote = tag.replace(/^v/i, '').trim().toLowerCase();
-                        if (cleanCurrent === cleanRemote || cleanRemote === 'latest-debug') {
-                            alert(`✅ আপনি ইতিমধ্যে সর্বশেষ ভার্সন (${APP_VER_LABEL}) ব্যবহার করছেন। নতুন কোনো আপডেট নেই।`);
-                            return;
-                        }
-                    }
-                    const dlUrl = (rel && Array.isArray(rel.assets) && rel.assets[0] && rel.assets[0].browser_download_url)
-                        ? rel.assets[0].browser_download_url
-                        : (rel && rel.html_url ? rel.html_url : '');
-                    if (dlUrl) {
-                        window.open(dlUrl, '_blank', 'noopener,noreferrer');
-                    } else {
-                        alert(`নতুন ভার্সন (${tag || 'Release'}) পাওয়া গেছে। GitHub Releases থেকে ডাউনলোড করুন।`);
-                    }
-                } else {
-                    alert(`আপনি বর্তমানে ${APP_VER_LABEL} ভার্সন ব্যবহার করছেন।`);
-                }
-            } catch (e) {
-                alert(`আপডেট যাচাই করা যায়নি। বর্তমানে আপনি ${APP_VER_LABEL} ভার্সনে আছেন।`);
-            } finally {
-                setTimeout(() => {
-                    v95UpdateInFlight = false;
-                    v95SetUpdateButtonsLocked(false);
-                }, 1500);
-            }
-        };
-    }
-
-    // Wrap checkForAppUpdate whenever defined or invoked
-    let currentCheckFn = window.checkForAppUpdate;
-    let guardedCheckFn = v95GuardCheckForUpdate(currentCheckFn);
-
-
-    // Prevent rapid accidental double-clicks on anchor/button download triggers
-    document.addEventListener('click', function(ev) {
-        const target = ev.target && ev.target.closest ? ev.target.closest('a, button') : null;
-        if (!target) return;
-        const href = (target.getAttribute && target.getAttribute('href')) || '';
-        const lbl = (target.textContent || '').trim();
-        const isApkOrUpdateLink = /\.apk(\?|$)/i.test(href) || /releases\/download/i.test(href) || /আপডেট|update/i.test(lbl);
-        if (isApkOrUpdateLink) {
-            const tNow = Date.now();
-            if (target.dataset.v95ClickBusy === '1' || (tNow - Number(target.dataset.v95LastClick || 0)) < 2500) {
-                ev.preventDefault();
-                ev.stopPropagation();
-                return false;
-            }
-            target.dataset.v95ClickBusy = '1';
-            target.dataset.v95LastClick = String(tNow);
-            target.classList.add('opacity-60');
-            setTimeout(() => {
-                target.dataset.v95ClickBusy = '0';
-                target.classList.remove('opacity-60');
-            }, 2500);
-        }
-    }, true);
-
-    v95SyncVersion();
-    setTimeout(v95SyncVersion, 120);
-})();
-
-
-// ==================== V97 DISABLE UPDATE CHECK FUNCTION & v2.11 SYNC ====================
-(function() {
-    const APP_VER_LABEL = 'v2.11';
-
-    function v97SyncVersion() {
-        const badge = document.getElementById('header-app-version-badge');
-        if (badge) badge.textContent = APP_VER_LABEL;
-    }
-
-    function v97DisabledUpdateCheck() {
-        alert(`আপনি বর্তমানে ${APP_VER_LABEL} ভার্সন ব্যবহার করছেন। স্বয়ংক্রিয় আপডেট চেক বন্ধ রাখা হয়েছে।`);
-    }
-
-    // Override checkForAppUpdate cleanly so it never fetches GitHub releases or prompts for updates
-    window.checkForAppUpdate = function() {    alert('স্বয়ংক্রিয় আপডেট চেক বন্ধ আছে। বর্তমান ভার্সন v2.23।');};
+    window.checkForAppUpdate = function() {
+        alert('স্বয়ংক্রিয় আপডেট চেক বন্ধ আছে। বর্তমান ভার্সন v2.37।');
+    };
 
     const btnCheck = document.getElementById('btn-check-update');
     if (btnCheck) {
@@ -27936,26 +25986,12 @@ window.exportToRealExcel = async function() {
                 e.preventDefault();
                 e.stopPropagation();
             }
-            v97DisabledUpdateCheck();
+            window.checkForAppUpdate();
             return false;
         };
     }
 
-    v97SyncVersion();
-    setTimeout(v97SyncVersion, 120);
-})();
-
-
-// ==================== V98 COMPACT SINGLE-LINE CUTOFF DATE & v2.12 SYNC ====================
-(function() {
-    const APP_VER_LABEL = 'v2.12';
-
-    function v98SyncVersion() {
-        const badge = document.getElementById('header-app-version-badge');
-        if (badge) badge.textContent = APP_VER_LABEL;
-    }
-
-    function v98EnsureSingleCompactCutoff() {
+    function v224EnsureSingleCompactCutoff() {
         const allInputs = Array.from(document.querySelectorAll('#set-cutoff-date'));
         if (allInputs.length > 1) {
             const keepVal = allInputs[0].value || '';
@@ -27971,10 +26007,8 @@ window.exportToRealExcel = async function() {
                 }
             });
         }
-
         const wrap = document.getElementById('cutoff-single-line-wrap');
         if (wrap) {
-            // Remove any stray paragraphs or extra boxes inside/adjacent to wrap
             wrap.querySelectorAll('p').forEach((p) => p.remove());
             const nextEl = wrap.nextElementSibling;
             if (nextEl && nextEl.tagName === 'P' && /কাট-অফ|কাট অফ|পুরোনো অনুদানদাতা/i.test(nextEl.textContent || '')) {
@@ -27983,11 +26017,15 @@ window.exportToRealExcel = async function() {
         }
     }
 
-    v98EnsureSingleCompactCutoff();
-    v98SyncVersion();
+    v224EnsureSingleCompactCutoff();
+    v224SyncVersionBadge();
+    v224ApplyStmtZoom('dash-stmt', 70);
+    v224ApplyStmtZoom('book-stmt', 70);
     setTimeout(() => {
-        v98EnsureSingleCompactCutoff();
-        v98SyncVersion();
+        v224EnsureSingleCompactCutoff();
+        v224SyncVersionBadge();
+        v224ApplyStmtZoom('dash-stmt', window.__v87ZoomLevels['dash-stmt'] ?? 70);
+        v224ApplyStmtZoom('book-stmt', window.__v87ZoomLevels['book-stmt'] ?? 70);
     }, 150);
 })();
 
@@ -28006,7 +26044,7 @@ window.exportToRealExcel = async function() {
 
     function syncBadge() {
         const b = document.getElementById('header-app-version-badge');
-        if (b) b.textContent = 'v2.23';
+        if (b) b.textContent = 'v2.37';
     }
 
     function openDB() {
@@ -28286,8 +26324,7 @@ window.exportToRealExcel = async function() {
 
     syncBadge();
     setTimeout(syncBadge, 150);
-})();
-</script>
+})();</script>
 
     <!-- ==================== V61 SIMPLE LOCK & RECOVERY MODAL ==================== -->
     <div id="v58-app-lock-screen" class="hidden fixed inset-0 bg-slate-950/90 z-[90] flex items-center justify-center p-4 no-print">
