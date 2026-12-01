@@ -232,7 +232,7 @@
                 <p class="text-[11px] text-emerald-100">অফলাইন হিসাব ও লেজার ব্যবস্থাপনা</p>
             </div>
         </div>
-        <span class="text-[11px] bg-white/15 px-2.5 py-1 rounded-lg border border-white/25 font-semibold shrink-0"><span id="header-app-version-badge">v2.37</span></span>
+        <span class="text-[11px] bg-white/15 px-2.5 py-1 rounded-lg border border-white/25 font-semibold shrink-0"><span id="header-app-version-badge">v2.38</span></span>
     </header>
 
     <!-- Main Content Container -->
@@ -23322,6 +23322,7 @@ window.exportToRealExcel = async function() {
             { key: 'khatib', catId: 'exp_3', label: 'খতিব', title: 'খতিব সাহেবের সম্মানী', keyword: 'খতিব', noFixedRate: false },
             { key: 'imam', catId: 'exp_1', label: 'ইমাম', title: 'ইমাম সাহেবের সম্মানী', keyword: 'ইমাম', noFixedRate: false },
             { key: 'muazzin', catId: 'exp_2', label: 'মুয়াজ্জিন', title: 'মুয়াজ্জিন সাহেবের সম্মানী', keyword: 'মুয়াজ্জিন', noFixedRate: false },
+            { key: 'exp_4', catId: 'exp_4', label: 'বিদ্যুৎ', title: 'বিদ্যুৎ বিল', keyword: 'বিদ্যুৎ', noFixedRate: true }
         ];
         const customCats = (db.categories || []).filter(c =>
             c && c.type === 'expense' && c.isMonthly && !c.deleted && !['exp_1', 'exp_2', 'exp_3', 'exp_4'].includes(c.id)
@@ -25638,21 +25639,33 @@ window.exportToRealExcel = async function() {
         if (aEl) aEl.innerText = formatBDT(totalAdv);
         if (tEl) tEl.innerText = formatBDT(totalReg + totalAdv);
 
+        const isBidyutHead = (cfg.catId === 'exp_4') || ((cfg.label || '').includes('বিদ্যুৎ')) || ((cfg.title || '').includes('বিদ্যুৎ'));
         const tbl = tbody.closest('table');
         if (tbl) {
             tbl.classList.remove('hidden');
             if (tbl.parentElement) tbl.parentElement.classList.remove('hidden');
             const thead = tbl.querySelector('thead');
             if (thead) {
-                thead.innerHTML = `
-                    <tr class="bg-gray-100 text-gray-800 border-b text-[11px]">
-                        <th class="p-1.5 border-r font-bold">মাস</th>
-                        <th class="p-1.5 border-r font-bold text-left">নাম</th>
-                        <th class="p-1.5 border-r font-bold text-right">ধার্য্য</th>
-                        <th class="p-1.5 border-r font-bold text-left">পেমেন্ট</th>
-                        <th class="p-1.5 text-right bg-gray-200/70 font-bold">মোট</th>
-                    </tr>
-                `;
+                if (isBidyutHead) {
+                    thead.innerHTML = `
+                        <tr class="bg-gray-100 text-gray-800 border-b text-[11px]">
+                            <th class="p-1.5 border-r font-bold">মাস</th>
+                            <th class="p-1.5 border-r font-bold text-left">নাম</th>
+                            <th class="p-1.5 border-r font-bold text-right">প্রদত্ত বিল (৳)</th>
+                            <th class="p-1.5 text-right bg-gray-200/70 font-bold">মোট</th>
+                        </tr>
+                    `;
+                } else {
+                    thead.innerHTML = `
+                        <tr class="bg-gray-100 text-gray-800 border-b text-[11px]">
+                            <th class="p-1.5 border-r font-bold">মাস</th>
+                            <th class="p-1.5 border-r font-bold text-left">নাম</th>
+                            <th class="p-1.5 border-r font-bold text-right">ধার্য্য</th>
+                            <th class="p-1.5 border-r font-bold text-left">পেমেন্ট</th>
+                            <th class="p-1.5 text-right bg-gray-200/70 font-bold">মোট</th>
+                        </tr>
+                    `;
+                }
             }
         }
 
@@ -25687,6 +25700,16 @@ window.exportToRealExcel = async function() {
                 ).join('')}</div>`;
             }
 
+            if (isBidyutHead) {
+                return `
+                    <tr class="border-b border-gray-200 hover:bg-gray-50">
+                        <td class="p-1.5 border-r font-semibold whitespace-nowrap">${mName}</td>
+                        ${nameCellHtml}
+                        <td class="p-1.5 border-r text-right">${payHtml}</td>
+                        <td class="p-1.5 text-right font-bold bg-gray-100/60">${paySum > 0 ? formatBDT(paySum) : '—'}</td>
+                    </tr>
+                `;
+            }
             return `
                 <tr class="border-b border-gray-200 hover:bg-gray-50">
                     <td class="p-1.5 border-r font-semibold whitespace-nowrap">${mName}</td>
@@ -25902,7 +25925,7 @@ window.exportToRealExcel = async function() {
 
 // ==================== CLEAN ZOOM, CUTOFF, UPDATE GUARD & v2.24 SYNC ====================
 (function() {
-    const APP_VER_LABEL = 'v2.37';
+    const APP_VER_LABEL = 'v2.38';
 
     function v224SyncVersionBadge() {
         const badge = document.getElementById('header-app-version-badge');
@@ -25976,7 +25999,7 @@ window.exportToRealExcel = async function() {
     }
 
     window.checkForAppUpdate = function() {
-        alert('স্বয়ংক্রিয় আপডেট চেক বন্ধ আছে। বর্তমান ভার্সন v2.37।');
+        alert('স্বয়ংক্রিয় আপডেট চেক বন্ধ আছে। বর্তমান ভার্সন v2.38।');
     };
 
     const btnCheck = document.getElementById('btn-check-update');
@@ -26044,7 +26067,7 @@ window.exportToRealExcel = async function() {
 
     function syncBadge() {
         const b = document.getElementById('header-app-version-badge');
-        if (b) b.textContent = 'v2.37';
+        if (b) b.textContent = 'v2.38';
     }
 
     function openDB() {
@@ -26375,6 +26398,56 @@ window.exportToRealExcel = async function() {
 
 
     
+
+
+<script>
+(function() {
+    function ensureAnpModal() {
+        if (document.getElementById('anp-modal')) return;
+        const wrap = document.createElement('div');
+        wrap.id = 'anp-modal';
+        wrap.className = 'hidden fixed inset-0 bg-slate-950/75 z-[57] flex items-start justify-center p-2.5 sm:p-4 overflow-y-auto no-print';
+        wrap.innerHTML = `
+            <div class="bg-white rounded-2xl max-w-xl w-full p-4 space-y-3 shadow-2xl border border-slate-300 mt-2 mb-6">
+                <div class="flex justify-between items-center border-b border-slate-200 pb-2">
+                    <h3 id="anp-title" class="text-sm font-bold text-slate-900">নতুন সংযোজন</h3>
+                    <button type="button" onclick="closeAnpPopup()" class="bg-slate-100 hover:bg-rose-100 text-slate-800 hover:text-rose-700 font-bold text-xs px-3 py-1.5 rounded-xl border border-slate-300">✕</button>
+                </div>
+                <div id="anp-slot" class="space-y-3"></div>
+            </div>
+        `;
+        document.body.appendChild(wrap);
+    }
+
+    function openAddPanel(panelId, title) {
+        ensureAnpModal();
+        const panel = document.getElementById(panelId);
+        const slot = document.getElementById('anp-slot');
+        const modal = document.getElementById('anp-modal');
+        if (!panel || !slot || !modal) return;
+        const isOpen = modal.classList.contains('hidden') === false && panel.parentElement === slot && !panel.classList.contains('hidden');
+        if (isOpen) { closeAnp(); return; }
+        closeAnp();
+        panel.classList.remove('hidden');
+        slot.appendChild(panel);
+        const titleEl = document.getElementById('anp-title');
+        if (titleEl) titleEl.innerText = title;
+        modal.classList.remove('hidden');
+        modal.scrollTop = 0;
+    }
+
+    function closeAnp() {
+        const slot = document.getElementById('anp-slot');
+        const modal = document.getElementById('anp-modal');
+        if (slot) Array.from(slot.children).forEach(ch => { ch.classList.add('hidden'); document.body.appendChild(ch); });
+        if (modal) modal.classList.add('hidden');
+    }
+
+    window.toggleNewBookFormBox = () => openAddPanel('new-book-collapsible', 'নতুন রশিদ বই যুক্ত করুন');
+    window.toggleNewVoucherBookFormBox = () => openAddPanel('new-vbook-collapsible', 'নতুন ভাউচার বই যুক্ত করুন');
+    window.closeAnpPopup = closeAnp;
+})();
+</script>
 
 </body>
 </html>
