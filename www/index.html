@@ -231,7 +231,7 @@
                 <p class="text-[11px] text-emerald-100">অফলাইন হিসাব ও লেজার ব্যবস্থাপনা</p>
             </div>
         </div>
-        <span class="text-[11px] bg-white/15 px-2.5 py-1 rounded-lg border border-white/25 font-semibold shrink-0"><span id="header-app-version-badge">v2.21</span></span>
+        <span class="text-[11px] bg-white/15 px-2.5 py-1 rounded-lg border border-white/25 font-semibold shrink-0"><span id="header-app-version-badge">v2.23</span></span>
     </header>
 
     <!-- Main Content Container -->
@@ -4471,7 +4471,7 @@ ${savedLocation}`);
                 if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
                 isRecordingVoice = false;
                 if (btn) {
-                    btn.innerHTML = '🎤 ভয়েস রেকর্ড';
+                    btn.innerHTML = `<svg class="w-4 h-4 inline-block mr-1 -mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2M12 19v4m-4 0h8"/></svg>ভয়েস রেকর্ড`;
                     btn.className = 'flex items-center justify-center gap-1.5 bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-800 py-2 px-2 rounded-lg text-xs font-bold';
                 }
             }
@@ -27927,7 +27927,7 @@ window.exportToRealExcel = async function() {
     }
 
     // Override checkForAppUpdate cleanly so it never fetches GitHub releases or prompts for updates
-    window.checkForAppUpdate = function() {    alert('স্বয়ংক্রিয় আপডেট চেক বন্ধ আছে। বর্তমান ভার্সন v2.21।');};
+    window.checkForAppUpdate = function() {    alert('স্বয়ংক্রিয় আপডেট চেক বন্ধ আছে। বর্তমান ভার্সন v2.23।');};
 
     const btnCheck = document.getElementById('btn-check-update');
     if (btnCheck) {
@@ -28001,11 +28001,12 @@ window.exportToRealExcel = async function() {
     let activeRecorder = null;
     let recordedChunks = [];
     let isRecNow = false;
+    let recStartedAt = 0;
     let idbConn = null;
 
     function syncBadge() {
         const b = document.getElementById('header-app-version-badge');
-        if (b) b.textContent = 'v2.20';
+        if (b) b.textContent = 'v2.23';
     }
 
     function openDB() {
@@ -28065,10 +28066,10 @@ window.exportToRealExcel = async function() {
         const btn = document.getElementById('btn-rn-voice');
         if (!btn) return;
         if (recording) {
-            btn.textContent = '⏹️ রেকর্ড থামান';
+            btn.innerHTML = `<svg class="w-4 h-4 inline-block mr-1 -mt-0.5" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>রেকর্ড থামান`;
             btn.className = 'flex items-center justify-center gap-1.5 bg-rose-600 text-white py-2 px-2 rounded-lg text-xs font-bold';
         } else {
-            btn.textContent = '🎤 ভয়েস রেকর্ড';
+            btn.innerHTML = `<svg class="w-4 h-4 inline-block mr-1 -mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2M12 19v4m-4 0h8"/></svg>ভয়েস রেকর্ড`;
             btn.className = 'flex items-center justify-center gap-1.5 bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-800 py-2 px-2 rounded-lg text-xs font-bold';
         }
     }
@@ -28101,6 +28102,7 @@ window.exportToRealExcel = async function() {
                     }
                 };
                 activeRecorder.start();
+                recStartedAt = Date.now();
                 isRecNow = true;
                 isRecordingVoice = true;
                 updateRecBtnUi(true);
@@ -28111,6 +28113,10 @@ window.exportToRealExcel = async function() {
                 alert('মাইক্রোফোন পারমিশন চালু করা যায়নি।');
             }
         } else {
+            if (recStartedAt > 0) {
+                window.__v99LastDurSec = Math.max(1, Math.round((Date.now() - recStartedAt) / 1000));
+                recStartedAt = 0;
+            }
             isRecNow = false;
             isRecordingVoice = false;
             updateRecBtnUi(false);
@@ -28152,9 +28158,6 @@ window.exportToRealExcel = async function() {
                         <audio controls preload="metadata" src="${rnTempAudio}" class="h-9 flex-1"></audio>
                         <button type="button" onclick="clearRoughMedia('audio')" class="text-rose-600 font-bold px-2 text-xs">✕</button>
                     </div>
-                    <button type="button" onclick="window.saveRoughNote()" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white py-2 rounded-lg text-xs font-bold">
-                        ✓ রেকর্ডিং সেভ করুন
-                    </button>
                 </div>
             `;
         }
@@ -28163,6 +28166,10 @@ window.exportToRealExcel = async function() {
 
     window.saveRoughNote = async function() {
         if (isRecNow && activeRecorder && activeRecorder.state !== 'inactive') {
+            if (recStartedAt > 0) {
+                window.__v99LastDurSec = Math.max(1, Math.round((Date.now() - recStartedAt) / 1000));
+                recStartedAt = 0;
+            }
             isRecNow = false;
             isRecordingVoice = false;
             updateRecBtnUi(false);
@@ -28190,6 +28197,8 @@ window.exportToRealExcel = async function() {
 
         const id = 'rn_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9);
         const savedIdb = audioData ? await storeAudio(id, audioData) : false;
+        const durSec = audioData ? (window.__v99LastDurSec || 0) : 0;
+        window.__v99LastDurSec = 0;
 
         db.roughNotes.unshift({
             id,
@@ -28202,6 +28211,7 @@ window.exportToRealExcel = async function() {
             receiptNo: '',
             photo: photoData,
             audio: savedIdb ? '' : audioData,
+            audioDurationSec: durSec,
             hasCleanVoice: savedIdb
         });
 
@@ -28268,6 +28278,7 @@ window.exportToRealExcel = async function() {
                     </div>
                 </div>
                 ${n.photo ? `<img src="${n.photo}" onclick="openPhotoLightbox(this.src)" class="w-full max-h-36 object-cover rounded-lg border cursor-pointer">` : ''}
+                ${n.audioDurationSec ? `<div class="text-[10.5px] text-gray-500">⏱ ${toBnDigits(Math.floor(n.audioDurationSec/60))}:${toBnDigits(String(n.audioDurationSec%60).padStart(2,'0'))}</div>` : ''}
                 ${n.audio ? `<audio controls preload="metadata" src="${n.audio}" class="w-full h-9"></audio>` : ''}
             </div>
         `).join('');
