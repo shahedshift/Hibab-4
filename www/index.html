@@ -25300,144 +25300,72 @@ window.exportToRealExcel = async function() {
         return { ok: true, text };
     }
 
-    function startLiveSpeechRecognition() {
-        if (speechPermissionBlocked) return null;
-        const SR = getSpeechConstructor();
-        const liveBox = document.getElementById('rn-live-transcript-box');
-        if (!SR) {
-            if (liveBox) {
-                liveBox.textContent = 'এই ব্রাউজারে ইনস্ট্যান্ট SpeechRecognition নেই; ভয়েস রেকর্ড করলে ব্যাকগ্রাউন্ডে মূল কথাগুলো রূপান্তর হবে।';
-            }
-            return null;
+    let dictRec = null;
+    let dictActive = false;
+    let dictBase = '';
+    let dictFinal = '';
+
+    function startDictation() {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const pad = document.getElementById('rn-notepad-text');
+        if (!SR || !pad) {
+            alert('এই ব্রাউজারে ভয়েস টাইপিং নেই। Chrome বা Edge ব্যবহার করুন।');
+            return;
         }
-        try {
-            const rec = new SR();
-            rec.lang = 'bn-BD';
-            rec.interimResults = true;
-            rec.continuous = false;
-            const pad = document.getElementById('rn-notepad-text');
-            speechBasePadText = pad ? (pad.value || '') : '';
-            speechFinalText = '';
-            speechInterimText = '';
+        dictActive = true;
+        dictBase = pad.value ? pad.value.replace(/\s*$/, ' ') : '';
+        dictFinal = '';
 
-            rec.onresult = (event) => {
-                speechRestartCount = 0;
-                let finalAll = '';
-                let interimNow = '';
-                for (let i = 0; i < event.results.length; i++) {
-                    const transcript = event.results[i][0]?.transcript || '';
-                    if (event.results[i].isFinal) {
-                        finalAll += transcript.trim() + ' ';
-                    } else {
-                        interimNow += transcript;
-                    }
-                }
-                speechFinalText = finalAll.trim();
-                speechInterimText = interimNow.trim();
-                setNotepadSpeechLiveText(speechFinalText, speechInterimText);
+        dictRec = new SR();
+        dictRec.lang = 'bn-BD';
+        dictRec.continuous = true;
+        dictRec.interimResults = true;
 
-                const boxNow = document.getElementById('rn-live-transcript-box');
-                if (boxNow) {
-                    const shown = `${speechFinalText} ${speechInterimText}`.trim();
-                    boxNow.textContent = shown || 'কথা বলুন... ইনস্ট্যান্ট ভয়েস টাইপিং চলছে';
-                }
-            };
-
-            rec.onerror = (ev) => {
-                const errCode = ev && ev.error ? ev.error : 'unknown';
-                const boxNow = document.getElementById('rn-live-transcript-box');
-                if (errCode === 'not-allowed' || errCode === 'service-not-allowed') {
-                    speechPermissionBlocked = true;
-                    isVoiceTypingActive = false;
-                    const btn = document.getElementById('btn-rn-v2t');
-                    if (btn) {
-                        btn.className = 'flex items-center justify-center gap-1 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 py-2 px-2 rounded-lg text-xs font-bold';
-                    }
-                    if (boxNow) {
-                        boxNow.textContent = 'মাইক্রোফোন/স্পিচ পারমিশন অনুমতি দেওয়া হয়নি। রেকর্ড শেষ হলে ব্যাকগ্রাউন্ড রূপান্তর ব্যবহার করুন।';
-                    }
-                } else if (boxNow) {
-                    boxNow.textContent = `ইনস্ট্যান্ট টাইপিং সমস্যা (${errCode})। রেকর্ড করে ব্যাকগ্রাউন্ডে রূপান্তর হবে।`;
-                }
-            };
-
-            rec.onend = () => {
-                const committed = `${speechFinalText} ${speechInterimText}`.trim();
-                if (committed) {
-                    const sep = (speechBasePadText && !/\s$/.test(speechBasePadText)) ? ' ' : '';
-                    speechBasePadText = speechBasePadText + sep + committed;
-                    const padEl = document.getElementById('rn-notepad-text');
-                    if (padEl) padEl.value = speechBasePadText;
-                }
-                speechFinalText = '';
-                speechInterimText = '';
-                if (isVoiceTypingActive && !speechPermissionBlocked && speechRestartCount < 1) {
-                    speechRestartCount += 1;
-                    try { rec.start(); } catch (_) { speechRec = null; }
-                } else {
-                    speechRec = null;
-                }
-            };
-
-            rec.start();
-            if (liveBox) {
-                liveBox.textContent = 'কথা বলুন... ইনস্ট্যান্ট ভয়েস টাইপিং চলছে';
+        dictRec.onresult = (e) => {
+            let interim = '';
+            for (let i = e.resultIndex; i < e.results.length; i++) {
+                const t = e.results[i][0].transcript;
+                if (e.results[i].isFinal) dictFinal += t.trim() + ' ';
+                else interim += t;
             }
-            return rec;
-        } catch (_) {
-            if (liveBox) {
-                liveBox.textContent = 'ইনস্ট্যান্ট ভয়েস টাইপিং শুরু করা যায়নি।';
-            }
-            return null;
+            pad.value = dictBase + dictFinal + interim;
+            pad.dispatchEvent(new Event('input', { bubbles: true }));
+        };
+
+        dictRec.onend = () => {
+            if (!dictActive) return;
+            dictBase = pad.value.replace(/\s*$/, ' ');
+            dictFinal = '';
+            try { dictRec.start(); } catch (_) {}
+        };
+
+        dictRec.onerror = (e) => {
+            if (e.error === 'not-allowed' || e.error === 'service-not-allowed') dictActive = false;
+        };
+
+        dictRec.start();
+    }
+
+    function stopDictation() {
+        dictActive = false;
+        if (dictRec) {
+            dictRec.onend = null;
+            try { dictRec.stop(); } catch (_) {}
+            dictRec = null;
         }
     }
 
-    function stopLiveSpeechRecognition() {
-        speechRestartCount = 0;
-        const committed = `${speechFinalText} ${speechInterimText}`.trim();
-        if (committed) {
-            const sep = (speechBasePadText && !/\s$/.test(speechBasePadText)) ? ' ' : '';
-            const padEl = document.getElementById('rn-notepad-text');
-            if (padEl) {
-                padEl.value = speechBasePadText + sep + committed;
-                padEl.dispatchEvent(new Event('input', { bubbles: true }));
-            }
-        }
-        speechFinalText = '';
-        speechInterimText = '';
-        speechBasePadText = '';
-        if (speechRec) {
-            try {
-                speechRec.onend = null;
-                speechRec.stop();
-            } catch (_) {}
-            speechRec = null;
-        }
-    }
-
-    window.toggleVoiceToTextMode = async function() {
-        isVoiceTypingActive = !isVoiceTypingActive;
-        if (isVoiceTypingActive) {
-            speechPermissionBlocked = false;
-            speechRestartCount = 0;
+    window.toggleVoiceToTextMode = function() {
+        if (dictActive) {
+            stopDictation();
+        } else {
+            startDictation();
         }
         const btn = document.getElementById('btn-rn-v2t');
         if (btn) {
-            btn.className = isVoiceTypingActive
+            btn.className = dictActive
                 ? 'flex items-center justify-center gap-1 bg-emerald-700 text-white border border-emerald-800 py-2 px-2 rounded-lg text-xs font-bold shadow-sm'
                 : 'flex items-center justify-center gap-1 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 py-2 px-2 rounded-lg text-xs font-bold';
-        }
-        window.updateRoughMediaPreview();
-        if (isVoiceTypingActive) {
-            if (!speechRec) speechRec = startLiveSpeechRecognition();
-            if (!isRecNow && typeof window.toggleVoiceRecording === 'function') {
-                await window.toggleVoiceRecording();
-            }
-        } else {
-            stopLiveSpeechRecognition();
-            if (isRecNow && typeof window.toggleVoiceRecording === 'function') {
-                await window.toggleVoiceRecording();
-            }
         }
     };
 
@@ -25459,7 +25387,6 @@ window.exportToRealExcel = async function() {
             clearInterval(recTimerInterval);
             recTimerInterval = null;
         }
-        stopLiveSpeechRecognition();
         if (activeStream && activeStream.getTracks) {
             activeStream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
         }
@@ -25489,9 +25416,7 @@ window.exportToRealExcel = async function() {
                 window.isRecordingVoice = true;
                 updateVoiceButtonUI();
 
-                if (isVoiceTypingActive && !speechRec && !speechPermissionBlocked) {
-                    speechRec = startLiveSpeechRecognition();
-                }
+
 
                 recTimerInterval = setInterval(() => {
                     updateVoiceButtonUI();
