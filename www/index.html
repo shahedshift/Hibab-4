@@ -2069,6 +2069,7 @@
                 <input id="online-pass" type="password" placeholder="Password" autocomplete="current-password" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm">
                 <div class="flex gap-2 flex-wrap">
                     <button type="button" onclick="fbGoOnline()" class="bg-emerald-700 text-white rounded-xl px-3 py-2 text-sm font-bold">লগইন ও সিঙ্ক করুন</button>
+                    <button type="button" onclick="openApkDownload()" class="bg-sky-700 text-white rounded-xl px-3 py-2 text-sm font-bold">APK ডাউনলোড</button>
                     <button type="button" onclick="fbGoOffline()" class="bg-slate-200 text-slate-800 rounded-xl px-3 py-2 text-sm font-bold">অফলাইনে ফিরুন</button>
                 </div>
                 <div id="online-msg" class="text-[12px] text-slate-500"></div>
@@ -2271,6 +2272,14 @@ async function fbGoOnline() {
   if (passEl) passEl.value = '';
   await fbSyncNow(user);
 }
+// ---- APK ডাউনলোড: GitHub Release-এর লিংক (অ্যাপের ভেতর থেকে ব্রাউজারে খোলে) ----
+const APK_URL = 'https://github.com/shahedshift/Hibab-4/releases/download/latest-debug/app-release.apk';
+function openApkDownload() {
+  const B = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Browser;
+  if (B) B.open({ url: APK_URL });
+  else window.open(APK_URL, '_blank');
+}
+
 function fbGoOffline() {
   window.fbOnline = false;
   fbStatusRender();
