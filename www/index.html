@@ -27,9 +27,6 @@
     </script>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         .hidden {
@@ -2066,6 +2063,15 @@
                 <div id="voice-msg" class="text-[12px] font-bold"></div>
             </div>
             <div class="bg-white p-4 md:p-5 rounded-2xl shadow-sm border border-gray-200 space-y-3" data-se="general">
+                <div class="text-sm font-bold text-slate-900">অনলাইন সিঙ্ক</div>
+                <div id="online-state" class="text-[12px] text-slate-600">অফলাইন মোড</div>
+                <div class="flex gap-2 flex-wrap">
+                    <button type="button" onclick="fbGoOnline()" class="bg-emerald-700 text-white rounded-xl px-3 py-2 text-sm font-bold">অনলাইনে যান / সিঙ্ক করুন</button>
+                    <button type="button" onclick="fbGoOffline()" class="bg-slate-200 text-slate-800 rounded-xl px-3 py-2 text-sm font-bold">অফলাইনে ফিরুন</button>
+                </div>
+                <div id="online-msg" class="text-[12px] text-slate-500"></div>
+            </div>
+            <div class="bg-white p-4 md:p-5 rounded-2xl shadow-sm border border-gray-200 space-y-3" data-se="general">
                 <div class="text-sm font-bold text-slate-900">মসজিদের তথ্য</div>
                 <input id="se-mosque" type="text" placeholder="মসজিদের নাম" class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm bg-gray-50 focus:bg-white outline-none focus:border-emerald-600">
                 <input id="se-address" type="text" placeholder="ঠিকানা" class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm bg-gray-50 focus:bg-white outline-none focus:border-emerald-600">
@@ -2169,25 +2175,116 @@ function emptyDB() {
   };
 }
 let db = emptyDB();
-// ===== Firebase: এন্ট্রি-ভিত্তিক ডেটা (একটি এন্ট্রি = একটি ডকুমেন্ট) =====
-firebase.initializeApp({
-  apiKey: 'AIzaSyBlv6KC4zxkxn3FI-9pZOkkIQtZmdGc5is',
-  authDomain: 'test-580e5.firebaseapp.com',
-  projectId: 'test-580e5',
-  appId: '1:641413956774:web:898fadb6c6d49fcbdae067'
-});
-const fdb = firebase.firestore();
-const fauth = firebase.auth();
-const MOSQUE = fdb.collection('mosque').doc('baitun-najat');
-const ALLOWED_EMAILS = ['shahedzero1@gmail.com', 'user2@gmail.com', 'user3@gmail.com'];
-
+// ===== অফলাইন-ফার্স্ট ডেটা: ফোনে সেভ হয়, সেটিংস থেকে চাইলে অনলাইনে সিঙ্ক হয় =====
+const FB_SCRIPTS = [
+  'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js',
+  'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js',
+  'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js'
+];
+const FB_CONFIG = {
+  apiKey: 'YOUR_API_KEY',
+  authDomain: 'YOUR_PROJECT.firebaseapp.com',
+  projectId: 'YOUR_PROJECT',
+  appId: 'YOUR_APP_ID'
+};
+const ALLOWED_EMAILS = ['you@gmail.com', 'user2@gmail.com', 'user3@gmail.com'];
+const PENDING_KEY = 'baitun_online_pending';   // Google লগইন পেজে যাওয়ার আগে সেট হয়
+const BASE_KEY = 'baitun_sync_base';           // শেষ সফল সিঙ্কের আইটেম-আইডি (মোছা ধরতে)
 const LIST_KEYS = ['categories', 'books', 'voucherBooks', 'members', 'transactions', 'receiptEntries', 'voucherEntries', 'accounts', 'roughNotes'];
 const CONFIG_KEYS = ['settings', 'manualCash'];
 const DONOR_KEYS = ['donation', 'khatib'];
-let lastSnap = {};   // শেষ লোড/সেভের কপি: কোন এন্ট্রি বদলেছে তা বের করতে
-let appReady = false;
+const DONOR_STORAGE_KEY = 'hisab_boi_donor_khatib_v2';
 
-// তালিকা সেভ: শুধু নতুন, বদলানো ও মোছা এন্ট্রি লেখা হয়
+window.fbOnline = false;
+let fdb = null, fauth = null, MOSQUE = null;
+let lastSnap = {};   // সার্ভারের শেষ জানা অবস্থা, কোন এন্ট্রি বদলেছে তা বের করতে
+
+function fbMsg(text, isErr) {
+  const el = document.getElementById('online-msg');
+  if (el) { el.textContent = text; el.className = 'text-[12px] ' + (isErr ? 'text-red-600 font-bold' : 'text-slate-600'); }
+}
+function fbStatusRender() {
+  const el = document.getElementById('online-state');
+  if (!el) return;
+  el.textContent = window.fbOnline
+    ? 'অনলাইন মোড: ' + (fauth && fauth.currentUser ? fauth.currentUser.email : '')
+    : 'অফলাইন মোড: ডেটা এই ফোনে সেভ হচ্ছে';
+}
+function loadScript(src) {
+  return new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = src; s.onload = res;
+    s.onerror = () => rej(new Error('লোড হয়নি'));
+    document.head.appendChild(s);
+  });
+}
+async function fbInit() {
+  if (fdb) return;
+  for (const src of FB_SCRIPTS) await loadScript(src);
+  firebase.initializeApp(FB_CONFIG);
+  fauth = firebase.auth();
+  fdb = firebase.firestore();
+  MOSQUE = fdb.collection('mosque').doc('baitun-najat');
+  fauth.getRedirectResult().catch(e => fbMsg('লগইন ব্যর্থ: ' + e.message, true));
+}
+function fbWaitUser() {
+  return new Promise(res => {
+    const un = fauth.onAuthStateChanged(u => { un(); res(u); });
+  });
+}
+
+// ---- বাটন: অনলাইনে যান / সিঙ্ক ----
+async function fbGoOnline() {
+  try { await fbInit(); } catch (e) { fbMsg('ইন্টারনেট সংযোগ পাওয়া যায়নি।', true); return; }
+  const user = await fbWaitUser();
+  if (!user) {
+    localStorage.setItem(PENDING_KEY, '1');
+    fbMsg('Google লগইন পেজে যাচ্ছে…');
+    fauth.signInWithRedirect(new firebase.auth.GoogleAuthProvider());
+    return;
+  }
+  await fbSyncNow(user);
+}
+// ---- লগইন থেকে ফিরে আসার পর (স্বয়ংক্রিয় নয়, ব্যবহারকারীর চাপের ফল) ----
+async function fbResume() {
+  try { await fbInit(); } catch (e) { fbMsg('ইন্টারনেট সংযোগ পাওয়া যায়নি।', true); return; }
+  const user = await fbWaitUser();
+  if (user) await fbSyncNow(user);
+  else fbMsg('লগইন সম্পন্ন হয়নি। সেটিংস থেকে আবার চেষ্টা করুন।', true);
+}
+function fbGoOffline() {
+  window.fbOnline = false;
+  fbStatusRender();
+  fbMsg('অফলাইনে ফিরেছেন। এখন থেকে ডেটা শুধু এই ফোনে সেভ হবে।');
+}
+
+// ---- সার্ভার থেকে পড়া ----
+async function fbFetchMain() {
+  const data = emptyDB(); const snap = {};
+  for (const k of LIST_KEYS) {
+    const s = await MOSQUE.collection(k).get();
+    snap[k] = {};
+    data[k] = s.docs.map(d => { const v = d.data(); snap[k][d.id] = JSON.stringify(v); return v; });
+  }
+  for (const k of CONFIG_KEYS) {
+    const s = await MOSQUE.collection('config').doc(k).get();
+    if (s.exists) { data[k] = JSON.parse(s.data().data); snap['cfg_' + k] = s.data().data; }
+  }
+  return { data, snap };
+}
+async function fbFetchDonor() {
+  const items = {}; const snap = {};
+  for (const key of DONOR_KEYS) {
+    const s = await MOSQUE.collection('donor_' + key).get();
+    snap['donor_' + key] = {};
+    items[key] = s.docs.map(d => { const v = d.data(); snap['donor_' + key][d.id] = JSON.stringify(v); return v; });
+    const c = await MOSQUE.collection('config').doc('donor_' + key).get();
+    if (c.exists) snap['cfg_donor_' + key] = c.data().data;
+  }
+  return { items, snap };
+}
+
+// ---- সার্ভারে লেখা: শুধু বদলানো এন্ট্রি ----
 async function fbWriteList(name, items, keyOf = it => it.id) {
   const prev = lastSnap[name] || {};
   const next = {};
@@ -2209,7 +2306,6 @@ async function fbWriteList(name, items, keyOf = it => it.id) {
   }
   lastSnap[name] = next;
 }
-
 async function fbWriteConfig(name, value) {
   const json = JSON.stringify(value);
   if (lastSnap['cfg_' + name] === json) return;
@@ -2217,66 +2313,140 @@ async function fbWriteConfig(name, value) {
   lastSnap['cfg_' + name] = json;
 }
 
-function saveDB() {
-  if (!appReady) return;   // লোড শেষ হওয়ার আগে ফাঁকা ডেটা যেন সেভ না হয়
-  localStorage.setItem(STORE_KEY, JSON.stringify(db));   // অফলাইন ক্যাশ
-  const jobs = LIST_KEYS.map(k => fbWriteList(k, db[k] || []));
-  CONFIG_KEYS.forEach(k => jobs.push(fbWriteConfig(k, db[k])));
-  Promise.all(jobs).catch(e => console.error('সেভ ব্যর্থ:', e));
-  if (typeof homeRender === 'function') homeRender();
+// ---- মার্জ: শেষ সিঙ্কের আইডি (base) দেখে বুঝি কে কী মুছেছে ----
+function donorFlat(s, key) {
+  const out = [];
+  Object.keys(s[key].lists).forEach(yr => s[key].lists[yr].forEach(m => out.push(Object.assign({}, m, { _year: yr }))));
+  return out;
+}
+const donorKey = it => it._year + '|' + it.id;
+function merge3(baseIds, localArr, remoteArr, keyOf) {
+  const base = new Set(baseIds);
+  const localMap = new Map(localArr.map(it => [keyOf(it), it]));
+  const remoteMap = new Map(remoteArr.map(it => [keyOf(it), it]));
+  const out = [];
+  localMap.forEach((it, k) => {
+    if (!remoteMap.has(k) && base.has(k)) return;   // অন্য ডিভাইসে মোছা হয়েছে
+    out.push(it);
+  });
+  remoteMap.forEach((it, k) => {
+    if (localMap.has(k)) return;                    // লোকাল কপি অগ্রাধিকার পায়
+    if (base.has(k)) return;                        // এই ফোনে মোছা হয়েছে
+    out.push(it);                                   // অন্য ডিভাইসের নতুন এন্ট্রি
+  });
+  return out;
+}
+function fbSetBase(obj) {
+  const base = JSON.parse(localStorage.getItem(BASE_KEY) || '{}');
+  Object.assign(base, obj);
+  localStorage.setItem(BASE_KEY, JSON.stringify(base));
+}
+function fbAllIds() {
+  const ids = {};
+  LIST_KEYS.forEach(k => { ids[k] = (db[k] || []).map(it => it.id); });
+  const s = donorApi.store();
+  DONOR_KEYS.forEach(key => { ids['donor_' + key] = donorFlat(s, key).map(donorKey); });
+  return ids;
 }
 
-// Firestore থেকে লোড। Firestore খালি থাকলে (প্রথমবার) আগের localStorage ডেটা নেওয়া হয়
-async function loadDB() {
-  const fresh = emptyDB();
-  let remoteEmpty = true;
-  for (const k of LIST_KEYS) {
-    const snap = await MOSQUE.collection(k).get();
-    lastSnap[k] = {};
-    fresh[k] = snap.docs.map(d => { lastSnap[k][d.id] = JSON.stringify(d.data()); return d.data(); });
-    if (snap.size) remoteEmpty = false;
-  }
-  for (const k of CONFIG_KEYS) {
-    const s = await MOSQUE.collection('config').doc(k).get();
-    if (s.exists) { fresh[k] = JSON.parse(s.data().data); lastSnap['cfg_' + k] = s.data().data; remoteEmpty = false; }
-  }
-  let migrated = false;
-  const localRaw = localStorage.getItem(STORE_KEY);
-  if (remoteEmpty && localRaw) {
-    try { Object.assign(fresh, JSON.parse(localRaw)); migrated = true; } catch (e) { console.error(e); }
-  }
-  db = fresh;
-  localStorage.setItem(STORE_KEY, JSON.stringify(db));
-  return migrated;
-}
-
-// শুরু: লগইন, অনুমতি যাচাই, ডেটা লোড, তারপর স্ক্রিন আঁকা
-function startApp(mainMigrated, donorMigrated) {
-  appReady = true;
-  if (mainMigrated) saveDB();
-  if (donorMigrated) saveStore();
-  document.getElementById('header-mosque-name').textContent = db.settings.mosqueName;
-  switchMainTab('dashboard');
-  if (typeof stFromSelects === 'function') stFromSelects();
-  seFill(); bkSwitch(bkMode); donorApi.reload(); stRender(); txSwitch(txKind); homeRender(); dnRefresh();
-}
-
-const domReady = new Promise(res => {
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', res);
-  else res();
-});
-
-fauth.onAuthStateChanged(async user => {
-  if (!user) { fauth.signInWithRedirect(new firebase.auth.GoogleAuthProvider()); return; }
+// ---- সিঙ্ক ----
+async function fbSyncNow(user) {
   if (!ALLOWED_EMAILS.includes(user.email)) {
-    alert('আপনার অনুমতি নেই।');
-    fauth.signOut();
+    fbMsg('এই Gmail দিয়ে অনুমতি নেই।', true);
+    await fauth.signOut();
+    fbStatusRender();
     return;
   }
-  await domReady;
-  const mainMigrated = await loadDB();
-  const donorMigrated = await donorLoad();
-  startApp(mainMigrated, donorMigrated);
+  fbMsg('সিঙ্ক হচ্ছে…');
+  try {
+    const base = JSON.parse(localStorage.getItem(BASE_KEY) || '{}');
+    const remote = await fbFetchMain();
+    const rDonor = await fbFetchDonor();
+    lastSnap = Object.assign({}, remote.snap, rDonor.snap);
+
+    LIST_KEYS.forEach(k => { db[k] = merge3(base[k] || [], db[k] || [], remote.data[k] || [], it => it.id); });
+    const ds = donorApi.store();
+    DONOR_KEYS.forEach(key => {
+      const merged = merge3(base['donor_' + key] || [], donorFlat(ds, key), rDonor.items[key], donorKey);
+      const lists = {};
+      Object.keys(ds[key].lists).forEach(y => { lists[y] = []; });
+      merged.forEach(it => {
+        const m = Object.assign({}, it);
+        const y = m._year; delete m._year;
+        (lists[y] = lists[y] || []).push(m);
+      });
+      ds[key].lists = lists;
+      if (!lists[ds[key].activeYear]) ds[key].activeYear = Object.keys(lists)[0];
+    });
+    localStorage.setItem(STORE_KEY, JSON.stringify(db));
+    localStorage.setItem(DONOR_STORAGE_KEY, JSON.stringify(ds));
+
+    window.fbOnline = true;
+    await fbPushAll();
+    fbSetBase(fbAllIds());
+    donorApi.reload();
+    if (typeof homeRender === 'function') homeRender();
+    fbMsg('সিঙ্ক সম্পন্ন হয়েছে।');
+  } catch (e) {
+    console.error(e);
+    fbMsg('সিঙ্ক ব্যর্থ হয়েছে। নেট চেক করে আবার চেষ্টা করুন।', true);
+  }
+  fbStatusRender();
+}
+async function fbPushAll() {
+  for (const k of LIST_KEYS) await fbWriteList(k, db[k] || []);
+  for (const k of CONFIG_KEYS) await fbWriteConfig(k, db[k]);
+  const s = donorApi.store();
+  for (const key of DONOR_KEYS) {
+    await fbWriteList('donor_' + key, donorFlat(s, key), donorKey);
+    await fbWriteConfig('donor_' + key, { activeYear: s[key].activeYear });
+  }
+}
+
+// ---- অফলাইন সেভ (সবসময়) + অনলাইন থাকলে সার্ভারেও ----
+function loadLocalDB() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) return Object.assign(emptyDB(), JSON.parse(raw));
+  } catch (e) { console.error(e); }
+  return emptyDB();
+}
+function saveDB() {
+  localStorage.setItem(STORE_KEY, JSON.stringify(db));
+  if (window.fbOnline) {
+    const ids = {};
+    LIST_KEYS.forEach(k => { ids[k] = (db[k] || []).map(it => it.id); });
+    const jobs = LIST_KEYS.map(k => fbWriteList(k, db[k] || []));
+    CONFIG_KEYS.forEach(k => jobs.push(fbWriteConfig(k, db[k])));
+    Promise.all(jobs).then(() => fbSetBase(ids)).catch(e => {
+      console.error(e);
+      fbMsg('সার্ভারে সেভ হয়নি। সেটিংস থেকে সিঙ্ক করুন।', true);
+    });
+  }
+  if (typeof homeRender === 'function') homeRender();
+}
+window.fbPushDonorLive = s => {
+  DONOR_KEYS.forEach(key => {
+    const items = donorFlat(s, key);
+    const ids = { ['donor_' + key]: items.map(donorKey) };
+    fbWriteList('donor_' + key, items, donorKey)
+      .then(() => fbWriteConfig('donor_' + key, { activeYear: s[key].activeYear }))
+      .then(() => fbSetBase(ids))
+      .catch(e => { console.error(e); fbMsg('সার্ভারে সেভ হয়নি। সেটিংস থেকে সিঙ্ক করুন।', true); });
+  });
+};
+
+// ---- শুরু: সবসময় অফলাইন থেকে, কোনো অনলাইন সংযোগ নিজে থেকে হয় না ----
+document.addEventListener('DOMContentLoaded', () => {
+  db = loadLocalDB();
+  if (window.donorInit) donorInit();
+  document.getElementById('header-mosque-name').textContent = db.settings.mosqueName;
+  switchMainTab('dashboard');
+  fbStatusRender();
+  if (localStorage.getItem(PENDING_KEY)) {
+    localStorage.removeItem(PENDING_KEY);
+    fbResume();
+  }
 });
 
 // ===== Tabs =====
@@ -6836,40 +7006,13 @@ if (typeof lgBack === 'function') {
     let receiptlessDraft = {};
     let pendingMemberAction = null;
 
-    async function loadStore() {
-      let remoteEmpty = true;
-      for (const key of DONOR_KEYS) {
-        const snap = await MOSQUE.collection('donor_' + key).get();
-        lastSnap['donor_' + key] = {};
-        const lists = {};
-        snap.docs.forEach(d => {
-          lastSnap['donor_' + key][d.id] = JSON.stringify(d.data());
-          const m = d.data();
-          const yr = m._year;
-          delete m._year;
-          (lists[yr] = lists[yr] || []).push(m);
-        });
-        if (snap.size) remoteEmpty = false;
-        const cfg = await MOSQUE.collection('config').doc('donor_' + key).get();
-        let activeYear = null;
-        if (cfg.exists) {
-          lastSnap['cfg_donor_' + key] = cfg.data().data;
-          activeYear = JSON.parse(cfg.data().data).activeYear;
-          remoteEmpty = false;
+    function loadStore() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (parsed && parsed.donation && parsed.khatib) {
+          ['donation', 'khatib'].forEach(k => { store[k] = parsed[k]; });
         }
-        store[key] = { lists, activeYear };
-      }
-      let migrated = false;
-      const localRaw = localStorage.getItem(STORAGE_KEY);
-      if (remoteEmpty && localRaw) {
-        try {
-          const parsed = JSON.parse(localRaw);
-          if (parsed && parsed.donation && parsed.khatib) {
-            DONOR_KEYS.forEach(k => { store[k] = parsed[k]; });
-            migrated = true;
-          }
-        } catch (e) { console.error(e); }
-      }
+      } catch (e) { console.error(e); }
       ['donation', 'khatib'].forEach(key => {
         if (!store[key].lists || Object.keys(store[key].lists).length === 0) {
           store[key].lists = { [CURRENT_YEAR_BN]: [] };
@@ -6879,21 +7022,12 @@ if (typeof lgBack === 'function') {
           store[key].activeYear = Object.keys(store[key].lists)[0];
         }
       });
-      saveStore();
-      return migrated;
     }
-    window.donorLoad = loadStore;
+    window.donorInit = loadStore;
 
     function saveStore() {
-      if (!appReady) return;   // লোড শেষ হওয়ার আগে ফাঁকা ডেটা যেন সেভ না হয়
       localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
-      DONOR_KEYS.forEach(key => {
-        const items = [];
-        Object.keys(store[key].lists).forEach(yr =>
-          store[key].lists[yr].forEach(m => items.push({ ...m, _year: yr })));
-        fbWriteList('donor_' + key, items, it => it._year + '|' + it.id).catch(e => console.error(e));
-        fbWriteConfig('donor_' + key, { activeYear: store[key].activeYear }).catch(e => console.error(e));
-      });
+      if (window.fbOnline && window.fbPushDonorLive) window.fbPushDonorLive(store);
     }
 
     function getBookState() {
