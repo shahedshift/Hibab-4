@@ -27,6 +27,9 @@
     </script>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         .hidden {
@@ -2166,18 +2169,116 @@ function emptyDB() {
   };
 }
 let db = emptyDB();
-function loadDB() {
-  try {
-    const raw = localStorage.getItem(STORE_KEY);
-    if (raw) db = Object.assign(emptyDB(), JSON.parse(raw));
-  } catch (e) {
-    db = emptyDB();
+// ===== Firebase: এন্ট্রি-ভিত্তিক ডেটা (একটি এন্ট্রি = একটি ডকুমেন্ট) =====
+firebase.initializeApp({
+  apiKey: 'AIzaSyBlv6KC4zxkxn3FI-9pZOkkIQtZmdGc5is',
+  authDomain: 'test-580e5.firebaseapp.com',
+  projectId: 'test-580e5',
+  appId: '1:641413956774:web:898fadb6c6d49fcbdae067'
+});
+const fdb = firebase.firestore();
+const fauth = firebase.auth();
+const MOSQUE = fdb.collection('mosque').doc('baitun-najat');
+const ALLOWED_EMAILS = ['shahedzero1@gmail.com', 'user2@gmail.com', 'user3@gmail.com'];
+
+const LIST_KEYS = ['categories', 'books', 'voucherBooks', 'members', 'transactions', 'receiptEntries', 'voucherEntries', 'accounts', 'roughNotes'];
+const CONFIG_KEYS = ['settings', 'manualCash'];
+const DONOR_KEYS = ['donation', 'khatib'];
+let lastSnap = {};   // শেষ লোড/সেভের কপি: কোন এন্ট্রি বদলেছে তা বের করতে
+let appReady = false;
+
+// তালিকা সেভ: শুধু নতুন, বদলানো ও মোছা এন্ট্রি লেখা হয়
+async function fbWriteList(name, items, keyOf = it => it.id) {
+  const prev = lastSnap[name] || {};
+  const next = {};
+  items.forEach(it => {
+    const k = keyOf(it);
+    if (!k) throw new Error(name + ': এন্ট্রিতে id নেই');
+    next[k] = JSON.stringify(it);
+  });
+  const ops = [];
+  Object.keys(next).forEach(k => { if (prev[k] !== next[k]) ops.push({ k, data: JSON.parse(next[k]) }); });
+  Object.keys(prev).forEach(k => { if (!(k in next)) ops.push({ k, del: true }); });
+  for (let i = 0; i < ops.length; i += 400) {
+    const batch = fdb.batch();
+    ops.slice(i, i + 400).forEach(op => {
+      const ref = MOSQUE.collection(name).doc(op.k);
+      op.del ? batch.delete(ref) : batch.set(ref, op.data);
+    });
+    await batch.commit();
   }
+  lastSnap[name] = next;
 }
+
+async function fbWriteConfig(name, value) {
+  const json = JSON.stringify(value);
+  if (lastSnap['cfg_' + name] === json) return;
+  await MOSQUE.collection('config').doc(name).set({ data: json });
+  lastSnap['cfg_' + name] = json;
+}
+
 function saveDB() {
-  localStorage.setItem(STORE_KEY, JSON.stringify(db));
+  if (!appReady) return;   // লোড শেষ হওয়ার আগে ফাঁকা ডেটা যেন সেভ না হয়
+  localStorage.setItem(STORE_KEY, JSON.stringify(db));   // অফলাইন ক্যাশ
+  const jobs = LIST_KEYS.map(k => fbWriteList(k, db[k] || []));
+  CONFIG_KEYS.forEach(k => jobs.push(fbWriteConfig(k, db[k])));
+  Promise.all(jobs).catch(e => console.error('সেভ ব্যর্থ:', e));
   if (typeof homeRender === 'function') homeRender();
 }
+
+// Firestore থেকে লোড। Firestore খালি থাকলে (প্রথমবার) আগের localStorage ডেটা নেওয়া হয়
+async function loadDB() {
+  const fresh = emptyDB();
+  let remoteEmpty = true;
+  for (const k of LIST_KEYS) {
+    const snap = await MOSQUE.collection(k).get();
+    lastSnap[k] = {};
+    fresh[k] = snap.docs.map(d => { lastSnap[k][d.id] = JSON.stringify(d.data()); return d.data(); });
+    if (snap.size) remoteEmpty = false;
+  }
+  for (const k of CONFIG_KEYS) {
+    const s = await MOSQUE.collection('config').doc(k).get();
+    if (s.exists) { fresh[k] = JSON.parse(s.data().data); lastSnap['cfg_' + k] = s.data().data; remoteEmpty = false; }
+  }
+  let migrated = false;
+  const localRaw = localStorage.getItem(STORE_KEY);
+  if (remoteEmpty && localRaw) {
+    try { Object.assign(fresh, JSON.parse(localRaw)); migrated = true; } catch (e) { console.error(e); }
+  }
+  db = fresh;
+  localStorage.setItem(STORE_KEY, JSON.stringify(db));
+  return migrated;
+}
+
+// শুরু: লগইন, অনুমতি যাচাই, ডেটা লোড, তারপর স্ক্রিন আঁকা
+function startApp(mainMigrated, donorMigrated) {
+  appReady = true;
+  if (mainMigrated) saveDB();
+  if (donorMigrated) saveStore();
+  document.getElementById('header-mosque-name').textContent = db.settings.mosqueName;
+  switchMainTab('dashboard');
+  if (typeof stFromSelects === 'function') stFromSelects();
+  seFill(); bkSwitch(bkMode); donorApi.reload(); stRender(); txSwitch(txKind); homeRender(); dnRefresh();
+}
+
+const domReady = new Promise(res => {
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', res);
+  else res();
+});
+
+fauth.onAuthStateChanged(async user => {
+  if (!user) { fauth.signInWithRedirect(new firebase.auth.GoogleAuthProvider()); return; }
+  if (!ALLOWED_EMAILS.includes(user.email)) {
+    alert('আপনার অনুমতি নেই।');
+    fauth.signOut();
+    return;
+  }
+  await domReady;
+  const mainMigrated = await loadDB();
+  const donorMigrated = await donorLoad();
+  startApp(mainMigrated, donorMigrated);
+});
+
 // ===== Tabs =====
 const TABS = ['dashboard', 'transactions', 'ledger', 'settings'];
 function switchMainTab(name) {
@@ -2194,11 +2295,6 @@ function switchMainTab(name) {
     }
   });
 }
-document.addEventListener('DOMContentLoaded', () => {
-  loadDB();
-  document.getElementById('header-mosque-name').textContent = db.settings.mosqueName;
-  switchMainTab('dashboard');
-}); 
 
 // ===== Books module: রশিদ বই ও ভাউচার বই (list, book view, entry, edit, খাত) =====
 // Data: db.books / db.voucherBooks (pages + categoryId) and db.receiptEntries / db.voucherEntries (page rows linked to a transaction)
@@ -6740,17 +6836,39 @@ if (typeof lgBack === 'function') {
     let receiptlessDraft = {};
     let pendingMemberAction = null;
 
-    function loadStore() {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        try {
-          const parsed = JSON.parse(raw);
-          if (parsed && parsed.donation && parsed.khatib) {
-            store = parsed;
-          }
-        } catch (e) {
-          console.error(e);
+    async function loadStore() {
+      let remoteEmpty = true;
+      for (const key of DONOR_KEYS) {
+        const snap = await MOSQUE.collection('donor_' + key).get();
+        lastSnap['donor_' + key] = {};
+        const lists = {};
+        snap.docs.forEach(d => {
+          lastSnap['donor_' + key][d.id] = JSON.stringify(d.data());
+          const m = d.data();
+          const yr = m._year;
+          delete m._year;
+          (lists[yr] = lists[yr] || []).push(m);
+        });
+        if (snap.size) remoteEmpty = false;
+        const cfg = await MOSQUE.collection('config').doc('donor_' + key).get();
+        let activeYear = null;
+        if (cfg.exists) {
+          lastSnap['cfg_donor_' + key] = cfg.data().data;
+          activeYear = JSON.parse(cfg.data().data).activeYear;
+          remoteEmpty = false;
         }
+        store[key] = { lists, activeYear };
+      }
+      let migrated = false;
+      const localRaw = localStorage.getItem(STORAGE_KEY);
+      if (remoteEmpty && localRaw) {
+        try {
+          const parsed = JSON.parse(localRaw);
+          if (parsed && parsed.donation && parsed.khatib) {
+            DONOR_KEYS.forEach(k => { store[k] = parsed[k]; });
+            migrated = true;
+          }
+        } catch (e) { console.error(e); }
       }
       ['donation', 'khatib'].forEach(key => {
         if (!store[key].lists || Object.keys(store[key].lists).length === 0) {
@@ -6762,10 +6880,20 @@ if (typeof lgBack === 'function') {
         }
       });
       saveStore();
+      return migrated;
     }
+    window.donorLoad = loadStore;
 
     function saveStore() {
+      if (!appReady) return;   // লোড শেষ হওয়ার আগে ফাঁকা ডেটা যেন সেভ না হয়
       localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+      DONOR_KEYS.forEach(key => {
+        const items = [];
+        Object.keys(store[key].lists).forEach(yr =>
+          store[key].lists[yr].forEach(m => items.push({ ...m, _year: yr })));
+        fbWriteList('donor_' + key, items, it => it._year + '|' + it.id).catch(e => console.error(e));
+        fbWriteConfig('donor_' + key, { activeYear: store[key].activeYear }).catch(e => console.error(e));
+      });
     }
 
     function getBookState() {
@@ -7550,7 +7678,6 @@ function openCombo(listId, query, inputId) {
       setTimeout(() => document.body.classList.remove('printing-donor-ledger'), 500);
     }
 
-    loadStore();
   
 window.openBook = openBook;
 window.goBackToHub = goBackToHub;
