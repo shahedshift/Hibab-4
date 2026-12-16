@@ -2188,6 +2188,7 @@ const FB_CONFIG = {
   appId: 'YOUR_APP_ID'
 };
 const ALLOWED_EMAILS = ['you@gmail.com', 'user2@gmail.com', 'user3@gmail.com'];
+const APP_WEB_URL = 'https://YOUR-USERNAME.github.io/baitun-najat-hisab/';   // GitHub Pages-এর লিংক
 const PENDING_KEY = 'baitun_online_pending';   // Google লগইন পেজে যাওয়ার আগে সেট হয়
 const BASE_KEY = 'baitun_sync_base';           // শেষ সফল সিঙ্কের আইটেম-আইডি (মোছা ধরতে)
 const LIST_KEYS = ['categories', 'books', 'voucherBooks', 'members', 'transactions', 'receiptEntries', 'voucherEntries', 'accounts', 'roughNotes'];
@@ -2202,6 +2203,19 @@ let lastSnap = {};   // সার্ভারের শেষ জানা অ�
 function fbMsg(text, isErr) {
   const el = document.getElementById('online-msg');
   if (el) { el.textContent = text; el.className = 'text-[12px] ' + (isErr ? 'text-red-600 font-bold' : 'text-slate-600'); }
+}
+// APK-র ভেতরে Google লগইন সম্ভব নয়, তাই Chrome-এর লিংক দেখানো হয়
+function fbLinkMsg(text, url) {
+  const el = document.getElementById('online-msg');
+  if (!el) return;
+  el.innerHTML = '';
+  el.className = 'text-[12px] text-slate-700 space-y-1';
+  el.appendChild(document.createTextNode(text));
+  const a = document.createElement('a');
+  a.href = url; a.target = '_blank'; a.rel = 'noopener';
+  a.textContent = url;
+  a.className = 'block text-emerald-700 underline font-bold break-all';
+  el.appendChild(a);
 }
 function fbStatusRender() {
   const el = document.getElementById('online-state');
@@ -2235,6 +2249,10 @@ function fbWaitUser() {
 
 // ---- বাটন: অনলাইনে যান / সিঙ্ক ----
 async function fbGoOnline() {
+  if (window.Capacitor) {
+    fbLinkMsg('অ্যাপে Google লগইন সম্ভব নয়। অনলাইন সিঙ্ক ও লগইনের জন্য Chrome-এ এই লিংকটি খুলুন:', APP_WEB_URL);
+    return;
+  }
   try { await fbInit(); } catch (e) { fbMsg('ইন্টারনেট সংযোগ পাওয়া যায়নি।', true); return; }
   const user = await fbWaitUser();
   if (!user) {
