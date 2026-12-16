@@ -215,12 +215,138 @@
             background-color: #ffffff;
         }
     
-
+          .dn-house-row {
+            display: flex !important;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 9px 12px !important;
+            font-size: 13.5px !important;
+          }
+          .dn-house-title {
+            font-weight: 600;
+            color: #0f172a;
+          }
+          .dn-house-badge {
+            background: #f1f5f9;
+            color: #475569;
+            font-size: 11.5px;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 6px;
+            white-space: nowrap;
+          }
+          .dn-member-row {
+            display: flex !important;
+            align-items: baseline;
+            gap: 6px;
+            padding: 9px 12px !important;
+            font-size: 13.5px !important;
+            line-height: 1.4;
+          }
+          .dn-member-serial {
+            font-weight: 700;
+            color: #047857;
+            white-space: nowrap;
+          }
+          .dn-member-dash {
+            color: #64748b;
+          }
+          .dn-member-name {
+            font-weight: 600;
+            color: #0f172a;
+          }
+          .dn-member-house {
+            font-weight: 400;
+            color: #64748b;
+            font-size: 12px;
+          }
         .rn-v2t-live { animation: rnPulse 1.4s ease-in-out infinite; }
         @keyframes rnPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(4,120,87,.45); } 50% { box-shadow: 0 0 0 6px rgba(4,120,87,0); } }
         #rn-notepad-text.rn-dict-on { box-shadow: 0 0 0 2px rgba(4,120,87,.35); border-color: #047857 !important; }
         .rn-caret { display:inline-block; width:2px; height:1em; background:#047857; margin-left:3px; vertical-align:middle; animation: rnBlink 1s steps(1) infinite; }
         @keyframes rnBlink { 50% { opacity: 0; } }
+
+
+
+      /* ===== Success & Delete Animation Overlay ===== */
+#app-anim-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(15, 23, 42, 0.35);
+    backdrop-filter: blur(3px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+}
+#app-anim-overlay.show {
+    opacity: 1;
+    pointer-events: auto;
+}
+#app-anim-card {
+    background: #ffffff;
+    border-radius: 22px;
+    padding: 24px 28px;
+    min-width: 230px;
+    max-width: 320px;
+    text-align: center;
+    box-shadow: 0 20px 45px rgba(15, 23, 42, 0.22);
+    border: 1px solid #e2e8f0;
+    transform: scale(0.84) translateY(10px);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#app-anim-overlay.show #app-anim-card {
+    transform: scale(1) translateY(0);
+}
+.anim-circle {
+    width: 68px;
+    height: 68px;
+    margin: 0 auto 12px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.anim-circle.success {
+    background: #ecfdf5;
+    border: 2px solid #10b981;
+    color: #059669;
+}
+.anim-circle.delete {
+    background: #fff1f2;
+    border: 2px solid #f43f5e;
+    color: #e11d48;
+}
+.anim-svg {
+    width: 36px;
+    height: 36px;
+}
+.anim-path-draw {
+    stroke-dasharray: 60;
+    stroke-dashoffset: 60;
+}
+#app-anim-overlay.show .anim-path-draw {
+    animation: animStrokeDraw 0.45s ease forwards 0.08s;
+}
+@keyframes animStrokeDraw {
+    to { stroke-dashoffset: 0; }
+}
+#app-anim-text {
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.45;
+}
+#app-anim-text.success {
+    color: #065f46;
+}
+#app-anim-text.delete {
+    color: #9f1239;
+}
 
 
 /* ===== অনুদানদাতা ও খতিব সম্মানী তালিকা (সংযুক্ত স্টাইল) ===== */
@@ -1225,8 +1351,8 @@
                <button type="button" onclick="lgOpen('cash')" class="w-full flex items-center justify-between rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-left font-bold text-slate-900"><span class="inline-flex items-baseline gap-1"><span>নগদান</span><span class="text-[11px] font-normal text-slate-500">(ম্যানুয়াল)</span></span><span class="text-slate-500">→</span></button>
                 <button type="button" onclick="lgOpen('ledger')" class="w-full flex items-center justify-between rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-left font-bold text-slate-900">লেজার<span class="text-slate-500">→</span></button>
                 <button type="button" onclick="lgOpen('books')" class="w-full flex items-center justify-between rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-left font-bold text-slate-900">রশিদ ও ভাউচার<span class="text-slate-500">→</span></button>
-                <button type="button" onclick="lgOpen('donors')" class="w-full flex items-center justify-between rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-left font-bold text-slate-900">মাসভিত্তিক অনুদানদাতা<span class="text-slate-500">→</span></button>
-                <button type="button" onclick="lgOpen('khatib')" class="w-full flex items-center justify-between rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-left font-bold text-slate-900">খতিব সম্মানী দাতা<span class="text-slate-500">→</span></button>
+                <button type="button" onclick="lgOpen('donors')" class="w-full flex items-center justify-between rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-left font-bold text-slate-900">মাসিক অনুদান তালিকা<span class="text-slate-500">→</span></button>
+                <button type="button" onclick="lgOpen('khatib')" class="w-full flex items-center justify-between rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-left font-bold text-slate-900">খতিব সম্মানী অনুদান তালিকা<span class="text-slate-500">→</span></button>
                 <button type="button" onclick="lgOpen('monthly')" class="w-full flex items-center justify-between rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-left font-bold text-slate-900">মাসভিত্তিক খরচ<span class="text-slate-500">→</span></button>
                 <button type="button" onclick="pdfOpen()" class="w-full flex items-center justify-between rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-left font-bold text-slate-900">পিডিএফ মেকার<span class="text-slate-500">→</span></button>
             </div>
@@ -1237,22 +1363,45 @@
     #lg-books .bk-tab{flex:1;padding:8px;border-radius:10px;font-weight:700;font-size:14px;color:#374151}
     #lg-books .bk-tab.on-rcpt{background:#fff;color:#065f46}
     #lg-books .bk-tab.on-vch{background:#fff;color:#9f1239}
-    #lg-books .bk-sub{flex:1;padding:8px;border-radius:9px;background:#e5e7eb;font-weight:700;font-size:13px;color:#374151}
+    #lg-books .bk-sub-grid{display:grid;grid-template-columns:1.45fr 0.95fr 0.78fr;gap:6px;margin-top:10px; margin-bottom:10px}
+    #lg-books .bk-sub{flex:1;  width:100%;padding:8px 6px;border-radius:9px;background:#e5e7eb;font-weight:700;font-size:12.5px;color:#374151;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
     #lg-books .bk-sub.on-rcpt{background:#065f46;color:#fff}
     #lg-books .bk-sub.on-vch{background:#9f1239;color:#fff}
     #lg-books .bk-card{background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
     #lg-books .bk-chip{border:1px solid #d1d5db;background:#fff;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700}
     #lg-books .bk-chip.on{background:#111827;color:#fff;border-color:#111827}
-    #lg-books .bk-book{display:block;width:100%;text-align:left;border:1px solid #d1fae5;background:#f0fdf4;border-radius:12px;padding:10px 12px;margin-bottom:8px}
+
+
+/* Filter Box + Category Select + Shadow Line */
+/* Filter Box + Category Select + Full-Width Shadow Line */
+#lg-books .bk-filter-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 -14px 12px;padding:0 14px 12px;border-bottom:1px solid #e2e8f0;box-shadow:0 4px 10px -8px rgba(15,23,42,.35)}
+#lg-books .bk-seg-box{display:inline-flex;align-items:center;gap:4px;padding:4px;border-radius:14px;background:#f1f5f9;border:1px solid #e2e8f0;flex-shrink:0}
+#lg-books .bk-chip{border:0;background:transparent;color:#334155;border-radius:10px;padding:6px 13px;font-size:12.5px;font-weight:700;line-height:1.2;cursor:pointer;transition:background-color .15s ease,color .15s ease}
+#lg-books .bk-chip:hover{background:rgba(255,255,255,.7)}
+#lg-books .bk-chip.on{background:#065f46;color:#fff}
+#lg-books .bk-chip.on.vch{background:#9f1239;color:#fff}
+#lg-books .bk-fcat-wrap{flex:1;min-width:160px}
+#lg-books .bk-fcat-sel{width:100%;height:38px;border:1px solid #cbd5e1;border-radius:12px;padding:0 12px;font-size:13px;font-weight:600;color:#0f172a;background:#fff}
+
+    /* Gray-Green Book Card Layout */
+    #lg-books .bk-book{display:block;width:100%;text-align:left;border:1px solid #b7d4c4;background:#e3faf0;border-radius:14px;padding:12px 14px;margin-bottom:8px;transition:background-color .15s ease,border-color .15s ease}
+    #lg-books .bk-book:hover{background:#bbeed2;border-color:#9bc2ad}
     #lg-books .bk-book.vch{border-color:#fecdd3;background:#fff1f2}
-    #lg-books .bk-book-top,#lg-books .bk-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}
-    #lg-books .bk-book-top{font-weight:700;font-size:14px}
-    #lg-books .bk-meta{color:#4b5563;margin-top:4px;flex-wrap:wrap}
-    #lg-books .bk-khat{font-size:11px;background:#fff;border:1px solid #d1d5db;border-radius:6px;padding:2px 6px;margin-left:6px;font-weight:600}
-    #lg-books .bk-bar{height:6px;background:#dcfce7;border-radius:4px;margin-top:8px;overflow:hidden}
-    #lg-books .bk-bar i{display:block;height:100%;background:#16a34a}
+    #lg-books .bk-book.vch:hover{background:#ffe4e6;border-color:#fda4af}
+    #lg-books .bk-book-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+    #lg-books .bk-book-left{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+    #lg-books .bk-book-no{font-weight:700;font-size:15px;color:#0f172a}
+    #lg-books .bk-khat{font-size:11px;background:#f4f8f6;color:#334155;border:1px solid #cbd5e1;border-radius:7px;padding:2px 8px;font-weight:600}
+    #lg-books .bk-book-right{display:flex;align-items:baseline;gap:12px;flex-shrink:0;text-align:right}
+    #lg-books .bk-pages{font-size:12.5px;font-weight:500;color:#475569}
+    #lg-books .bk-amt-val{font-size:15px;font-weight:700;color:#047857}
+    #lg-books .bk-book.vch .bk-amt-val{color:#be123c}
+    #lg-books .bk-hit{font-size:11px;font-weight:700;color:#065f46;margin-top:6px}
+    #lg-books .bk-bar{height:6px;background:#bde5ce;border-radius:999px;margin-top:9px;overflow:hidden}
+    #lg-books .bk-bar i{display:block;height:100%;background:#059669;border-radius:999px;transition:width .25s ease}
     #lg-books .bk-book.vch .bk-bar{background:#ffe4e6}
     #lg-books .bk-book.vch .bk-bar i{background:#e11d48}
+
     #lg-books .bk-in{width:100%;border:1px solid #cbd5e1;border-radius:9px;padding:8px 10px;font-size:14px;background:#fff}
     #lg-books .bk-lbl{display:block;font-size:12px;font-weight:700;color:#374151;margin-bottom:4px}
     #lg-books .bk-row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
@@ -1293,53 +1442,65 @@
     #lg-books .bk-msg-inline.bad{color:#b91c1c}
     #lg-books .bk-msg-inline.ok{color:#065f46}
     #lg-books.bk-vch .bk-sub.on-rcpt{background:#e5e7eb;color:#374151}
+
+
+    
   </style>
 
   <button type="button" onclick="appTriggerBack()" aria-label="ব্যাক" title="ব্যাক" class="app-back-btn">
     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
   </button>
 
+
+
   <div class="bk-card" style="padding:10px">
     <div class="grid grid-cols-2 gap-1.5 bg-slate-200/80 p-1.5 rounded-2xl">
       <button type="button" id="bk-tab-receipt" class="bk-tab on-rcpt" onclick="bkSwitch('receipt')">রশিদ বই</button>
       <button type="button" id="bk-tab-voucher" class="bk-tab" onclick="bkSwitch('voucher')">ভাউচার বই</button>
     </div>
-    <div class="grid grid-cols-3 gap-1.5 mt-2.5">
-      <button type="button" id="bk-st-list" class="bk-sub on-rcpt" onclick="bkSub('list')">বইয়ের তালিকা</button>
-      <button type="button" id="bk-st-new" class="bk-sub" onclick="bkSub('new')">+ নতুন বই</button>
-      <button type="button" id="bk-st-khat" class="bk-sub" onclick="bkSub('khat')">জমা খাত</button>
-    </div>
-  </div>
+<div class="bk-sub-grid">
+  <button type="button" id="bk-st-list" class="bk-sub on-rcpt" onclick="bkSub('list')">বইয়ের তালিকা</button>
+  <button type="button" id="bk-st-new" class="bk-sub" onclick="bkSub('new')">+ নতুন বই</button>
+  <button type="button" id="bk-st-khat" class="bk-sub" onclick="bkSub('khat')">জমা খাত</button>
+</div>
 
   <!-- List -->
   <div id="bk-sec-list" class="bk-card space-y-3">
-    <div class="flex justify-between items-center gap-2">
-      <div class="text-sm font-bold text-slate-900" id="bk-list-title">রশিদ বইয়ের তালিকা</div>
-      <button type="button" onclick="bkToggleSearch()" title="খোঁজ" class="p-1.5 text-slate-600">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
-      </button>
+  <div class="flex justify-between items-center gap-2">
+  <div class="text-sm font-bold text-slate-900" id="bk-list-title">রশিদ বইয়ের তালিকা</div>
+  <button type="button" onclick="bkToggleSearch()" title="খোঁজ" class="p-1.5 text-slate-600">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+  </button>
+</div>
+<div id="bk-search-wrap" class="hidden" style="display: none; align-items: center; justify-content: space-between; gap: 8px; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 10px; padding: 2px 12px;">
+  <input id="bk-q" type="text" inputmode="numeric" oninput="bkRenderList()" placeholder="বই নং বা পাতা নং লিখুন" style="flex: 1 1 auto; min-width: 0; width: 100%; border: 0; background: transparent; padding: 8px 0; font-size: 14px; outline: none;">
+  <button type="button" onclick="bkToggleSearch()" aria-label="খোঁজ বন্ধ করুন" style="flex: none; border: 0; background: transparent; color: #64748b; font-size: 15px; font-weight: 700; padding: 4px 2px 4px 8px; cursor: pointer; line-height: 1;">✕</button>
+</div>
+
+  <div class="bk-filter-bar">
+    <div class="bk-seg-box" role="group" aria-label="বইয়ের অবস্থা">
+      <button type="button" id="bk-f-all" class="bk-chip on" onclick="bkSetFilter('all')">সব</button>
+      <button type="button" id="bk-f-open" class="bk-chip" onclick="bkSetFilter('open')">খালি</button>
+      <button type="button" id="bk-f-full" class="bk-chip" onclick="bkSetFilter('full')">পূর্ণ</button>
     </div>
-    <div id="bk-search-wrap" class="hidden items-center gap-1.5 bg-slate-100 border border-slate-300 rounded-lg px-2.5">
-      <input id="bk-q" type="text" inputmode="numeric" oninput="bkRenderList()" placeholder="বই নং বা পাতা নং লিখুন" class="flex-1 bg-transparent py-2 text-sm outline-none">
-      <button type="button" onclick="bkToggleSearch()" class="text-slate-400 text-sm">✕</button>
+    <div class="bk-fcat-wrap">
+      <select id="bk-fcat" class="bk-fcat-sel" onchange="bkRenderList()">
+        <option value="">সকল খাত</option>
+      </select>
     </div>
-    <div class="flex gap-1.5 flex-wrap">
-      <button type="button" id="bk-f-all" onclick="bkSetFilter('all')" class="bk-chip on">সব</button>
-      <button type="button" id="bk-f-open" onclick="bkSetFilter('open')" class="bk-chip">খালি</button>
-      <button type="button" id="bk-f-full" onclick="bkSetFilter('full')" class="bk-chip">পূর্ণ</button>
-    </div>
-    <select id="bk-fcat" onchange="bkRenderList()" class="bk-in"><option value="">সকল খাত</option></select>
-    <div id="bk-summary" class="text-[12px] text-slate-600"></div>
-    <div id="bk-list"></div>
   </div>
+
+ <div id="bk-list"></div>
+  <div id="bk-summary" class="text-[12px] text-slate-600 mt-2"></div>
+</div>
 
   <!-- New book -->
   <div id="bk-sec-new" class="hidden bk-card space-y-3">
     <div class="flex gap-1.5">
-      <button type="button" id="bk-mode-range" class="bk-sub on-rcpt" onclick="bkSetNewMode('range')">একসাথে (রেঞ্জ)</button>
-      <button type="button" id="bk-mode-single" class="bk-sub" onclick="bkSetNewMode('single')">একক বই</button>
+      <button type="button" id="bk-mode-single" class="bk-sub on-rcpt" onclick="bkSetNewMode('single')">একক বই</button>
+      <button type="button" id="bk-mode-range" class="bk-sub" onclick="bkSetNewMode('range')">একসাথে (রেঞ্জ)</button>
     </div>
-    <div id="bk-new-range" class="space-y-2">
+    <div id="bk-new-range" class="hidden space-y-2">
       <div class="bk-row2">
         <div><label class="bk-lbl">শুরুর বই নং *</label><input id="bk-r-from" class="bk-in" inputmode="numeric" placeholder="যেমন: 21" oninput="bkRangePreview()"></div>
         <div><label class="bk-lbl">শেষ বই নং *</label><input id="bk-r-to" class="bk-in" inputmode="numeric" placeholder="যেমন: 25" oninput="bkRangePreview()"></div>
@@ -1352,7 +1513,7 @@
       <div id="bk-r-preview" class="bg-slate-50 border border-dashed border-slate-400 rounded-xl p-3 text-[13px]"></div>
       <button type="button" class="bk-primary" onclick="bkCreateRange()">+ সবগুলো বই একসাথে সংরক্ষণ করুন</button>
     </div>
-    <div id="bk-new-single" class="hidden space-y-2">
+    <div id="bk-new-single" class="space-y-2">
       <div class="bk-row2">
         <div><label class="bk-lbl">বই নং *</label><input id="bk-s-no" class="bk-in" inputmode="numeric" placeholder="যেমন: 01"></div>
         <div><label class="bk-lbl">খাত</label><select id="bk-s-cat" class="bk-in"></select></div>
@@ -1381,6 +1542,7 @@
 </div>
                 </div>
             </div>
+
 
  
             <!-- Manual cash sheet (hand-written; never touches balances or statement) -->
@@ -1441,7 +1603,7 @@
                     <input id="mcf-date" type="date" class="w-full h-11 border border-gray-300 rounded-xl px-2 text-xs bg-white focus:border-emerald-600 outline-none">
                 </div>
                 <div>
-                    <label class="block text-[12px] font-bold text-slate-800 mb-1"><span id="mcf-lbl-no">রসিদ নাম্বার</span></label>
+                    <label class="block text-[12px] font-bold text-slate-800 mb-1"><span id="mcf-lbl-no">রশিদ নাম্বার</span></label>
                     <input id="mcf-no" type="text" placeholder="নং" class="w-full h-11 border border-gray-300 rounded-xl px-2.5 text-sm bg-white focus:border-emerald-600 outline-none">
                 </div>
                 <div>
@@ -1517,7 +1679,7 @@
     <div class="main-card">
       <div class="card-header-row">
         <div class="title-and-year">
-          <h2 id="ledgerBookTitle" class="book-heading">অনুদানদাতা তালিকা</h2>
+          <h2 id="ledgerBookTitle" class="book-heading">মাসিক অনুদান তালিকা</h2>
 
           <div class="year-dropdown-wrap" id="yearDropdownWrap">
             <button type="button" class="year-trigger-btn" onclick="toggleYearDropdown(event)">
@@ -1948,6 +2110,25 @@
         </section>
     </main>
 
+
+<!-- Success & Delete Animation Modal -->
+<div id="app-anim-overlay" onclick="appAnimHide()">
+    <div id="app-anim-card" onclick="event.stopPropagation()">
+        <div id="app-anim-circle" class="anim-circle success">
+            <svg id="app-anim-icon-success" class="anim-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                <polyline class="anim-path-draw" points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <svg id="app-anim-icon-delete" class="anim-svg hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline class="anim-path-draw" points="3 6 5 6 21 6"></polyline>
+                <path class="anim-path-draw" d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                <line class="anim-path-draw" x1="10" y1="11" x2="10" y2="17"></line>
+                <line class="anim-path-draw" x1="14" y1="11" x2="14" y2="17"></line>
+            </svg>
+        </div>
+        <div id="app-anim-text" class="success">সেভ হয়েছে।</div>
+    </div>
+</div>
+
 <nav id="main-bottom-nav" class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-300 flex justify-around items-center py-2 z-[45] no-print shadow-2xl" style="position: fixed !important; bottom: 0 !important; left: 0 !important; right: 0 !important; display: flex !important; visibility: visible !important; opacity: 1 !important; pointer-events: auto !important; z-index: 45 !important;">
         <button type="button" onclick="switchMainTab('dashboard')" id="nav-dashboard" class="flex flex-col items-center gap-0.5 text-emerald-700 font-bold text-[11px]">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5.5v-6h-5v6H4a1 1 0 01-1-1v-9.5z"/></svg>
@@ -1972,7 +2153,13 @@
 const STORE_KEY = 'baitun_najat_v3';
 function emptyDB() {
   return {
-    settings: { mosqueName: 'বায়তুন নাজাত জামে মসজিদ', address: '', mobile: '', cutoffDate: '', openingCash: 0 },
+    settings: {
+      mosqueName: 'বায়তুন নাজাত জামে মসজিদ',
+      address: 'মধ্যম মীরের খীল (মাইজ পাড়া), হাটহাজারী পৌরসভা, চট্টগ্রাম।',
+      mobile: '',
+      cutoffDate: '',
+      openingCash: 0
+    },
     categories: [], books: [], voucherBooks: [], members: [],
     transactions: [], receiptEntries: [], voucherEntries: [],
     roughNotes: [], accounts: [], manualCash: { opening: 0, rows: [] }
@@ -2011,7 +2198,7 @@ document.addEventListener('DOMContentLoaded', () => {
   loadDB();
   document.getElementById('header-mosque-name').textContent = db.settings.mosqueName;
   switchMainTab('dashboard');
-});
+}); 
 
 // ===== Books module: রশিদ বই ও ভাউচার বই (list, book view, entry, edit, খাত) =====
 // Data: db.books / db.voucherBooks (pages + categoryId) and db.receiptEntries / db.voucherEntries (page rows linked to a transaction)
@@ -2023,7 +2210,7 @@ const VOUCHER_PREFIX = 'ভাউ';
 const BK_CHECK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>';
 let bkMode = 'receipt';
 let bkSubCur = 'list', bkDetailId = null, bkFilter = 'all', bkView = 'book';
-let bkNewMode = 'range', bkSearchOn = false, bkCalcOn = false, bkTicks = new Set(), bkDelOpen = false;
+let bkNewMode = 'single', bkSearchOn = false, bkCalcOn = false, bkTicks = new Set(), bkDelOpen = false;
 let txEditingId = null, txEditReturn = null;
 
 const bkList = () => (bkMode === 'receipt' ? db.books : db.voucherBooks);
@@ -2080,41 +2267,87 @@ function bkSub(name) {
   if (name === 'khat') bkRenderKhat();
 }
 function bkFillCategories() {
-  const cats = bkCats();
+  const seen = new Set();
+  const cats = bkCats().filter(c => {
+    const key = String(c.name || '').trim();
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
   const rc = bkMode === 'receipt';
   const opt = cats.map(c => `<option value="${bkEsc(c.id)}">${bkEsc(c.name)}</option>`).join('');
   const none = rc ? '' : '<option value="">খাত ছাড়া</option>';
-  ['bk-r-cat', 'bk-s-cat'].forEach(id => { const el = bkG(id); if (!el) return; const prev = el.value; el.innerHTML = none + opt; if (prev && cats.some(c => c.id === prev)) el.value = prev; });
+  ['bk-r-cat', 'bk-s-cat'].forEach(id => {
+    const el = bkG(id);
+    if (!el) return;
+    const prev = el.value;
+    el.innerHTML = none + opt;
+    if (prev && cats.some(c => c.id === prev)) el.value = prev;
+  });
   if (typeof txFillCategories === 'function') txFillCategories();
 }
 
 // ---- list ----
-function bkToggleSearch() { bkSearchOn = !bkSearchOn; bkG('bk-search-wrap').classList.toggle('hidden', !bkSearchOn); if (bkSearchOn) bkG('bk-q').focus(); }
-function bkSetFilter(f) { bkFilter = f; bkRenderList(); }
+function bkToggleSearch() {
+  bkSearchOn = !bkSearchOn;
+  const wrap = bkG('bk-search-wrap');
+  wrap.classList.toggle('hidden', !bkSearchOn);
+  wrap.style.display = bkSearchOn ? 'flex' : 'none';
+  if (bkSearchOn) bkG('bk-q').focus();
+}
+
+function bkSetFilter(f) {
+  bkFilter = f;
+  bkRenderList();
+}
+
 function bkRenderList() {
   if (bkSubCur !== 'list') return;
-  ['all', 'open', 'full'].forEach(f => { bkG('bk-f-' + f).className = 'bk-chip ' + (bkFilter === f ? 'on' : ''); });
+  const isVch = (typeof bkMode !== 'undefined' && bkMode === 'voucher');
+  ['all', 'open', 'full'].forEach(f => {
+    bkG('bk-f-' + f).className = 'bk-chip' + (bkFilter === f ? (isVch ? ' on vch' : ' on') : '');
+  });
+
   const q = cleanNum(bkG('bk-q').value).trim();
   const qn = q === '' ? NaN : Number(q);
   const catF = bkG('bk-fcat').value;
+
   let list = bkList().slice().sort((a, b) => Number(a.bookNo) - Number(b.bookNo));
   if (catF) list = list.filter(b => b.categoryId === catF);
   if (!isNaN(qn)) list = list.filter(b => Number(b.bookNo) === qn || (b.pages || []).includes(qn));
+
   list = list.filter(b => {
     const s = bkStats(b);
     if (bkFilter === 'open') return s.usedCount < s.pages.length;
     if (bkFilter === 'full') return s.pages.length > 0 && s.usedCount === s.pages.length;
     return true;
   });
-  const total = bkEntryRows().reduce((s, e) => s + (bkList().some(b => b.id === e.bookId) ? Number(e.amount) || 0 : 0), 0);
-  bkG('bk-summary').textContent = `মোট বই: ${toBn(bkList().length)} · মোট আদায়: ${bkMoney(total)}`;
+
+
+
   bkG('bk-list').innerHTML = list.length ? list.map(b => {
-    const s = bkStats(b), n = s.pages.length, pct = n ? Math.round(s.usedCount / n * 100) : 0;
-    const hit = !isNaN(qn) && (b.pages || []).includes(qn) ? `<div class="text-[11px] font-bold text-emerald-800">পাতা ${toBn(qn)} এই বইয়ে</div>` : '';
+    const s = bkStats(b);
+    const n = s.pages.length;
+    const pct = n ? Math.round(s.usedCount / n * 100) : 0;
+    const catName = bkCatName(b.categoryId);
+    const hit = !isNaN(qn) && (b.pages || []).includes(qn)
+      ? `<div class="bk-hit">পাতা ${toBn(qn)} এই বইয়ে</div>`
+      : '';
+
     return `<button type="button" onclick="bkOpenBook('${b.id}')" class="bk-book ${bkMode === 'voucher' ? 'vch' : ''}">
-      <div class="bk-book-top"><span>বই ${bkLabel(b)}${bkCatName(b.categoryId) ? `<span class="bk-khat">${bkEsc(bkCatName(b.categoryId))}</span>` : ''}</span><span>${toBn(s.usedCount)}/${toBn(n)}</span></div>
-      <div class="bk-meta"><span>পাতা ${bkPageRange(b)}</span><span>${bkMoney(s.money)}</span></div>${hit}
-      <div class="bk-bar"><i style="width:${pct}%"></i></div></button>`;
+      <div class="bk-book-top">
+        <div class="bk-book-left">
+          <span class="bk-book-no">বই ${bkLabel(b)}</span>
+          <span class="bk-khat">${catName ? bkEsc(catName) : '—'}</span>
+        </div>
+        <div class="bk-book-right">
+          <span class="bk-pages">পাতা ${bkPageRange(b)}</span>
+          <span class="bk-amt-val">${bkMoney(s.money)}</span>
+        </div>
+      </div>
+      ${hit}
+      <div class="bk-bar"><i style="width:${pct}%"></i></div>
+    </button>`;
   }).join('') : '<div class="bk-empty">কোনো বই নেই।</div>';
 }
 
@@ -2145,32 +2378,197 @@ function bkAddBooks(list, cat) {
   saveDB();
   return null;
 }
+
+
+function findOverlappingPages(newStart, newEnd, ignoreBookId = null) {
+  const conflicts = [];
+  const books = Array.isArray(db.books) ? db.books : [];
+
+  for (const book of books) {
+    if (ignoreBookId && book.id === ignoreBookId) continue;
+
+    const pages = [];
+    if (Array.isArray(book.pages)) {
+      for (const p of book.pages) {
+        const num = Number(typeof p === 'object' ? (p.no ?? p.pageNo ?? p.number) : p);
+        if (!Number.isNaN(num)) pages.push(num);
+      }
+    } else if (book.start != null && book.end != null) {
+      const s = Number(book.start);
+      const e = Number(book.end);
+      if (!Number.isNaN(s) && !Number.isNaN(e)) {
+        for (let n = Math.min(s, e); n <= Math.max(s, e); n++) {
+          pages.push(n);
+        }
+      }
+    }
+
+    for (const pageNo of pages) {
+      if (pageNo >= newStart && pageNo <= newEnd) {
+        conflicts.push({
+          pageNo,
+          bookTitle: book.title || book.name || `বই #${book.id}`,
+          kind: book.kind || book.type || ''
+        });
+      }
+    }
+  }
+
+  return conflicts;
+}
+
+function checkPlanPageConflicts(plan) {
+  for (const item of plan) {
+    const conflicts = findOverlappingPages(item.start, item.end);
+    if (conflicts.length > 0) {
+      const samplePages = [...new Set(conflicts.map(c => c.pageNo))].slice(0, 6).join(', ');
+      const bookNames = [...new Set(conflicts.map(c => c.bookTitle))].join(', ');
+      return `পাতা নাম্বার (${samplePages}) ইতোমধ্যে "${bookNames}" বইয়ে ব্যবহৃত হয়েছে। একই নাম্বারের রশিদ বা ভাউচার পাতা নতুন বইয়ে যুক্ত করা যাবে না।`;
+    }
+  }
+  return '';
+}
+
+function getBookPageBounds(book) {
+  if (!book) return null;
+  if (typeof book.start === 'number' && typeof book.end === 'number') {
+    return { start: book.start, end: book.end };
+  }
+  if (Array.isArray(book.pages) && book.pages.length > 0) {
+    const nums = book.pages
+      .map(p => Number(typeof p === 'object' ? (p.no ?? p.pageNo ?? p.number) : p))
+      .filter(n => !Number.isNaN(n));
+    if (nums.length > 0) {
+      return { start: Math.min(...nums), end: Math.max(...nums) };
+    }
+  }
+  return null;
+}
+
+function checkPlanPageConflicts(plan, ignoreBookId = null) {
+  if (!Array.isArray(plan) || plan.length === 0) return '';
+
+  const existingBooks = Array.isArray(db?.books) ? db.books : [];
+  const conflictPages = [];
+  const conflictBooks = [];
+
+  for (const item of plan) {
+    const pStart = Number(item.start);
+    const pEnd = Number(item.end);
+    if (Number.isNaN(pStart) || Number.isNaN(pEnd) || pStart <= 0 || pEnd < pStart) {
+      return 'সঠিক শুরু ও শেষ পাতা নাম্বার দিন।';
+    }
+
+    for (const book of existingBooks) {
+      if (ignoreBookId && book.id === ignoreBookId) continue;
+
+      const bounds = getBookPageBounds(book);
+      if (!bounds) continue;
+
+      const overlapStart = Math.max(pStart, bounds.start);
+      const overlapEnd = Math.min(pEnd, bounds.end);
+
+      if (overlapStart <= overlapEnd) {
+        for (let n = overlapStart; n <= overlapEnd && conflictPages.length < 10; n++) {
+          conflictPages.push(n);
+        }
+        const label = book.title || book.name || (book.no ? `বই #${book.no}` : 'বিদ্যমান বই');
+        const kindLabel = book.kind === 'voucher' ? 'ভাউচার' : book.kind === 'receipt' ? 'রশিদ' : '';
+        conflictBooks.push(kindLabel ? `${label} (${kindLabel})` : label);
+      }
+    }
+  }
+
+  if (conflictPages.length > 0) {
+    const samplePages = [...new Set(conflictPages)].slice(0, 6).map(n => toBn(n)).join(', ');
+    const bookNames = [...new Set(conflictBooks)].join(', ');
+    return `এই পাতা নাম্বার (${samplePages}) ইতোমধ্যে "${bookNames}" বইয়ে ব্যবহৃত হয়েছে। একই নাম্বারের রশিদ বা ভাউচার পাতা নতুন বইয়ে যুক্ত করা যাবে না।`;
+  }
+
+  return '';
+}
+
 function bkCreateRange() {
-  const from = Number(cleanNum(bkG('bk-r-from').value)), to = Number(cleanNum(bkG('bk-r-to').value));
-  const start = Number(cleanNum(bkG('bk-r-start').value)), each = Number(cleanNum(bkG('bk-r-each').value));
-  const cat = bkG('bk-r-cat').value;
-  if (!(from > 0 && to >= from && start > 0 && each > 0)) return bkMsg('বই নং, পাতা ও পাতা সংখ্যা সঠিকভাবে দিন।', true);
-  if (bkMode === 'receipt' && !cat) return bkMsg('জমার খাত বেছে নিন।', true);
-  if (to - from > 199) return bkMsg('একবারে সর্বোচ্চ ২০০টি বই।', true);
-  const plan = []; let p = start;
-  for (let i = from; i <= to; i++, p += each) plan.push({ no: i, start: p, end: p + each - 1 });
+  const from = Number(cleanNum(bkG('bk-r-from').value));
+  const to = Number(cleanNum(bkG('bk-r-to').value));
+  const start = Number(cleanNum(bkG('bk-r-start').value));
+  const each = Number(cleanNum(bkG('bk-r-each').value));
+  const cat = bkG('bk-r-cat').value || '';
+
+  if (!(from > 0 && to >= from && start > 0 && each > 0)) {
+    return bkMsg('বই নং, পাতা ও পাতা সংখ্যা সঠিকভাবে দিন।', true);
+  }
+  if (to - from > 199) {
+    return bkMsg('একবারে সর্বোচ্চ ২০০টি বই।', true);
+  }
+
+  const plan = [];
+  let p = start;
+  for (let i = from; i <= to; i++, p += each) {
+    plan.push({ no: i, start: p, end: p + each - 1 });
+  }
+
+  const conflictErr = checkPlanPageConflicts(plan);
+  if (conflictErr) {
+    return bkMsg(conflictErr, true);
+  }
+
   const e = bkAddBooks(plan, cat);
   if (e) return bkMsg(e, true);
-  ['bk-r-from', 'bk-r-to', 'bk-r-start', 'bk-r-each'].forEach(id => bkG(id).value = '');
-  bkRangePreview(); bkMsg(`${toBn(plan.length)}টি বই যোগ হয়েছে।`, false);
+
+  ['bk-r-from', 'bk-r-to', 'bk-r-start', 'bk-r-each'].forEach(id => {
+    bkG(id).value = '';
+  });
+
+  if (typeof appShowAnim === 'function') {
+    appShowAnim('বই যোগ হয়েছে।', 'success');
+  }
+  bkRangePreview();
+  bkMsg(`${toBn(plan.length)}টি বই যোগ হয়েছে।`, false);
   bkSub('list');
 }
+
 function bkCreateSingle() {
-  const no = Number(cleanNum(bkG('bk-s-no').value)), start = Number(cleanNum(bkG('bk-s-start').value)), end = Number(cleanNum(bkG('bk-s-end').value));
-  const cat = bkG('bk-s-cat').value;
-  if (!(no > 0 && start > 0 && end >= start)) return bkMsg('বই নং ও সঠিক শুরু-শেষ পাতা লিখুন।', true);
-  if (bkMode === 'receipt' && !cat) return bkMsg('জমার খাত বেছে নিন।', true);
-  const e = bkAddBooks([{ no, start, end }], cat);
+  const no = Number(cleanNum(bkG('bk-s-no').value));
+  const start = Number(cleanNum(bkG('bk-s-start').value));
+  const end = Number(cleanNum(bkG('bk-s-end').value));
+  const cat = bkG('bk-s-cat').value || '';
+
+  if (!(no > 0 && start > 0 && end >= start)) {
+    return bkMsg('বই নং ও সঠিক শুরু-শেষ পাতা লিখুন।', true);
+  }
+
+  const plan = [{ no, start, end }];
+  const conflictErr = checkPlanPageConflicts(plan);
+  if (conflictErr) {
+    return bkMsg(conflictErr, true);
+  }
+
+  const e = bkAddBooks(plan, cat);
   if (e) return bkMsg(e, true);
-  ['bk-s-no', 'bk-s-start', 'bk-s-end'].forEach(id => bkG(id).value = '');
-  bkMsg('বই যোগ হয়েছে।', false);
-  bkSub('list');
+
+  ['bk-s-no', 'bk-s-start', 'bk-s-end'].forEach(id => {
+    bkG(id).value = '';
+  });
+
+  if (typeof appShowAnim === 'function') {
+    appShowAnim('বই যোগ হয়েছে।', 'success');
+  }
+ 
 }
+
+function getReceiptCategoriesList() {
+  if (typeof db !== 'undefined' && db) {
+    if (Array.isArray(db.cats) && db.cats.length) return db.cats;
+    if (Array.isArray(db.categories) && db.categories.length) return db.categories;
+    if (Array.isArray(db.khata) && db.khata.length) return db.khata;
+    if (Array.isArray(db.khats) && db.khats.length) return db.khats;
+    if (db.settings && Array.isArray(db.settings.cats)) return db.settings.cats;
+    if (db.settings && Array.isArray(db.settings.categories)) return db.settings.categories;
+  }
+  return [];
+}
+
 
 // ---- khat (categories of this book type) ----
 function bkRenderKhat() {
@@ -2188,11 +2586,14 @@ function bkAddKhat() {
   db.categories.push({ id: (kind === 'income' ? 'inc_' : 'exp_') + Date.now() + '_' + Math.floor(Math.random() * 1000), name, type: kind });
   el.value = ''; saveDB(); bkFillCategories(); bkRenderKhat(); bkMsg('খাত যোগ হয়েছে।', false);
 }
+
+
 function bkDelKhat(id) {
   const used = (db.transactions || []).some(x => x.categoryId === id) || (db.books || []).some(b => b.categoryId === id) || (db.voucherBooks || []).some(b => b.categoryId === id);
   if (used) return bkMsg('এই খাত ব্যবহৃত আছে, মোছা যাবে না।', true);
   db.categories = db.categories.filter(c => c.id !== id);
-  saveDB(); bkFillCategories(); bkRenderKhat(); bkMsg('খাত মুছে ফেলা হয়েছে।', false);
+  appShowAnim('ডিলিট হয়েছে।', 'delete');
+  saveDB(); bkFillCategories(); bkRenderKhat();
 }
 
 // ---- book view (বইয়ের পাতা / এন্ট্রি / এডিট) ----
@@ -2224,7 +2625,6 @@ function bkRenderBook() {
 function bkHeader(b, s) {
   return `<div class="bk-info ${bkMode === 'voucher' ? 'vch' : ''}">
     <div class="bk-book-top"><span>বই ${bkLabel(b)}</span>${bkCatName(b.categoryId) ? `<span class="bk-khat">${bkEsc(bkCatName(b.categoryId))}</span>` : ''}</div>
-    <div class="bk-meta"><span>মোট পাতা: ${toBn(s.pages.length)} (ব্যবহৃত: ${toBn(s.usedCount)}, খালি: ${toBn(s.pages.length - s.usedCount)})</span><b>মোট আদায়: ${bkMoney(s.money)}</b></div>
   </div>`;
 }
 function bkBookHtml(b) {
@@ -2318,6 +2718,61 @@ function bkEntrySave() {
   if (fail.length && !ok) return em(fail.join('; '), true);
   bkOpenBook(b.id, `${toBn(ok)}টি এন্ট্রি দেওয়া হয়েছে, মোট ${bkMoney(sum)}।` + (fail.length ? ' সমস্যা: ' + fail.join('; ') : ''), 'book');
 }
+
+
+  function findKhatArray(obj) {
+  if (!obj || typeof obj !== 'object') return null;
+  const keys = ['cats', 'categories', 'khata', 'khats', 'bookCats', 'receiptCats', 'txCats'];
+  for (const k of keys) {
+    if (Array.isArray(obj[k])) return obj[k];
+  }
+  for (const val of Object.values(obj)) {
+    if (val && typeof val === 'object' && !Array.isArray(val)) {
+      for (const k of keys) {
+        if (Array.isArray(val[k])) return val[k];
+      }
+    }
+  }
+  return null;
+}
+
+function seedDefaultReceiptKhats() {
+  if (typeof db === 'undefined' || !db || !Array.isArray(db.categories)) return;
+  if (typeof bkKind !== 'function') return;
+
+  const kind = bkKind(); // সাধারণত রশিদ বইয়ের জন্য 'income'
+  const prefix = kind === 'income' ? 'inc_' : 'exp_';
+
+  const defaultNames = [
+    'অনুদান',
+    'মাসিক অনুদান',
+    'খতিব সম্মানী অনুদান',
+    'গাছপালা ও ফলমূল বিক্রি',
+    'জমা ও দান বক্স'
+  ];
+
+  let added = false;
+  defaultNames.forEach((name, idx) => {
+    const exists = db.categories.some(c => c.type === kind && String(c.name || '').trim() === name);
+    if (!exists) {
+      db.categories.push({
+        id: prefix + Date.now() + '_' + idx + '_' + Math.floor(Math.random() * 1000),
+        name,
+        type: kind
+      });
+      added = true;
+    }
+  });
+
+  if (added && typeof saveDB === 'function') {
+    saveDB();
+  }
+  if (typeof bkFillCategories === 'function') bkFillCategories();
+  if (typeof bkRenderKhat === 'function') bkRenderKhat();
+  if (typeof bkRenderList === 'function') bkRenderList();
+}
+
+setTimeout(seedDefaultReceiptKhats, 250);
 
 // ---- edit: book no and khat, page history, add/remove pages, delete book ----
 let bkStage = null; // staged edit: nothing is written until "Save"
@@ -2413,6 +2868,7 @@ function bkEditSaveAll() {
   b.bookNo = String(no); b.categoryId = s.cat;
   saveDB();
   bkStage = null; bkView = 'book'; bkDelOpen = false;
+  appShowAnim('সেভ হয়েছে।', 'success');
   bkRenderBook(); bkMsg('সংরক্ষিত হয়েছে।', false);
 }
 function bkToggleDel() { bkDelOpen = !bkDelOpen; bkRenderBook(); }
@@ -2423,6 +2879,7 @@ function bkDeleteBook() {
   if (bkMode === 'receipt') db.books = db.books.filter(x => x.id !== b.id);
   else db.voucherBooks = db.voucherBooks.filter(x => x.id !== b.id);
   saveDB(); bkDetailId = null; bkSub('list');
+  appShowAnim('ডিলিট হয়েছে।', 'delete');
   bkMsg('বই ডিলিট হয়েছে।', false);
 }
 
@@ -2436,7 +2893,9 @@ function bkEditEntry(txId) {
 function txEditStart(txId, ret) {
     const t = (db.transactions || []).find(x => x.id === txId);
     if (!t || t.type === 'transfer') return;
-    if (t.donorRef) { alert('এটি দাতা-খাতার এন্ট্রি। বদলাতে বা মুছতে দাতা-খাতার মাসের ঘর থেকে করুন।'); return; }
+   if (t.donorRef && typeof dnLoadForEdit === 'function') {
+    dnLoadForEdit(t.donorRef);
+}
     if (txEditingId) txCancelEdit(true);
     switchMainTab('transactions');
     txSwitch(t.type === 'expense' ? 'expense' : 'income');
@@ -2456,6 +2915,33 @@ function txEditStart(txId, ret) {
     txShowMsg('', false);
     window.scrollTo(0, 0);
 }
+
+// ২. দাতা ক্যালেন্ডারে এডিট লোড ও ক্লিয়ার হেল্পার:
+function dnLoadForEdit(ref) {
+    dn.bookKey = ref.bookKey;
+    dn.year = ref.year;
+    dnRefresh();
+    const m = dnFindMember(ref);
+    if (m) {
+        dnPick(m.id);
+        const mList = Array.isArray(ref.months) ? ref.months : (ref.monthIdx != null ? [ref.monthIdx] : []);
+        dn.ticks = new Set(mList);
+        dnRenderMonths();
+        dnSyncAmount();
+    }
+}
+
+function dnClearCell(ref, amount) {
+    const m = dnFindMember(ref);
+    if (!m || !m.months) return;
+    const mList = Array.isArray(ref.months) ? ref.months : (ref.monthIdx != null ? [ref.monthIdx] : []);
+    mList.forEach(idx => {
+        if (m.months[idx]) m.months[idx] = { amount: 0, receipt: true };
+    });
+    donorApi.saveStore();
+    donorApi.render();
+}
+
 function txCancelEdit(silent) {
     const ret = txEditReturn;
     txEditingId = null; txEditReturn = null;
@@ -2498,6 +2984,7 @@ function txEditDelete() {
     if (!txEditingId || !confirm('এই এন্ট্রি মুছে ফেলবেন?')) return;
     const ret = txEditReturn;
     txRemoveForEdit(txEditingId); saveDB();
+    appShowAnim('ডিলিট হয়েছে।', 'delete');
     txCancelEdit(true);
     if (ret) bkGoBook(ret.bookId, ret.mode, 'এন্ট্রি মুছে ফেলা হয়েছে।');
 }
@@ -2586,7 +3073,8 @@ function txBookChanged() {
     if (txCrossOn()) return;
     const no = fromBn(document.getElementById('tx-book').value.trim());
     const b = txBooks().find(x => String(x.bookNo) === no);
-    if (b) { document.getElementById('tx-category').value = b.categoryId; txCatSync(); }
+    const curCat = document.getElementById('tx-category').value;
+    if (b && !(curCat && dnSameGroup(b.categoryId, curCat))) { document.getElementById('tx-category').value = b.categoryId; txCatSync(); }
 }
 // Helper: find book & category matching a receipt/voucher page number
 function txFindBookByPage(pg, isIncome) {
@@ -2667,10 +3155,10 @@ function txSave() {
     const r = txEditingId ? txReplace(txEditingId, d) : txCommit(d);
     txShowMsg(r.msg, !r.ok);
     if (r.ok) {
-        ['tx-amount', 'tx-book', 'tx-page', 'tx-donor', 'tx-address', 'tx-note'].forEach(id => document.getElementById(id).value = '');
-        document.getElementById('tx-crossbook').checked = false;
-        document.getElementById('tx-advance').checked = false;
-        txAfterEditSave();
+        appShowAnim(txKind === 'expense' ? 'খরচ সেভ হয়েছে।' : 'জমা হয়েছে', 'success');
+        const wasEditing = !!txEditingId;
+        txResetForm();
+        if (wasEditing) txAfterEditSave();
     }
 }
 // Save one income/expense entry from plain data (used by the form and by AI direct entry). Same rules for both.
@@ -2688,14 +3176,14 @@ function txCommit(d) {
     const hasBook = d.bookNo !== null && d.bookNo !== undefined && String(d.bookNo).trim() !== '';
     if (isCash && !d.noReceipt && (isIncome || hasBook)) {
         book = (isIncome ? db.books : db.voucherBooks).find(b => String(b.bookNo) === String(d.bookNo));
-        if (!book) return { ok: false, msg: `${isIncome ? 'রসিদ' : 'ভাউচার'} বই ${toBn(d.bookNo || '?')} পাওয়া যায়নি।` };
+        if (!book) return { ok: false, msg: `${isIncome ? 'রশিদ' : 'ভাউচার'} বই ${toBn(d.bookNo || '?')} পাওয়া যায়নি।` };
         pageNo = d.pageNo;
         if (!isNaN(pageNo) && pageNo && !(book.pages || []).includes(pageNo)) return { ok: false, msg: `পাতা ${toBn(pageNo)} এই বইয়ে নেই।` };
-        if (!d.crossBook && book.categoryId !== d.cat) return { ok: false, msg: 'এই বই অন্য খাতের। ক্রসবুক চালু করুন।' };
+        if (!d.crossBook && !dnSameGroup(book.categoryId, d.cat)) return { ok: false, msg: 'এই বই অন্য খাতের। ক্রসবুক চালু করুন।' };
         hasPage = !isNaN(pageNo) && pageNo;
         if (hasPage && (isIncome ? db.receiptEntries : db.voucherEntries).some(e => e.bookId === book.id && Number(e.pageNo) === pageNo))
             return { ok: false, msg: `বই ${toBn(d.bookNo)}-এর পাতা ${toBn(pageNo)} আগে থেকেই ব্যবহৃত।` };
-        if (isIncome && !hasPage) return { ok: false, msg: 'রসিদের জন্য পাতা নম্বর লিখুন।' };
+        if (isIncome && !hasPage) return { ok: false, msg: 'রশিদের জন্য পাতা নম্বর লিখুন।' };
     }
 
     const txId = 'tx_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
@@ -2724,7 +3212,7 @@ function txCommit(d) {
         if (isIncome) db.receiptEntries.push(row); else db.voucherEntries.push(row);
     }
     saveDB();
-    return { ok: true, msg: 'সেভ হয়েছে।' };
+    return { ok: true };
 }
 document.addEventListener('DOMContentLoaded', () => { document.getElementById('tx-date').value = new Date().toISOString().slice(0, 10); txSwitch('income'); });
 </script>
@@ -2742,13 +3230,14 @@ function stDesc(t, withAmount) {
         .filter(p => p !== '').join(', ');
 }
 function stBookLabel(t) {
-    if (!t.bookNo) return '';
-    return t.type === 'expense' ? 'ভাউ-' + toBn(t.bookNo) : toBn(t.bookNo);
+    const p = t.pageNo != null && t.pageNo !== '' ? toBn(t.pageNo) : '';
+    if (!p) return '';
+    return t.type === 'expense' ? `V-${p}` : p;
 }
+
 function stAccTag(t) {
     const parts = [];
     if (t.accountId) parts.push(accName(t.accountId));
-    if (t.crossBook) parts.push('ক্রসবুক');
     if (t.isAdvance) parts.push('অগ্রিম');
     return parts.length ? `<div class="text-[10px] text-slate-500">${parts.join(' · ')}</div>` : '';
 }
@@ -3011,29 +3500,29 @@ function stRenderRowCells(dateText, bookText, descHtml, inc, amount, bal, sel, e
 function stRenderGroups(rows, body, step, sel) {
     const groups = new Map();
     rows.forEach(t => {
-        const key = [t.type, t.categoryId, t.bookNo || '', t.accountId || t.mode || 'cash', t.crossBook ? 'x' : '', t.isAdvance ? 'a' : '', (t.donorName || '').trim(), (t.donorAddress || '').trim(), (t.note || '').trim()].join('|');
-        if (!groups.has(key)) groups.set(key, { first: t, list: [], sum: 0 });
-        const g = groups.get(key); g.list.push(t); g.sum += Number(t.amount || 0);
+        // গুচ্ছমোডে শুধু ধরন (জমা/খরচ), খাত ও মাধ্যম অনুযায়ী গ্রুপ হবে
+        const key = [t.type, t.categoryId || 'uncat', stTxMode(t)].join('|');
+        if (!groups.has(key)) groups.set(key, { first: t, sum: 0 });
+        const g = groups.get(key);
+        g.sum += Number(t.amount || 0);
     });
     groups.forEach(g => {
-        const t = g.first, n = g.list.length;
-        const pages = g.list.filter(x => x.pageNo).length;
-        const title = stDesc(t, false) + (n > 1 ? ` (${toBn(pages || n)} পাতা)` : '');
+        const t = g.first;
         const inc = t.type === 'income';
         const bal = step(inc ? g.sum : -g.sum);
         const rowSel = Object.assign({}, sel, { _rowMode: stTxMode(t) });
-        body.insertAdjacentHTML('beforeend', stRenderRowCells(n === 1 ? t.date : '', stBookLabel(t), `${title}${stAccTag(t)}`, inc, g.sum, bal, rowSel));
+        // গুচ্ছমোডে তারিখ ('') এবং রশিদ/ভাউচার ('') ফাঁকা থাকবে, শুধু খাতের নাম দেখাবে
+        body.insertAdjacentHTML('beforeend', stRenderRowCells('', '', stCatName(t.categoryId), inc, g.sum, bal, rowSel));
     });
 }
 
 function stRenderEntries(rows, body, step, sel) {
     rows.forEach(t => {
         const inc = t.type === 'income';
-        const page = t.pageNo ? ` · পাতা ${toBn(t.pageNo)}` : '';
         const bal = step(inc ? Number(t.amount || 0) : -Number(t.amount || 0));
         const btn = stEditOn ? `<button type="button" onclick="stEdit('${t.id}')" class="text-[11px] px-2 py-1 rounded bg-purple-600 text-white font-bold">এডিট</button>` : '';
         const rowSel = Object.assign({}, sel, { _rowMode: stTxMode(t) });
-        body.insertAdjacentHTML('beforeend', stRenderRowCells(t.date, `${stBookLabel(t)}${page}`, `${stDesc(t, false)}${stAccTag(t)}`, inc, t.amount, bal, rowSel, btn));
+        body.insertAdjacentHTML('beforeend', stRenderRowCells(t.date, stBookLabel(t), `${stDesc(t, false)}${stAccTag(t)}`, inc, t.amount, bal, rowSel, btn));
     });
 }
 
@@ -3144,6 +3633,7 @@ function seSave() {
     });
     saveDB();
     document.getElementById('header-mosque-name').textContent = db.settings.mosqueName;
+    appShowAnim('সেভ হয়েছে।', 'success');
     seMsg('সেটিংস সেভ হয়েছে।', false);
 }
 function seBackup() {
@@ -3210,6 +3700,7 @@ function acDelete(id) {
     if (!confirm('এই অ্যাকাউন্ট মুছবেন?')) return;
     db.accounts = (db.accounts || []).filter(a => a.id !== id);
     saveDB(); acRender(); txFillAccounts();
+    appShowAnim('ডিলিট হয়েছে।', 'delete');
 }
 function acRender() {
     stSyncMfsBox();
@@ -3294,7 +3785,7 @@ function aiKeyAction() {
     }
     const v = document.getElementById('ai-key-input').value.trim();
     if (!v) {
-        window.open('https://aistudio.google.com/app/apikey', '_blank', 'noopener');
+        window.open('https://aistudio.google.com/api-keys', '_blank', 'noopener');
         aiKeyMsg('Google AI Studio খোলা হয়েছে। সেখান থেকে key কপি করে এই ঘরে বসান, তারপর Save চাপুন।', false);
         return;
     }
@@ -3690,6 +4181,7 @@ function noteDelete(id) {
     db.roughNotes = (db.roughNotes || []).filter(x => x.id !== id);
     if (noteEditingId === id) noteClear();
     saveDB(); noteRender();
+    appShowAnim('ডিলিট হয়েছে।', 'delete');
 }
 function noteRender() {
     const box = document.getElementById('note-list');
@@ -5558,8 +6050,8 @@ function mcFormKindSet(kind) {
     const inn = kind === 'in';
     mcF('tab-in').className = 'px-3 py-1.5 rounded-lg ' + (inn ? 'bg-white text-emerald-800 shadow-sm' : 'text-slate-700');
     mcF('tab-out').className = 'px-3 py-1.5 rounded-lg ' + (!inn ? 'bg-white text-rose-700 shadow-sm' : 'text-slate-700');
-    mcF('lbl-no').textContent = inn ? 'রসিদ নাম্বার' : 'ভাউচার নাম্বার';
-    mcF('no').placeholder = inn ? 'রসিদ নং' : 'ভাউচার নং';
+    mcF('lbl-no').textContent = inn ? 'রশিদ নাম্বার' : 'ভাউচার নাম্বার';
+    mcF('no').placeholder = inn ? 'রশিদ নং' : 'ভাউচার নং';
     mcF('title').textContent = (inn ? 'জমা' : 'খরচ') + (mcEditId ? ' এডিট' : ' এন্ট্রি');
     mcF('title').className = 'text-base font-bold ' + (inn ? 'text-emerald-800' : 'text-rose-700');
     mcF('save-btn').className = 'h-12 rounded-xl text-white text-sm font-bold ' + (inn ? 'bg-emerald-700 hover:bg-emerald-800' : 'bg-rose-700 hover:bg-rose-800');
@@ -5794,14 +6286,13 @@ function attachPinchZoom(viewportId, targetId, options = {}) {
     }, { passive: true });
 }
 
-/* স্টেটমেন্ট, লেজার, রশিদ বই ও ভাউচার বই, মাসভিত্তিক অনুদানদাতা, খতিব সম্মানী দাতা ও মাসভিত্তিক খরচ */
+/* স্টেটমেন্ট,  রশিদ বই ও ভাউচার বই, মাসিক অনুদান তালিকা, খতিব সম্মানী অনুদান তালিকা ও মাসভিত্তিক খরচ */
 function initAllReportPinchZoom() {
     const targets = [
         ['stmt-viewport', 'stmt-pinch-target'],               // স্টেটমেন্ট
-        ['ledger-viewport', 'ledger-pinch-target'],           // লেজার
         ['rvp-viewport', 'rvp-pinch-target'],                 // রশিদ বই ও ভাউচার বই
-        ['mdonor-viewport', 'mdonor-pinch-target'],           // মাসভিত্তিক অনুদানদাতা
-        ['khatib-viewport', 'khatib-pinch-target'],           // খতিব সম্মানী দাতা
+        ['mdonor-viewport', 'mdonor-pinch-target'],           // মাসিক অনুদান তালিকা
+        ['khatib-viewport', 'khatib-pinch-target'],           // খতিব সম্মানী অনুদান তালিকা
         ['mexp-viewport', 'mexp-pinch-target']                // মাসভিত্তিক খরচ
     ];
 
@@ -6195,11 +6686,11 @@ if (typeof lgBack === 'function') {
 
     const BOOK_CONFIG = {
       donation: {
-        title: 'অনুদানদাতা তালিকা',
+        title: 'মাসিক অনুদান তালিকা',
         defaultFixed: 100
       },
       khatib: {
-        title: 'খতিব সাহেবের সম্মানী দাতা তালিকা',
+        title: 'খতিব সম্মানী অনুদান তালিকা',
         defaultFixed: 500
       }
     };
@@ -6477,28 +6968,48 @@ if (typeof lgBack === 'function') {
       });
       return Array.from(counts.entries()).map(([name, count]) => ({ name, count }));
     }
+function escapeAttr(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
 
-    function openCombo(listId, query, inputId) {
-      const listEl = document.getElementById(listId);
-      const houses = getExistingHouses();
-      const q = (query || '').trim().toLowerCase();
-      const filtered = q ? houses.filter(h => h.name.toLowerCase().includes(q)) : houses;
+function openCombo(listId, query, inputId) {
+  const listEl = document.getElementById(listId);
+  if (!listEl) return;
 
-      if (filtered.length === 0) {
-        listEl.innerHTML = `<div class="combo-item" style="color:#6b7280; cursor:default;">কোনো সংরক্ষিত বাড়ী পাওয়া যায়নি</div>`;
-      } else {
-        listEl.innerHTML = filtered.map(h => `
-          <div class="combo-item"
-               onmousedown="event.preventDefault(); pickComboValue('${inputId}', '${listId}', ${JSON.stringify(h.name)})"
-               onclick="pickComboValue('${inputId}', '${listId}', ${JSON.stringify(h.name)})">
-            <span>${h.name}</span>
-            <span style="font-size:11px; color:#6b7280;">${toBengaliDigits(h.count)} জন</span>
-          </div>
-        `).join('');
-      }
-      listEl.classList.add('open');
-    }
+  const houses = getExistingHouses();
+  const q = (query || '').trim().toLowerCase();
+  const filtered = q ? houses.filter(h => h.name.toLowerCase().includes(q)) : houses;
 
+  if (filtered.length === 0) {
+    listEl.innerHTML = `<div class="combo-item" style="color:#6b7280; cursor:default;">কোনো সংরক্ষিত বাড়ী পাওয়া যায়নি</div>`;
+  } else {
+    listEl.innerHTML = '';
+    filtered.forEach(h => {
+      const item = document.createElement('div');
+      item.className = 'combo-item';
+      item.dataset.value = h.name;
+      item.innerHTML = `
+        <span>${escapeAttr(h.name)}</span>
+        <span style="font-size:11px; color:#6b7280;">${toBengaliDigits(h.count)} জন</span>
+      `;
+      const selectHandler = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        pickComboValue(inputId, listId, h.name);
+      };
+      item.addEventListener('mousedown', selectHandler);
+      item.addEventListener('click', selectHandler);
+      listEl.appendChild(item);
+    });
+  }
+
+  listEl.classList.add('open');
+}
     function toggleCombo(e, listId, inputId) {
       e.stopPropagation();
       const listEl = document.getElementById(listId);
@@ -7144,32 +7655,52 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>
 
 <script>
+  
 // ===== Donor calendar in the entry form (মাসিক অনুদান / খতিব সাহেবের সম্মানী) =====
-const DN_BOOK = { 'মাসিক অনুদান': 'donation', 'খতিব সাহেবের সম্মানী': 'khatib' };
+const DN_BOOK = { 'মাসিক অনুদান': 'donation', 'খতিব সম্মানী অনুদান': 'khatib', 'খতিব সাহেবের সম্মানী': 'khatib' };
+// এই চারটি খাত একই বইয়ের পরিবারভুক্ত: ক্রস-বুক ছাড়াই একটি অন্যটির বইয়ে জমা হতে পারবে
+const DN_GROUP = ['অনুদান', 'মাসিক অনুদান', 'খতিব সম্মানী অনুদান', 'খতিব সাহেবের সম্মানী'];
+function dnSameGroup(catA, catB) {
+    if (!catA || !catB) return false;
+    if (catA === catB) return true;
+    return DN_GROUP.includes(txCatName(catA).trim()) && DN_GROUP.includes(txCatName(catB).trim());
+}
 const DN_MONTH_NAMES = ['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
-let dn = { bookKey: null, member: null, year: null, ticks: new Set() };
+let dn = { bookKey: null, member: null, year: null, selectedHouse: '', ticks: new Set() };
 const dnPad = n => String(n).padStart(2, '0');
 const dnStoreBook = key => donorApi.store()[key];
 function dnActiveCategory() { const id = document.getElementById('tx-category').value; return txCatName(id); }
 function dnMembersOf(key, yr) { const b = dnStoreBook(key); return (b && b.lists[yr]) || []; }
+
+function dnCloseAllLists() {
+    ['serial', 'name', 'house'].forEach(k => {
+        const b = document.getElementById('dn-sug-' + k);
+        if (b) b.classList.add('hidden');
+    });
+}
+
 function dnEnsurePanel() {
     if (document.getElementById('dn-panel')) return;
     const cat = document.getElementById('tx-category');
     const panel = document.createElement('div');
     panel.id = 'dn-panel';
-    panel.className = 'hidden mt-3 border border-emerald-200 bg-emerald-50/50 rounded-2xl p-3 space-y-3';
+    panel.className = 'hidden mt-3 border border-emerald-200 bg-emerald-50/50 rounded-2xl p-3 space-y-3 max-w-full overflow-x-clip';
     panel.innerHTML = `
-      <div class="text-sm font-bold text-emerald-800" id="dn-title">অনুদানদাতার ক্যালেন্ডার</div>
-      <div class="grid grid-cols-3 gap-2 text-sm">
-        ${['serial','name','house'].map(k => `<div class="relative">
-          <label class="block text-[11px] font-bold text-slate-600 mb-1">${{serial:'নং',name:'নাম',house:'বাড়ি'}[k]}</label>
-          <div class="flex h-10 border border-slate-300 rounded-xl bg-white overflow-hidden">
-            <input id="dn-${k}" type="text" autocomplete="off" inputmode="${k==='serial'?'numeric':'text'}" oninput="dnSearch('${k}')" placeholder="${{serial:'নং লিখুন',name:'নাম লিখুন',house:'বাড়ি লিখুন'}[k]}" class="flex-1 min-w-0 px-2 bg-transparent outline-none">
-            <button type="button" onclick="dnToggleList('${k}')" class="px-2 text-slate-500" aria-label="তালিকা">▾</button>
-          </div>
-          <div id="dn-sug-${k}" class="dn-sug hidden"></div></div>`).join('')}
+      <div class="text-sm font-bold text-emerald-800 truncate" id="dn-title">অনুদানদাতার ক্যালেন্ডার</div>
+      <div class="relative dn-combo-wrap w-full min-w-0">
+        <div class="grid grid-cols-[62px_minmax(0,1fr)_minmax(0,1fr)] gap-1.5 w-full min-w-0 text-sm">
+          ${['serial','name','house'].map(k => `<div class="min-w-0">
+            <label class="block text-[11px] font-bold text-slate-600 mb-1 truncate">${{serial:'নং',name:'নাম',house:'বাড়ি'}[k]}</label>
+            <div class="flex h-10 w-full min-w-0 border border-emerald-400 rounded-xl bg-white overflow-hidden">
+              <input id="dn-${k}" type="text" autocomplete="off" inputmode="${k==='serial'?'numeric':'text'}" onclick="dnOpenList('${k}', true)" onfocus="dnOpenList('${k}', true)" oninput="dnSearch('${k}')" placeholder="${{serial:'নং',name:'নাম লিখুন',house:'বাড়ি'}[k]}" class="flex-1 w-full min-w-0 px-2 bg-transparent outline-none text-[13px] truncate">
+              <button type="button" onmousedown="event.preventDefault(); event.stopPropagation(); dnToggleList('${k}')" class="px-1.5 text-emerald-700 shrink-0" aria-label="তালিকা">▾</button>
+            </div>
+          </div>`).join('')}
+        </div>
+        <div id="dn-sug-serial" class="dn-sug hidden"></div>
+        <div id="dn-sug-name" class="dn-sug hidden"></div>
+        <div id="dn-sug-house" class="dn-sug hidden"></div>
       </div>
-      <div id="dn-card" class="hidden rounded-xl border border-emerald-300 bg-white p-3 text-sm"></div>
       <div class="flex items-center justify-between gap-2 text-sm">
         <span id="dn-fixed" class="text-slate-700"></span>
         <select id="dn-year" onchange="dnYearChanged()" class="h-9 border border-slate-300 rounded-xl px-2 bg-white"></select>
@@ -7177,19 +7708,129 @@ function dnEnsurePanel() {
       <div class="text-[12px] font-bold text-slate-700">মাস নির্বাচন করুন (টিক দিন):</div>
       <div id="dn-months" class="grid grid-cols-3 gap-2"></div>
       <div id="dn-sum" class="text-sm font-bold text-emerald-800"></div>`;
+
     const row = cat.parentElement.parentElement;
     row.parentElement.insertBefore(panel, row.nextSibling);
+
+    if (!window._dnOutsideBound) {
+        window._dnOutsideBound = true;
+        document.addEventListener('click', (e) => {
+            const wrap = document.querySelector('.dn-combo-wrap');
+            if (wrap && !wrap.contains(e.target)) {
+                dnCloseAllLists();
+            }
+        });
+    }
+
     const style = document.createElement('style');
-    style.textContent = '.dn-sug{position:absolute;left:0;right:0;top:100%;z-index:30;background:#fff;border:1px solid #cbd5e1;border-radius:10px;max-height:180px;overflow:auto;box-shadow:0 8px 20px rgba(0,0,0,.08);margin-top:4px}.dn-sug button{display:block;width:100%;text-align:left;padding:7px 10px;font-size:13px;border-bottom:1px solid #f1f5f9}.dn-sug button:hover{background:#ecfdf5}.dn-m{display:flex;align-items:center;gap:6px;border:1px solid #d1fae5;border-radius:10px;padding:6px 8px;background:#fff;font-size:13px}.dn-m.paid{background:#f1f5f9;color:#64748b}';
+    style.textContent = `
+      #dn-panel, #dn-panel * { box-sizing: border-box; }
+      .dn-sug {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: calc(100% + 4px);
+        width: 100%;
+        max-width: 100%;
+        z-index: 40;
+        background: #fff;
+        border: 1.5px solid #10b981;
+        border-radius: 12px;
+        max-height: 240px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.12);
+      }
+      .dn-sug button {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        text-align: left;
+        padding: 9px 12px;
+        font-size: 13.5px;
+        border-bottom: 1px solid #f1f5f9;
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+      .dn-sug button:hover { background: #ecfdf5; }
+      .dn-house-row {
+        display: flex !important;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .dn-house-title { font-weight: 600; color: #0f172a; min-width: 0; overflow-wrap: anywhere; }
+      .dn-house-badge {
+        background: #f1f5f9;
+        color: #475569;
+        font-size: 11.5px;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 6px;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      .dn-member-row {
+        display: flex !important;
+        align-items: baseline;
+        gap: 6px;
+        line-height: 1.4;
+      }
+      .dn-member-serial { font-weight: 700; color: #047857; white-space: nowrap; flex-shrink: 0; }
+      .dn-member-dash { color: #64748b; flex-shrink: 0; }
+      .dn-member-name { font-weight: 600; color: #0f172a; min-width: 0; overflow-wrap: anywhere; }
+      .dn-member-house { font-weight: 400; color: #64748b; font-size: 12px; }
+      .dn-m { display:flex; align-items:center; gap:6px; border:1px solid #d1fae5; border-radius:10px; padding:6px 8px; background:#fff; font-size:13px; }
+      .dn-m.paid { background:#f1f5f9; color:#94a3b8; border-color:#e2e8f0; cursor:not-allowed; }
+    `;
     document.head.appendChild(style);
 }
-document.addEventListener('click', e => { if (!e.target.closest || !e.target.closest('.relative')) ['serial','name','house'].forEach(k => { const b = document.getElementById('dn-sug-' + k); if (b) b.classList.add('hidden'); }); });
+
+function dnOpenList(kind, showAllOnOpen = false) {
+    ['serial', 'name', 'house'].forEach(k => {
+        if (k !== kind) {
+            const b = document.getElementById('dn-sug-' + k);
+            if (b) b.classList.add('hidden');
+        }
+    });
+    const inp = document.getElementById('dn-' + kind);
+    const query = showAllOnOpen ? '' : (inp ? inp.value : '');
+    dnRenderList(kind, dnMatches(kind, query).slice(0, 200));
+}
+
+function dnToggleList(kind) {
+    const box = document.getElementById('dn-sug-' + kind);
+    if (!box) return;
+    if (!box.classList.contains('hidden')) {
+        box.classList.add('hidden');
+        return;
+    }
+    dnOpenList(kind, true);
+}
+
+function dnPick(id) {
+    const m = dnMembersOf(dn.bookKey, dn.year).find(x => x.id === id);
+    if (!m) return;
+    dn.member = m;
+    dn.selectedHouse = (m.house || '').trim();
+    dn.ticks = new Set();
+
+    document.getElementById('dn-serial').value = donorApi.toBn(m.serial);
+    document.getElementById('dn-name').value = m.name || '';
+    document.getElementById('dn-house').value = m.house || '';
+
+    dnCloseAllLists();
+
+    dnRenderMonths();
+    dnSyncAmount();
+}
+
 function dnRefresh() {
     dnEnsurePanel();
     const panel = document.getElementById('dn-panel');
     const key = txKind === 'income' ? DN_BOOK[dnActiveCategory()] : null;
-    if (!key) { panel.classList.add('hidden'); dn = { bookKey: null, member: null, year: null, ticks: new Set() }; return; }
-    if (dn.bookKey !== key) { dn = { bookKey: key, member: null, year: null, ticks: new Set() }; }
+    if (!key) { panel.classList.add('hidden'); dn = { bookKey: null, member: null, year: null, selectedHouse: '', ticks: new Set() }; return; }
+    if (dn.bookKey !== key) { dn = { bookKey: key, member: null, year: null, selectedHouse: '', ticks: new Set() }; }
     panel.classList.remove('hidden');
     document.getElementById('dn-title').textContent = `অনুদানদাতার ক্যালেন্ডার · ${dnActiveCategory()}`;
     const yrs = Object.keys(dnStoreBook(key).lists);
@@ -7198,48 +7839,46 @@ function dnRefresh() {
     sel.innerHTML = yrs.map(y => `<option value="${y}" ${y === dn.year ? 'selected' : ''}>${y}</option>`).join('');
     dnRenderMonths();
 }
+
 function dnYearChanged() {
     dn.year = document.getElementById('dn-year').value; dn.ticks = new Set();
     if (dn.member) { const m = dnMembersOf(dn.bookKey, dn.year).find(x => x.id === dn.member.id); dn.member = m || null; }
     dnRenderCard(); dnRenderMonths(); dnSyncAmount();
 }
-function dnMatches(kind, q) {
-    const members = dnMembersOf(dn.bookKey, dn.year);
-    q = (q || '').trim().toLowerCase();
-    if (!q) return members;
-    if (kind === 'serial') return members.filter(m => String(m.serial).includes(fromBn(q)));
-    if (kind === 'name') return members.filter(m => (m.name || '').toLowerCase().includes(q));
-    return members.filter(m => (m.house || '').toLowerCase().includes(q));
-}
-function dnRenderList(kind, list) {
-    const box = document.getElementById('dn-sug-' + kind);
-    if (!list.length) { box.innerHTML = '<div class="px-3 py-2 text-[12px] text-slate-500">কোনো সদস্য নেই</div>'; box.classList.remove('hidden'); return; }
-    box.innerHTML = list.map(m => `<button type="button" onclick="dnPick('${m.id}')"><b>${donorApi.toBn(m.serial)}</b> · ${m.name} · ${m.house || ''} · ৳ ${donorApi.toBn(m.fixed || 0)}</button>`).join('');
-    box.classList.remove('hidden');
-}
+
 function dnSearch(kind) {
     const q = document.getElementById('dn-' + kind).value;
+    if (kind === 'house') {
+        if (!q.trim()) {
+            dn.selectedHouse = '';
+        } else {
+            const exact = dnHousesOf(dn.bookKey, dn.year).find(h => h.name.toLowerCase() === q.trim().toLowerCase());
+            dn.selectedHouse = exact ? exact.name : q.trim();
+        }
+    }
     dnRenderList(kind, dnMatches(kind, q).slice(0, 200));
 }
-function dnToggleList(kind) {
-    const box = document.getElementById('dn-sug-' + kind);
-    if (!box.classList.contains('hidden')) { box.classList.add('hidden'); return; }
-    ['serial', 'name', 'house'].forEach(k => { if (k !== kind) document.getElementById('dn-sug-' + k).classList.add('hidden'); });
-    dnRenderList(kind, dnMatches(kind, document.getElementById('dn-' + kind).value).slice(0, 200));
+
+function dnRenderMonths() {
+    const box = document.getElementById('dn-months');
+    if (!box) return;
+    const m = dn.member;
+    document.getElementById('dn-fixed').textContent = m ? `ধার্য: ৳ ${donorApi.toBn(m.fixed || 0)}` : 'সদস্য নির্বাচন করুন';
+    box.innerHTML = DN_MONTH_NAMES.map((name, i) => {
+        const cell = m && m.months ? m.months[i] : null;
+        const paid = !!(cell && cell.amount > 0);
+        const on = !paid && dn.ticks.has(i);
+        return `<label class="dn-m ${paid ? 'paid' : ''}">
+          <input type="checkbox" ${paid ? 'disabled' : ''} ${on ? 'checked' : ''} onchange="dnTick(${i})">
+          <span>${name}</span>
+        </label>`;
+    }).join('');
 }
-function dnPick(id) {
-    const m = dnMembersOf(dn.bookKey, dn.year).find(x => x.id === id);
-    if (!m) return;
-    dn.member = m; dn.ticks = new Set();
-    document.getElementById('dn-serial').value = donorApi.toBn(m.serial);
-    document.getElementById('dn-name').value = m.name || '';
-    document.getElementById('dn-house').value = m.house || '';
-    ['serial', 'name', 'house'].forEach(k => document.getElementById('dn-sug-' + k).classList.add('hidden'));
-    dnRenderCard();
-    dnRenderMonths(); dnSyncAmount();
-}
+
 function dnRenderCard() {
-    const box = document.getElementById('dn-card'); const m = dn.member;
+    const box = document.getElementById('dn-card');
+    if (!box) return;
+    const m = dn.member;
     if (!m) { box.classList.add('hidden'); box.innerHTML = ''; return; }
     box.classList.remove('hidden');
     box.innerHTML = `<div class="text-[11px] font-bold text-emerald-700 mb-1">সদস্য যাচাই করুন</div>
@@ -7250,6 +7889,7 @@ function dnRenderCard() {
         <div><span class="text-slate-500">ধার্য (${donorApi.toBn(dn.year)}):</span> <b>৳ ${donorApi.toBn(m.fixed || 0)}</b></div>
       </div>`;
 }
+
 function dnTick(i) {
     if (!dn.member) return;
     const cell = (dn.member.months || [])[i];
@@ -7257,67 +7897,237 @@ function dnTick(i) {
     dn.ticks.has(i) ? dn.ticks.delete(i) : dn.ticks.add(i);
     dnRenderMonths(); dnSyncAmount();
 }
-function dnRenderMonths() {
-    const box = document.getElementById('dn-months'); if (!box) return;
-    const m = dn.member;
-    document.getElementById('dn-fixed').textContent = m ? `ধার্য: ৳ ${donorApi.toBn(m.fixed || 0)}` : 'সদস্য নির্বাচন করুন';
-    box.innerHTML = DN_MONTH_NAMES.map((name, i) => {
-        const cell = m && m.months ? m.months[i] : null;
-        const paid = !!(cell && cell.amount > 0);
-        const on = dn.ticks.has(i);
-        return `<label class="dn-m ${paid ? 'paid' : ''}">
-          <input type="checkbox" ${paid ? 'disabled' : ''} ${on ? 'checked' : ''} onchange="dnTick(${i})">
-          <span>${name}</span>${paid ? `<span class="ml-auto text-[10px]">দেওয়া আছে · ৳ ${donorApi.toBn(cell.amount)}</span>` : ''}</label>`;
-    }).join('');
-}
+
 function dnSyncAmount() {
     const m = dn.member, n = dn.ticks.size, total = m ? n * (Number(m.fixed) || 0) : 0;
     document.getElementById('dn-sum').textContent = m ? `মোট: ${donorApi.toBn(n)} মাস · ৳ ${donorApi.toBn(total)}` : '';
     if (m && n) document.getElementById('tx-amount').value = donorApi.toBn(total);
 }
+
 function dnReady() {
     const panel = document.getElementById('dn-panel');
     return !!(panel && !panel.classList.contains('hidden') && dn.member && dn.ticks.size > 0 && txKind === 'income');
 }
+
+function dnEsc(s) {
+    return String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+function dnHousesOf(key, yr) {
+    const members = dnMembersOf(key, yr);
+    const counts = new Map();
+    members.forEach(m => {
+        const h = (m.house || '').trim();
+        if (h) counts.set(h, (counts.get(h) || 0) + 1);
+    });
+    return Array.from(counts.entries()).map(([name, count]) => ({ name, count }));
+}
+
+function dnMatches(kind, q) {
+    let members = dnMembersOf(dn.bookKey, dn.year);
+    q = (q || '').trim().toLowerCase();
+
+    if (kind === 'house') {
+        const houses = dnHousesOf(dn.bookKey, dn.year);
+        return q ? houses.filter(h => h.name.toLowerCase().includes(q)) : houses;
+    }
+
+    // বাড়ী সিলেক্ট করা থাকলে নাম ও নং ড্রপডাউনে শুধু ঐ বাড়ীর সদস্যরাই ফিল্টার হয়ে দেখাবে
+    const activeHouse = (dn.selectedHouse || '').trim().toLowerCase();
+    if (activeHouse) {
+        members = members.filter(m => (m.house || '').trim().toLowerCase() === activeHouse);
+    }
+
+    if (!q) return members;
+    if (kind === 'serial') {
+        const bnQ = fromBn(q);
+        return members.filter(m => String(m.serial).includes(bnQ));
+    }
+    return members.filter(m =>
+        (m.name || '').toLowerCase().includes(q) ||
+        (m.house || '').toLowerCase().includes(q) ||
+        String(m.serial).includes(fromBn(q))
+    );
+}
+
+function dnPickHouse(houseName) {
+    dn.member = null;
+    dn.selectedHouse = (houseName || '').trim();
+    dn.ticks = new Set();
+
+    const serialEl = document.getElementById('dn-serial');
+    const nameEl = document.getElementById('dn-name');
+    const houseEl = document.getElementById('dn-house');
+    if (serialEl) serialEl.value = '';
+    if (nameEl) nameEl.value = '';
+    if (houseEl) houseEl.value = dn.selectedHouse;
+
+    dnCloseAllLists();
+
+    dnRenderMonths();
+    dnSyncAmount();
+}
+
+function dnRenderList(kind, list) {
+    const box = document.getElementById('dn-sug-' + kind);
+    if (!box) return;
+
+    if (!list.length) {
+        box.innerHTML = `<div class="px-3 py-2 text-[12px] text-slate-500">${kind === 'house' ? 'কোনো বাড়ী নেই' : 'কোনো সদস্য নেই'}</div>`;
+        box.classList.remove('hidden');
+        return;
+    }
+
+    box.innerHTML = '';
+
+    if (kind === 'house') {
+        list.forEach(h => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'dn-house-row';
+            btn.innerHTML = `
+                <span class="dn-house-title">${dnEsc(h.name)}</span>
+                <span class="dn-house-badge">${dnEsc(donorApi.toBn(h.count))} জন</span>
+            `;
+            btn.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                dnPickHouse(h.name);
+            });
+            box.appendChild(btn);
+        });
+    } else {
+        // নং ও নাম ড্রপডাউন: "৫৫ — মোঃ ইউসুফ ভেন্ডার (ইউসুফ ভেন্ডার বাড়ি)" ফরম্যাট
+        list.forEach(m => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'dn-member-row';
+            const housePart = (m.house || '').trim() ? ` <span class="dn-member-house">(${dnEsc(m.house.trim())})</span>` : '';
+            btn.innerHTML = `
+                <span class="dn-member-serial">${dnEsc(donorApi.toBn(m.serial))}</span>
+                <span class="dn-member-dash">—</span>
+                <span class="dn-member-name">${dnEsc(m.name || '')}${housePart}</span>
+            `;
+            btn.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                dnPick(m.id);
+            });
+            box.appendChild(btn);
+        });
+    }
+
+    box.classList.remove('hidden');
+}
+
 function dnCommit(d) {
     const m = dn.member, key = dn.bookKey;
     const fixed = Number(m.fixed) || 0;
     if (!(fixed > 0)) return txShowMsg('এই সদস্যের ধার্য টাকা নির্ধারিত নেই। সদস্য তালিকায় ধার্য লিখুন।', true);
+
     const bookNo = fromBn(document.getElementById('tx-book').value).trim();
-    const startPage = Number(fromBn(document.getElementById('tx-page').value).trim());
+    const pageNo = Number(fromBn(document.getElementById('tx-page').value).trim());
     if (!bookNo) return txShowMsg('রশিদ বই নং লিখুন। রশিদ নং ছাড়া জমা সেভ হয় না।', true);
-    if (!(startPage > 0)) return txShowMsg('রশিদ পাতা নং লিখুন। রশিদ নং ছাড়া জমা সেভ হয় না।', true);
+    if (!(pageNo > 0)) return txShowMsg('রশিদ পাতা নং লিখুন। রশিদ নং ছাড়া জমা সেভ হয় না।', true);
+
     const book = db.books.find(b => String(b.bookNo) === bookNo);
     if (!book) return txShowMsg(`রশিদ বই ${toBn(bookNo)} পাওয়া যায়নি।`, true);
-    if (book.categoryId !== d.cat) return txShowMsg('এই বই অন্য খাতের। খাত মিলিয়ে নিন।', true);
+    if (!dnSameGroup(book.categoryId, d.cat)) return txShowMsg('এই বই অন্য খাতের। খাত মিলিয়ে নিন।', true);
+
     if (!m.months) m.months = Array.from({ length: 12 }, () => ({ amount: 0, receipt: true }));
     const months = [...dn.ticks].sort((a, b) => a - b);
-    if (months.some(i => m.months[i] && m.months[i].amount > 0)) return txShowMsg('কিছু মাস আগে থেকেই দেওয়া আছে। আবার টিক দিয়ে চেষ্টা করুন।', true);
-    // each ticked month takes the next page of the book; check all of them before writing anything
-    const pages = months.map((_, k) => startPage + k);
-    const used = new Set(db.receiptEntries.filter(e => e.bookId === book.id).map(e => Number(e.pageNo)));
-    const bad = pages.find(p => !(book.pages || []).includes(p) || used.has(p));
-    if (bad) return txShowMsg(`পাতা ${toBn(bad)} বই ${toBn(bookNo)}-এ নেই বা আগে ব্যবহৃত। মাসগুলো পরপর পাতায় যায়।`, true);
-    const yr = Number(fromBn(dn.year));
-    const day = d.date ? Number(d.date.slice(8, 10)) : 1;
-    let ok = 0; const fail = [];
-    months.forEach((i, k) => {
-        const lastDay = new Date(yr, i + 1, 0).getDate();
-        const date = `${yr}-${dnPad(i + 1)}-${dnPad(Math.min(day || 1, lastDay))}`;
-        const r = txCommit({ kind: 'income', date, amount: fixed, cat: d.cat, bookNo, pageNo: pages[k],
-            donorName: m.name || '', donorAddress: m.house || '', note: `${DN_MONTH_NAMES[i]} মাসের অনুদান · নং ${donorApi.toBn(m.serial)}`,
-            crossBook: false, isAdvance: false, mode: d.mode, accountId: d.accountId,
-            donorRef: { bookKey: key, memberId: m.id, year: dn.year, monthIdx: i } });
-        if (r.ok) { ok++; m.months[i] = { amount: fixed, receipt: true }; } else fail.push(DN_MONTH_NAMES[i] + ': ' + r.msg);
-    });
-    donorApi.saveStore(); donorApi.render();
-    if (ok) {
-        ['tx-amount', 'tx-donor', 'tx-address', 'tx-note', 'tx-book', 'tx-page'].forEach(id => document.getElementById(id).value = '');
-        dn.ticks = new Set(); dnRenderMonths(); dnSyncAmount();
+    if (!months.length) return txShowMsg('অন্তত একটি মাস নির্বাচন করুন।', true);
+
+    const isEditing = !!txEditingId;
+    if (!isEditing && months.some(i => m.months[i] && m.months[i].amount > 0)) {
+        return txShowMsg('কিছু মাস আগে থেকেই দেওয়া আছে। আবার টিক দিয়ে চেষ্টা করুন।', true);
     }
-    txShowMsg(`${donorApi.toBn(ok)}টি মাস জমা হয়েছে।` + (fail.length ? ' সমস্যা: ' + fail.join('; ') : ''), fail.length > 0);
+
+    const totalAmount = months.length * fixed;
+    const monthNamesStr = months.map(i => DN_MONTH_NAMES[i]).join(', ');
+    const catLabel = dnActiveCategory();
+    const fullNote = `${monthNamesStr} ${donorApi.toBn(dn.year)} · ${catLabel} (নং ${donorApi.toBn(m.serial)})`;
+
+    const payload = {
+        kind: 'income',
+        date: d.date,
+        amount: totalAmount,
+        cat: d.cat,
+        bookNo,
+        pageNo,
+        donorName: m.name || '',
+        donorAddress: m.house || '',
+        note: fullNote,
+        crossBook: false,
+        isAdvance: false,
+        mode: d.mode,
+        accountId: d.accountId,
+        donorRef: { bookKey: key, memberId: m.id, year: dn.year, months: months, perMonth: fixed }
+    };
+
+    const r = isEditing ? txReplace(txEditingId, payload) : txCommit(payload);
+    if (!r || !r.ok) return txShowMsg((r && r.msg) || 'সেভ করা যায়নি।', true);
+
+    months.forEach(i => { m.months[i] = { amount: fixed, receipt: true }; });
+    donorApi.saveStore();
+    donorApi.render();
+
+    if (isEditing) {
+        txAfterEditSave();
+    } else {
+        ['tx-amount', 'tx-donor', 'tx-address', 'tx-note', 'tx-book', 'tx-page'].forEach(id => document.getElementById(id).value = '');
+        dn.ticks = new Set();
+        dnRenderMonths();
+        dnSyncAmount();
+        txShowMsg(`${donorApi.toBn(months.length)} মাসের মোট ৳ ${donorApi.toBn(totalAmount)} এক রশিদে জমা হয়েছে।`, false);
+    }
 }
-// Donor ledger <-> cash entries: a month cleared in either place is cleared in the other.
+
+function txResetForm() {
+    ['tx-amount', 'tx-book', 'tx-page', 'tx-donor', 'tx-address', 'tx-note'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+    });
+
+    const dateEl = document.getElementById('tx-date');
+    if (dateEl) dateEl.value = new Date().toISOString().slice(0, 10);
+
+    const modeEl = document.getElementById('tx-mode');
+    if (modeEl) {
+        modeEl.value = 'cash';
+        if (typeof txModeChanged === 'function') txModeChanged();
+    }
+    const accEl = document.getElementById('tx-account');
+    if (accEl) accEl.value = '';
+
+    const cbCross = document.getElementById('tx-crossbook');
+    if (cbCross) cbCross.checked = false;
+    const cbAdv = document.getElementById('tx-advance');
+    if (cbAdv) cbAdv.checked = false;
+
+    const catEl = document.getElementById('tx-category');
+    if (catEl) catEl.value = '';
+
+    if (typeof dn !== 'undefined') {
+        dn = { bookKey: null, member: null, year: null, selectedHouse: '', ticks: new Set() };
+        ['dn-serial', 'dn-name', 'dn-house'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.value = '';
+        });
+        dnCloseAllLists();
+        if (typeof dnRenderCard === 'function') dnRenderCard();
+        if (typeof dnRenderMonths === 'function') dnRenderMonths();
+        if (typeof dnSyncAmount === 'function') dnSyncAmount();
+    }
+
+    if (typeof txCatSync === 'function') txCatSync();
+    if (typeof cbHideAll === 'function') cbHideAll();
+}
+
 function dnClearCell(ref, amount) {
     const m = dnFindMember(ref);
     if (!m || !m.months || !m.months[ref.monthIdx]) return;
@@ -7325,21 +8135,57 @@ function dnClearCell(ref, amount) {
     m.months[ref.monthIdx] = { amount: 0, receipt: true };
     donorApi.saveStore(); donorApi.render();
 }
+
 function dnFindMember(ref) {
     const b = donorApi.store()[ref.bookKey]; if (!b) return null;
     return (b.lists[ref.year] || []).find(x => x.id === ref.memberId) || null;
 }
+
 window.dnOnLedgerCleared = function (bookKey, memberId, year, monthIdx) {
     const list = (db.transactions || []).filter(t => t.donorRef && t.donorRef.bookKey === bookKey && t.donorRef.memberId === memberId && t.donorRef.year === year && t.donorRef.monthIdx === monthIdx);
     list.forEach(t => txRemoveForEdit(t.id));
     if (list.length) saveDB();
 };
-// keep the calendar in step with the category and kind the user picks
+
 const _dnCatSyncOld = txCatSync;
 txCatSync = function () { _dnCatSyncOld(); dnRefresh(); };
 const _dnSwitchOld = txSwitch;
 txSwitch = function (kind) { _dnSwitchOld(kind); dnRefresh(); };
 document.addEventListener('DOMContentLoaded', () => { dnRefresh(); });
+</script>
+
+<script>
+let appAnimTimer = null;
+function appShowAnim(message, type = 'success', duration = 1350) {
+    const overlay = document.getElementById('app-anim-overlay');
+    const circle = document.getElementById('app-anim-circle');
+    const iconOk = document.getElementById('app-anim-icon-success');
+    const iconDel = document.getElementById('app-anim-icon-delete');
+    const textEl = document.getElementById('app-anim-text');
+    if (!overlay || !circle || !textEl) return;
+
+    const isDel = type === 'delete';
+    circle.className = 'anim-circle ' + (isDel ? 'delete' : 'success');
+    iconOk.classList.toggle('hidden', isDel);
+    iconDel.classList.toggle('hidden', !isDel);
+    textEl.className = isDel ? 'delete' : 'success';
+    textEl.textContent = message || (isDel ? 'ডিলিট হয়েছে।' : 'সেভ হয়েছে।');
+
+    // রি-ট্রিগার স্ট্রোক অ্যানিমেশন
+    overlay.classList.remove('show');
+    void overlay.offsetWidth;
+    overlay.classList.add('show');
+
+    clearTimeout(appAnimTimer);
+    appAnimTimer = setTimeout(appAnimHide, duration);
+}
+function appAnimHide() {
+    clearTimeout(appAnimTimer);
+    const overlay = document.getElementById('app-anim-overlay');
+    if (overlay) overlay.classList.remove('show');
+}
+
+
 </script>
 </body>
 </html>
