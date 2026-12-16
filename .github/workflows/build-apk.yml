@@ -49,7 +49,7 @@ jobs:
             cp "$HTML_FILE" www/index.html
           fi
 
-     - name: Initialize Capacitor Android project
+ - name: Initialize Capacitor Android project
         run: |
           if [ ! -f "package.json" ]; then
             npm init -y
@@ -174,9 +174,9 @@ jobs:
           }
           EOF
 
-      - name: Sync & Build Release APK
+ - name: Sync & Build Release APK
         run: |
-          npx cap copy android
+          npx cap sync android
           cd android
           chmod +x gradlew
           ./gradlew assembleRelease
