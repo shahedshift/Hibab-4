@@ -2065,8 +2065,10 @@
             <div class="bg-white p-4 md:p-5 rounded-2xl shadow-sm border border-gray-200 space-y-3" data-se="general">
                 <div class="text-sm font-bold text-slate-900">অনলাইন সিঙ্ক</div>
                 <div id="online-state" class="text-[12px] text-slate-600">অফলাইন মোড</div>
+                <input id="online-email" type="email" placeholder="Email" autocomplete="username" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm">
+                <input id="online-pass" type="password" placeholder="Password" autocomplete="current-password" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm">
                 <div class="flex gap-2 flex-wrap">
-                    <button type="button" onclick="fbGoOnline()" class="bg-emerald-700 text-white rounded-xl px-3 py-2 text-sm font-bold">অনলাইনে যান / সিঙ্ক করুন</button>
+                    <button type="button" onclick="fbGoOnline()" class="bg-emerald-700 text-white rounded-xl px-3 py-2 text-sm font-bold">লগইন ও সিঙ্ক করুন</button>
                     <button type="button" onclick="fbGoOffline()" class="bg-slate-200 text-slate-800 rounded-xl px-3 py-2 text-sm font-bold">অফলাইনে ফিরুন</button>
                 </div>
                 <div id="online-msg" class="text-[12px] text-slate-500"></div>
@@ -2188,8 +2190,6 @@ const FB_CONFIG = {
   appId: 'YOUR_APP_ID'
 };
 const ALLOWED_EMAILS = ['you@gmail.com', 'user2@gmail.com', 'user3@gmail.com'];
-const APP_WEB_URL = 'https://shahedshift.github.io/Hibab-4/';
-const PENDING_KEY = 'baitun_online_pending';   // Google লগইন পেজে যাওয়ার আগে সেট হয়
 const BASE_KEY = 'baitun_sync_base';           // শেষ সফল সিঙ্কের আইটেম-আইডি (মোছা ধরতে)
 const LIST_KEYS = ['categories', 'books', 'voucherBooks', 'members', 'transactions', 'receiptEntries', 'voucherEntries', 'accounts', 'roughNotes'];
 const CONFIG_KEYS = ['settings', 'manualCash'];
@@ -2203,19 +2203,6 @@ let lastSnap = {};   // সার্ভারের শেষ জানা অ�
 function fbMsg(text, isErr) {
   const el = document.getElementById('online-msg');
   if (el) { el.textContent = text; el.className = 'text-[12px] ' + (isErr ? 'text-red-600 font-bold' : 'text-slate-600'); }
-}
-// APK-র ভেতরে Google লগইন সম্ভব নয়, তাই Chrome-এর লিংক দেখানো হয়
-function fbLinkMsg(text, url) {
-  const el = document.getElementById('online-msg');
-  if (!el) return;
-  el.innerHTML = '';
-  el.className = 'text-[12px] text-slate-700 space-y-1';
-  el.appendChild(document.createTextNode(text));
-  const a = document.createElement('a');
-  a.href = url; a.target = '_blank'; a.rel = 'noopener';
-  a.textContent = url;
-  a.className = 'block text-emerald-700 underline font-bold break-all';
-  el.appendChild(a);
 }
 function fbStatusRender() {
   const el = document.getElementById('online-state');
@@ -2239,7 +2226,6 @@ async function fbInit() {
   fauth = firebase.auth();
   fdb = firebase.firestore();
   MOSQUE = fdb.collection('mosque').doc('baitun-najat');
-  fauth.getRedirectResult().catch(e => fbMsg('লগইন ব্যর্থ: ' + e.message, true));
 }
 function fbWaitUser() {
   return new Promise(res => {
@@ -2247,28 +2233,43 @@ function fbWaitUser() {
   });
 }
 
-// ---- বাটন: অনলাইনে যান / সিঙ্ক ----
-async function fbGoOnline() {
-  if (window.Capacitor) {
-    fbLinkMsg('অ্যাপে Google লগইন সম্ভব নয়। অনলাইন সিঙ্ক ও লগইনের জন্য Chrome-এ এই লিংকটি খুলুন:', APP_WEB_URL);
-    return;
-  }
-  try { await fbInit(); } catch (e) { fbMsg('ইন্টারনেট সংযোগ পাওয়া যায়নি।', true); return; }
-  const user = await fbWaitUser();
-  if (!user) {
-    localStorage.setItem(PENDING_KEY, '1');
-    fbMsg('Google লগইন পেজে যাচ্ছে…');
-    fauth.signInWithRedirect(new firebase.auth.GoogleAuthProvider());
-    return;
-  }
-  await fbSyncNow(user);
+// ---- Firebase এরর বার্তা বাংলায় ----
+function fbAuthErr(e) {
+  const map = {
+    'auth/invalid-email': 'Email ঠিকানাটি সঠিক নয়।',
+    'auth/missing-password': 'Password দিন।',
+    'auth/invalid-credential': 'Email বা Password ভুল।',
+    'auth/wrong-password': 'Password ভুল।',
+    'auth/user-not-found': 'এই Email দিয়ে কোনো অ্যাকাউন্ট নেই।',
+    'auth/too-many-requests': 'অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।',
+    'auth/network-request-failed': 'ইন্টারনেট সংযোগ নেই।',
+    'auth/user-disabled': 'এই অ্যাকাউন্ট বন্ধ আছে।'
+  };
+  return map[e.code] || ('লগইন হয়নি: ' + (e.message || e.code));
 }
-// ---- লগইন থেকে ফিরে আসার পর (স্বয়ংক্রিয় নয়, ব্যবহারকারীর চাপের ফল) ----
-async function fbResume() {
+
+// ---- বাটন: লগইন ও সিঙ্ক ----
+async function fbGoOnline() {
+  const emailEl = document.getElementById('online-email');
+  const passEl = document.getElementById('online-pass');
+  const email = emailEl ? emailEl.value.trim() : '';
+  const pass = passEl ? passEl.value : '';
   try { await fbInit(); } catch (e) { fbMsg('ইন্টারনেট সংযোগ পাওয়া যায়নি।', true); return; }
-  const user = await fbWaitUser();
-  if (user) await fbSyncNow(user);
-  else fbMsg('লগইন সম্পন্ন হয়নি। সেটিংস থেকে আবার চেষ্টা করুন।', true);
+
+  let user = await fbWaitUser();   // আগে থেকে লগইন থাকলে সেশন ফিরে আসে
+  if (!user) {
+    if (!email || !pass) { fbMsg('Email ও Password দিন।', true); return; }
+    fbMsg('লগইন হচ্ছে…');
+    try {
+      const cred = await fauth.signInWithEmailAndPassword(email, pass);
+      user = cred.user;
+    } catch (e) {
+      fbMsg(fbAuthErr(e), true);
+      return;
+    }
+  }
+  if (passEl) passEl.value = '';
+  await fbSyncNow(user);
 }
 function fbGoOffline() {
   window.fbOnline = false;
@@ -2461,10 +2462,6 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('header-mosque-name').textContent = db.settings.mosqueName;
   switchMainTab('dashboard');
   fbStatusRender();
-  if (localStorage.getItem(PENDING_KEY)) {
-    localStorage.removeItem(PENDING_KEY);
-    fbResume();
-  }
 });
 
 // ===== Tabs =====
