@@ -49,7 +49,7 @@ jobs:
             cp "$HTML_FILE" www/index.html
           fi
 
- - name: Initialize Capacitor Android project
+      - name: Initialize Capacitor Android project
         run: |
           if [ ! -f "package.json" ]; then
             npm init -y
@@ -155,7 +155,7 @@ jobs:
           KEY_PASS: ${{ secrets.KEY_PASSWORD }}
         run: |
           echo "$KEYSTORE_BASE64" | base64 -d > android/app/release.jks
-          cat >> android/app/build.gradle <<EOF
+          cat >> android/app/build.gradle <<GRADLE
 
           android {
               signingConfigs {
@@ -172,7 +172,7 @@ jobs:
                   }
               }
           }
-          EOF
+          GRADLE
 
       - name: Sync & Build Release APK
         run: |
@@ -180,7 +180,7 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew assembleRelease
-          
+
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
