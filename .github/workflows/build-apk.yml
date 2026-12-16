@@ -147,7 +147,7 @@ jobs:
               '}' > "$MAIN_ACT"
           fi
 
-            - name: Set up release signing
+      - name: Set up release signing
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
