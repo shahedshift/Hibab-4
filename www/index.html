@@ -1091,7 +1091,7 @@
 </head>
 <body class="text-gray-800">
     <!-- Top Header -->
-    <header class="bg-[#0B6623] text-white p-3.5 sticky top-0 z-30 shadow-md no-print flex justify-between items-center gap-2">
+    <header class="bg-[#0B6623] text-white p-3.5 sticky top-0 z-30 shadow-md no-print flex justify-between items-center gap-2" style="padding-top: calc(env(safe-area-inset-top, 0px) + 0.875rem)">
         <div class="flex items-center gap-2.5 min-w-0">
             
             <div class="min-w-0">
@@ -2500,8 +2500,26 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('header-mosque-name').textContent = db.settings.mosqueName;
   switchMainTab('dashboard');
   fbStatusRender();
+  setupNativeUi();
   if (localStorage.getItem(ONLINE_KEY) === '1') fbAutoOnline();
 });
+
+// APK-তে: স্ট্যাটাস বার আলাদা রাখা এবং ব্যাক বাটন (হার্ডওয়্যার) নিয়ন্ত্রণ
+function setupNativeUi() {
+  const P = (window.Capacitor && window.Capacitor.Plugins) || {};
+  if (P.StatusBar) {
+    P.StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {});
+    P.StatusBar.setBackgroundColor({ color: '#0B6623' }).catch(() => {});
+    P.StatusBar.setStyle({ style: 'DARK' }).catch(() => {});
+  }
+  if (P.App) {
+    P.App.addListener('backButton', () => {
+      const current = TABS.find(name => { const s = document.getElementById('tab-' + name); return s && !s.classList.contains('hidden'); });
+      if (current && current !== 'dashboard') { switchMainTab('dashboard'); return; }
+      P.App.exitApp();
+    });
+  }
+}
 
 // ===== Tabs =====
 const TABS = ['dashboard', 'transactions', 'ledger', 'settings'];
@@ -3468,6 +3486,7 @@ function txSave() {
         bookNo: fromBn(document.getElementById('tx-book').value.trim()), pageNo: parseInt(txNum('tx-page'), 10),
         donorName: document.getElementById('tx-donor').value.trim(), donorAddress: document.getElementById('tx-address').value.trim(),
         note: document.getElementById('tx-note').value.trim(), crossBook: txCrossOn(),
+        catText: (document.getElementById('tx-cat-text').value || '').trim(),
         isAdvance: txKind === 'expense' && document.getElementById('tx-advance').checked,
         mode: txModeVal(), accountId: txAccountVal()
     };
@@ -3521,6 +3540,7 @@ function txCommit(d) {
         donorName: d.donorName || '',
         donorAddress: d.donorAddress || '',
         note: d.note || '',
+        catText: d.catText || '',
         crossBook: isCash ? !!d.crossBook : false,
         isAdvance: !!d.isAdvance,
         noReceipt: !!d.noReceipt,
@@ -3547,7 +3567,7 @@ const stCatName = id => { const c = db.categories.find(x => x.id === id); return
 // Description in the agreed format: খাত, টাকা, নাম, ঠিকানা, বিবরণ (missing parts skipped)
 function stDesc(t, withAmount) {
     const catObj = db.categories.find(x => x.id === t.categoryId);
-    return [catObj ? catObj.name : '', withAmount ? toBn(t.amount) : '', (t.donorName || '').trim(), (t.donorAddress || '').trim(), (t.note || '').trim()]
+    return [catObj ? catObj.name : (t.catText || ''), withAmount ? toBn(t.amount) : '', (t.donorName || '').trim(), (t.donorAddress || '').trim(), (t.note || '').trim()]
         .filter(p => p !== '').join(', ');
 }
 function stBookLabel(t) {
@@ -4559,7 +4579,7 @@ document.addEventListener('DOMContentLoaded', () => { seTab('general'); });
 <html lang="bn">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>PDF এডিটর — নতুন সংস্করণ</title>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"><\/script>
