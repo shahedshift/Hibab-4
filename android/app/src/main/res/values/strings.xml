@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Baitun Najat Jame Masjid - Accounts</string>
+    <string name="title_activity_main">Baitun Najat Jame Masjid - Accounts</string>
+    <string name="package_name">com.baitunnajat.accounts</string>
+    <string name="custom_url_scheme">com.baitunnajat.accounts</string>
+</resources>
