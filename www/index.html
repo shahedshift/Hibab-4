@@ -1099,7 +1099,7 @@
                 <p class="text-[11px] text-emerald-100">অফলাইন হিসাব ও লেজার ব্যবস্থাপনা</p>
             </div>
         </div>
-        <span class="text-[11px] bg-white/15 px-2.5 py-1 rounded-lg border border-white/25 font-semibold shrink-0"><span id="header-app-version-badge">v2.42</span></span>
+        <span id="net-dot" title="অফলাইন" class="w-3 h-3 rounded-full bg-gray-400 border-2 border-white/80 shrink-0"></span>
     </header>
 
     <main class="max-w-xl mx-auto p-3 space-y-4 no-print">
@@ -2047,30 +2047,19 @@
                 <button type="button" id="se-tab-accounts" onclick="seTab('accounts')" class="py-2 rounded-lg text-[11px] font-bold">অ্যাকাউন্ট</button>
                 <button type="button" id="se-tab-backup" onclick="seTab('backup')" class="py-2 rounded-lg text-[11px] font-bold">ব্যাকআপ</button>
             </div>
-            <div class="bg-white p-4 md:p-5 rounded-2xl shadow-sm border border-gray-200 space-y-3 hidden" data-se="general">
-                <div class="text-sm font-bold text-slate-900">অ্যাপ ও ভয়েস</div>
-                <label class="flex items-center justify-between gap-3 text-sm">
-                    <span>ভয়েস টাইপিং চালু</span>
-                    <input id="voice-toggle" type="checkbox" onchange="voiceSetEnabled(this.checked)" class="w-5 h-5">
-                </label>
-                <div class="text-[12px] text-slate-600">মাইক্রোফোনের অনুমতি: <b id="voice-perm-state">যাচাই হচ্ছে…</b></div>
-                <div class="flex gap-2 flex-wrap">
-                    <button type="button" onclick="voiceRequestMic()" class="bg-sky-50 text-sky-800 border border-sky-200 rounded-xl px-3 py-2 text-sm font-bold">মাইক্রোফোনের অনুমতি দিন</button>
-                    <button type="button" id="install-btn" onclick="appInstall()" class="hidden bg-emerald-700 text-white rounded-xl px-3 py-2 text-sm font-bold">অ্যাপ ইনস্টল করুন</button>
-                </div>
-                <div id="install-help" class="text-[12px] text-slate-500"></div>
-                <div class="text-[12px] text-slate-500">অনুমতি বন্ধ করতে: ফোনের Settings → Apps → ব্রাউজার বা এই অ্যাপ → Permissions → Microphone।</div>
-                <div id="voice-msg" class="text-[12px] font-bold"></div>
-            </div>
             <div class="bg-white p-4 md:p-5 rounded-2xl shadow-sm border border-gray-200 space-y-3" data-se="general">
                 <div class="text-sm font-bold text-slate-900">অনলাইন সিঙ্ক</div>
-                <div id="online-state" class="text-[12px] text-slate-600">অফলাইন মোড</div>
-                <input id="online-email" type="email" placeholder="Email" autocomplete="username" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm">
-                <input id="online-pass" type="password" placeholder="Password" autocomplete="current-password" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm">
+                <div id="acct-line" class="text-[13px] text-slate-700 hidden"></div>
+                <div id="acct-login" class="space-y-3">
+                    <input id="online-email" type="email" placeholder="Email" autocomplete="username" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm">
+                    <input id="online-pass" type="password" placeholder="Password" autocomplete="current-password" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm">
+                    <button type="button" onclick="fbGoOnline()" class="bg-emerald-700 text-white rounded-xl px-3 py-2 text-sm font-bold">লগইন করুন</button>
+                </div>
+                <div id="acct-actions" class="hidden flex gap-2 flex-wrap">
+                    <button type="button" onclick="fbRemoveAccount()" class="bg-rose-600 text-white rounded-xl px-3 py-2 text-sm font-bold">অ্যাকাউন্ট সরান</button>
+                </div>
                 <div class="flex gap-2 flex-wrap">
-                    <button type="button" onclick="fbGoOnline()" class="bg-emerald-700 text-white rounded-xl px-3 py-2 text-sm font-bold">লগইন ও সিঙ্ক করুন</button>
                     <button type="button" onclick="openApkDownload()" class="bg-sky-700 text-white rounded-xl px-3 py-2 text-sm font-bold">APK ডাউনলোড</button>
-                    <button type="button" onclick="fbGoOffline()" class="bg-slate-200 text-slate-800 rounded-xl px-3 py-2 text-sm font-bold">অফলাইনে ফিরুন</button>
                 </div>
                 <div id="online-msg" class="text-[12px] text-slate-500"></div>
             </div>
@@ -2196,6 +2185,8 @@ const LIST_KEYS = ['categories', 'books', 'voucherBooks', 'members', 'transactio
 const CONFIG_KEYS = ['settings', 'manualCash'];
 const DONOR_KEYS = ['donation', 'khatib'];
 const DONOR_STORAGE_KEY = 'hisab_boi_donor_khatib_v2';
+const ACCOUNT_KEY = 'baitun_account_email';   // লগইন করা অ্যাকাউন্ট (শুধু দেখানোর জন্য, পাসওয়ার্ড নয়)
+const ONLINE_KEY = 'baitun_online_on';        // '1' হলে অ্যাপ খুললে নিজে থেকে অনলাইনে সিঙ্ক হবে
 
 window.fbOnline = false;
 let fdb = null, fauth = null, MOSQUE = null;
@@ -2206,11 +2197,39 @@ function fbMsg(text, isErr) {
   if (el) { el.textContent = text; el.className = 'text-[12px] ' + (isErr ? 'text-red-600 font-bold' : 'text-slate-600'); }
 }
 function fbStatusRender() {
-  const el = document.getElementById('online-state');
-  if (!el) return;
-  el.textContent = window.fbOnline
-    ? 'অনলাইন মোড: ' + (fauth && fauth.currentUser ? fauth.currentUser.email : '')
-    : 'অফলাইন মোড: ডেটা এই ফোনে সেভ হচ্ছে';
+  const dot = document.getElementById('net-dot');
+  if (dot) {
+    dot.className = 'w-3 h-3 rounded-full border-2 border-white/80 shrink-0 ' + (window.fbOnline ? 'bg-green-400' : 'bg-gray-400');
+    dot.title = window.fbOnline ? 'অনলাইন' : 'অফলাইন';
+  }
+  const st = document.getElementById('online-state');
+  if (st) st.textContent = window.fbOnline ? 'অনলাইন' : 'অফলাইন: ডেটা এই ফোনে সেভ হচ্ছে';
+  fbRenderAccount();
+}
+function fbRenderAccount() {
+  const email = localStorage.getItem(ACCOUNT_KEY);
+  const line = document.getElementById('acct-line');
+  const login = document.getElementById('acct-login');
+  const actions = document.getElementById('acct-actions');
+  if (!line || !login || !actions) return;
+  if (email) {
+    line.textContent = 'লগইন করা অ্যাকাউন্ট: ' + email;
+    line.classList.remove('hidden');
+    login.classList.add('hidden');
+    actions.classList.remove('hidden');
+  } else {
+    line.classList.add('hidden');
+    login.classList.remove('hidden');
+    actions.classList.add('hidden');
+  }
+}
+function fbRemoveAccount() {
+  localStorage.removeItem(ACCOUNT_KEY);
+  localStorage.removeItem(ONLINE_KEY);
+  window.fbOnline = false;
+  if (fauth) fauth.signOut().catch(() => {});
+  fbStatusRender();
+  fbMsg('অ্যাকাউন্ট সরানো হয়েছে। এখন ডেটা শুধু এই ফোনে সেভ হবে।');
 }
 function loadScript(src) {
   return new Promise((res, rej) => {
@@ -2247,6 +2266,14 @@ function fbAuthErr(e) {
     'auth/user-disabled': 'এই অ্যাকাউন্ট বন্ধ আছে।'
   };
   return map[e.code] || ('লগইন হয়নি: ' + (e.message || e.code));
+}
+
+// ---- অ্যাপ খোলার সময়: আগে লগইন করা থাকলে নিজে থেকে অনলাইনে সিঙ্ক ----
+async function fbAutoOnline() {
+  try { await fbInit(); } catch (e) { fbStatusRender(); return; }
+  const user = await fbWaitUser();
+  if (user && ALLOWED_EMAILS.includes(user.email)) await fbSyncNow(user);
+  fbStatusRender();
 }
 
 // ---- বাটন: লগইন ও সিঙ্ক ----
@@ -2414,6 +2441,8 @@ async function fbSyncNow(user) {
     fbSetBase(fbAllIds());
     donorApi.reload();
     if (typeof homeRender === 'function') homeRender();
+    localStorage.setItem(ACCOUNT_KEY, user.email);
+    localStorage.setItem(ONLINE_KEY, '1');
     fbMsg('সিঙ্ক সম্পন্ন হয়েছে।');
   } catch (e) {
     console.error(e);
@@ -2471,6 +2500,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('header-mosque-name').textContent = db.settings.mosqueName;
   switchMainTab('dashboard');
   fbStatusRender();
+  if (localStorage.getItem(ONLINE_KEY) === '1') fbAutoOnline();
 });
 
 // ===== Tabs =====
@@ -3516,7 +3546,8 @@ const stIn = (from, to, date) => (!from || date >= from) && (!to || date <= to);
 const stCatName = id => { const c = db.categories.find(x => x.id === id); return c ? c.name : '—'; };
 // Description in the agreed format: খাত, টাকা, নাম, ঠিকানা, বিবরণ (missing parts skipped)
 function stDesc(t, withAmount) {
-    return [stCatName(t.categoryId), withAmount ? toBn(t.amount) : '', (t.donorName || '').trim(), (t.donorAddress || '').trim(), (t.note || '').trim()]
+    const catObj = db.categories.find(x => x.id === t.categoryId);
+    return [catObj ? catObj.name : '', withAmount ? toBn(t.amount) : '', (t.donorName || '').trim(), (t.donorAddress || '').trim(), (t.note || '').trim()]
         .filter(p => p !== '').join(', ');
 }
 function stBookLabel(t) {
