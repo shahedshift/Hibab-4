@@ -2380,7 +2380,7 @@ function fbAllIds() {
 // ---- সিঙ্ক ----
 async function fbSyncNow(user) {
   if (!ALLOWED_EMAILS.includes(user.email)) {
-    fbMsg('এই Gmail দিয়ে অনুমতি নেই।', true);
+    fbMsg('এই Gmail দিয়ে অনুমতি নেই: ' + user.email + ' (অনুমোদিত: ' + ALLOWED_EMAILS.join(', ') + ')', true);
     await fauth.signOut();
     fbStatusRender();
     return;
