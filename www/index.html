@@ -1115,6 +1115,7 @@
         <span id="net-dot" title="অফলাইন" class="w-3 h-3 rounded-full bg-gray-400 border-2 border-white/80 shrink-0"></span>
     </header>
 
+
     <main class="max-w-xl mx-auto p-3 space-y-4 no-print">
         <section id="tab-dashboard" class="space-y-4">
             <!-- Home view -->
@@ -2138,8 +2139,8 @@
                 </label>
                 <div class="text-[11px] text-slate-500">রিস্টোর করলে বর্তমান সব ডাটা ব্যাকআপের ডাটা দিয়ে বদলে যাবে।</div>
                 <div class="text-sm font-bold text-slate-900 pt-3 border-t border-gray-200">অ্যাপ (APK)</div>
-                <div id="apk-status" class="text-[12px] text-slate-600">যাচাই হচ্ছে…</div>
-                <button id="apk-dl-btn" type="button" onclick="openApkDownload()" disabled class="w-full bg-sky-700 text-white py-2.5 rounded-xl text-sm font-bold disabled:bg-slate-300 disabled:text-slate-600">APK ডাউনলোড</button>
+                <button id="upd-action" type="button" onclick="updAction()" class="w-full bg-slate-700 hover:bg-slate-800 text-white py-2.5 rounded-xl text-sm font-bold">আপডেট চেক</button>
+                <div id="upd-msg" class="text-[12px] text-slate-600"></div>
             </div>
         </section>
     </main>
@@ -4901,7 +4902,6 @@ document.addEventListener('DOMContentLoaded', () => { noteRender(); });
 <script>
 // Settings sub-tabs (সাধারণ / অ্যাকাউন্ট / ব্যাকআপ)
 function seTab(name) {
-    if (name === 'backup' && typeof apkCheck === 'function') apkCheck();
     document.querySelectorAll('[data-se]').forEach(el => el.classList.toggle('hidden', el.dataset.se !== name));
     ['general', 'accounts', 'backup'].forEach(k => {
         const b = document.getElementById('se-tab-' + k);
@@ -9072,6 +9072,63 @@ function appAnimHide() {
 }
 
 
+</script>
+<script>
+// ===== অ্যাপ আপডেট: GitHub-এর latest-debug রিলিজে নতুন APK এসেছে কিনা দেখা ও ডাউনলোড =====
+const APP_RELEASE_API = 'https://api.github.com/repos/shahedshift/Hibab-4/releases/tags/latest-debug';
+const APP_APK_URL = 'https://github.com/shahedshift/Hibab-4/releases/download/latest-debug/app-release.apk';
+const APK_STAMP_KEY = 'hibab_apk_stamp';
+let updMode = 'check';
+let updPendingStamp = null;
+function updSetMsg(text, ok) {
+    const el = document.getElementById('upd-msg');
+    el.textContent = text;
+    el.className = 'text-[12px] ' + (ok ? 'text-emerald-700' : 'text-rose-700');
+}
+function updSetMode(m) {
+    updMode = m;
+    const b = document.getElementById('upd-action');
+    if (!b) return;
+    if (m === 'download') {
+        b.textContent = 'আপডেট ডাউনলোড';
+        b.className = 'w-full bg-emerald-700 hover:bg-emerald-800 text-white py-2.5 rounded-xl text-sm font-bold';
+    } else {
+        b.textContent = 'আপডেট চেক';
+        b.className = 'w-full bg-slate-700 hover:bg-slate-800 text-white py-2.5 rounded-xl text-sm font-bold';
+    }
+}
+function updAction() {
+    if (updMode === 'download') updInstall(); else updCheck();
+}
+async function updCheck() {
+    updSetMsg('চেক করা হচ্ছে...', true);
+    try {
+        const r = await fetch(APP_RELEASE_API, { cache: 'no-store' });
+        if (!r.ok) throw new Error('release');
+        const rel = await r.json();
+        const asset = (rel.assets || []).find(a => a.name === 'app-release.apk');
+        if (!asset) throw new Error('asset');
+        updPendingStamp = asset.updated_at + '|' + (asset.digest || '');
+        const saved = localStorage.getItem(APK_STAMP_KEY);
+        if (saved !== updPendingStamp) {
+            updSetMode('download');
+            updSetMsg('আপডেট পাওয়া গেছে। ডাউনলোড করুন।', true);
+        } else {
+            updSetMode('check');
+            updSetMsg('আপনার অ্যাপ সর্বশেষ ভার্সনে আছে।', true);
+        }
+    } catch (e) {
+        updSetMode('check');
+        updSetMsg('আপডেট চেক করা যায়নি। ইন্টারনেট সংযোগ দেখুন। রিপোজিটরি পাবলিক কিনা নিশ্চিত করুন।', false);
+    }
+}
+function updInstall() {
+    const B = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Browser;
+    if (B) B.open({ url: APP_APK_URL }); else window.open(APP_APK_URL, '_blank');
+    if (updPendingStamp) localStorage.setItem(APK_STAMP_KEY, updPendingStamp);
+    updSetMode('check');
+    updSetMsg('ডাউনলোড শুরু হয়েছে। ইনস্টল করার পর আবার চেক করুন।', true);
+}
 </script>
 </body>
 </html>
