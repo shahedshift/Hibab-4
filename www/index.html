@@ -2,9 +2,8 @@
 <html lang="bn">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#065f46">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>বায়তুন নাজাত জামে মসজিদ - হিসাবরক্ষণ</title>
@@ -1087,8 +1086,8 @@
 .vt-mic{position:absolute;right:6px;top:50%;transform:translateY(-50%);height:30px;padding:0 10px;border-radius:8px;border:1px solid #bae6fd;background:#f0f9ff;color:#075985;font-size:12px;font-weight:700;cursor:pointer}
 .vt-mic.vt-on,button.vt-on{background:#e11d48!important;color:#fff!important;border-color:#e11d48!important;animation:vtPulse 1.2s ease-in-out infinite}
 @keyframes vtPulse{0%,100%{opacity:1}50%{opacity:.7}}
-  body { padding-top: env(safe-area-inset-top, 0px); }
-  .fixed.inset-0 { padding-top: env(safe-area-inset-top, 0px); }
+  body { padding-top: 0; }
+  #pdf-modal { padding-top: env(safe-area-inset-top, 0px); background: #0B6623 !important; }
 </style>
 </head>
 <body class="text-gray-800">
@@ -1275,7 +1274,7 @@
         <div id="tx-edit-banner" class="hidden flex items-center justify-between gap-2 bg-violet-50 border border-violet-200 rounded-2xl px-3.5 py-2.5 text-[13px] font-bold text-violet-900 shadow-sm">
             <span id="tx-edit-label">এডিট মোড</span>
             <span class="flex gap-2">
-                <button type="button" onclick="txEditDelete()" class="px-3 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 transition-colors">মুছুন</button>
+                <button type="button" id="tx-edit-del-btn" onclick="txEditDelete()" class="px-3 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 transition-colors">মুছুন</button>
                 <button type="button" onclick="txCancelEdit()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-violet-200 transition-colors">বাতিল</button>
             </span>
         </div>
@@ -1452,6 +1451,7 @@
     #lg-books .bk-sumline{display:flex;justify-content:space-between;background:#ecfdf5;border-radius:10px;padding:8px 10px;margin:10px 0;font-weight:700;font-size:14px}
     #lg-books .bk-primary{width:100%;padding:11px;border:0;border-radius:10px;background:#065f46;color:#fff;font-size:15px;font-weight:700;margin-top:10px}
     #lg-books .bk-primary.vch{background:#9f1239}
+    #lg-books.bk-vch .bk-primary{background:#9f1239}
     #lg-books .bk-sect{font-weight:700;margin:14px 0 8px;font-size:14px}
     #lg-books .bk-note{background:#fef9c3;border:1px solid #fde047;border-radius:10px;padding:8px 10px;font-size:13px;margin-bottom:10px}
     #lg-books .bk-danger{margin-top:10px;border:1px solid #fda4af;background:#fff1f2;border-radius:12px;padding:10px}
@@ -2112,9 +2112,10 @@
                     <input id="ac-name" type="text" placeholder="নাম" class="col-span-2 border border-gray-200 rounded-xl px-3 py-2.5 text-sm bg-gray-50 focus:bg-white outline-none focus:border-emerald-600">
                     <select id="ac-type" class="border border-gray-300 rounded-lg px-2 py-2 text-sm bg-white"><option value="bank">ব্যাংক</option><option value="mfs">MFS</option></select>
                     <input id="ac-opening" type="text" inputmode="decimal" placeholder="শুরুর ব্যালেন্স" class="col-span-2 border border-gray-200 rounded-xl px-3 py-2.5 text-sm bg-gray-50 focus:bg-white outline-none focus:border-emerald-600">
-                    <button type="button" onclick="acAdd()" class="bg-emerald-700 text-white rounded-lg text-sm font-bold">যোগ</button>
+                    <button type="button" id="ac-submit-btn" onclick="acAdd()" class="bg-emerald-700 text-white rounded-lg text-sm font-bold">যোগ</button>
                 </div>
                 <div id="ac-msg" class="text-[12px] hidden"></div>
+                <button type="button" id="ac-cancel-btn" onclick="acCancelEdit()" class="hidden text-[12px] text-slate-600 underline text-left">এডিট বাতিল</button>
                 <div id="ac-list" class="space-y-1.5 text-[12px]"></div>
             </div>
             <div class="bg-white p-4 md:p-5 rounded-2xl shadow-sm border border-gray-200 space-y-3" data-se="backup">
@@ -2640,7 +2641,7 @@ function bkSwitch(mode) {
   bkSub(bkSubCur === 'book' ? 'list' : bkSubCur);
 }
 function bkSub(name) {
-  bkSubCur = name;
+  bkSubCur = name; bkMsg('', false);
   const show = { list: 'bk-sec-list', new: 'bk-sec-new', khat: 'bk-sec-khat', book: 'bk-sec-book' };
   Object.keys(show).forEach(k => bkG(show[k]).classList.toggle('hidden', k !== name));
   ['list', 'new', 'khat'].forEach(k => { bkG('bk-st-' + k).className = 'bk-sub ' + (k === name ? 'on-' + (bkMode === 'receipt' ? 'rcpt' : 'vch') : ''); });
@@ -2830,7 +2831,7 @@ function getBookPageBounds(book) {
 function checkPlanPageConflicts(plan, ignoreBookId = null) {
   if (!Array.isArray(plan) || plan.length === 0) return '';
 
-  const existingBooks = Array.isArray(db?.books) ? db.books : [];
+  const existingBooks = Array.isArray(bkList()) ? bkList() : [];
   const conflictPages = [];
   const conflictBooks = [];
 
@@ -2984,6 +2985,7 @@ function bkGoBook(bookId, mode, note) {
   bkSwitch(mode); bkOpenBook(bookId, note);
 }
 function bkOpenBook(id, note, view) {
+  bkMsg('', false);
   const b = bkList().find(x => x.id === id);
   if (!b) { bkSub('list'); return; }
   bkDetailId = id; bkSubCur = 'book'; bkView = view || 'book'; bkStage = null;
@@ -3362,13 +3364,22 @@ function txAfterEditSave() {
     const last = db.transactions[db.transactions.length - 1];
     if (ret) bkGoBook(last ? last.bookId : ret.bookId, ret.mode, 'এন্ট্রি আপডেট হয়েছে।');
 }
+let txDelArmed = false;
 function txEditDelete() {
-    if (!txEditingId || !confirm('এই এন্ট্রি মুছে ফেলবেন?')) return;
+    if (!txEditingId) return;
+    const btn = document.getElementById('tx-edit-del-btn');
+    if (!txDelArmed) {
+        txDelArmed = true;
+        if (btn) { btn.textContent = 'নিশ্চিত করুন'; btn.classList.add('bg-rose-600', 'text-white'); }
+        return;
+    }
+    txDelArmed = false;
     const ret = txEditReturn;
     txRemoveForEdit(txEditingId); saveDB();
     appShowAnim('ডিলিট হয়েছে।', 'delete');
     txCancelEdit(true);
-    if (ret) bkGoBook(ret.bookId, ret.mode, 'এন্ট্রি মুছে ফেলা হয়েছে।');
+    if (ret && ret.fromStatement) { stReturnFromEdit(ret.stReturn); return; }
+    if (ret && ret.bookId) bkGoBook(ret.bookId, ret.mode, 'এন্ট্রি মুছে ফেলা হয়েছে।');
 }
 // ===== Entries module: income (receipt pages) and expense (voucher pages) =====
 let txKind = 'income';
@@ -3615,6 +3626,10 @@ function txSave() {
         isAdvance: txKind === 'expense' && document.getElementById('tx-advance').checked,
         mode: txModeVal(), accountId: txAccountVal()
     };
+    if (d.kind === 'expense' && txEditingId && d.cat && String(d.bookNo || '').trim()) {
+        const vb = (db.voucherBooks || []).find(b => String(b.bookNo) === String(d.bookNo));
+        if (vb && !dnSameGroup(vb.categoryId, d.cat)) { d.bookNo = ''; d.pageNo = NaN; }
+    }
     if (!txEditingId && typeof dnReady === 'function' && dnReady()) { dnCommit(d); return; }
     const r = txEditingId ? txReplace(txEditingId, d) : txCommit(d);
     txShowMsg(r.msg, !r.ok);
@@ -3713,6 +3728,20 @@ function stAccTag(t) {
     return parts.length ? `<div class="text-[10px] text-slate-500">${parts.join(' · ')}</div>` : '';
 }
 // Filter by the ticked modes (cash / bank / MFS)
+
+// ট্রান্সফারের ৬টি ফরম্যাটেড বিবরণ
+function stTransferLabel(fromMode, toMode) {
+    const f = fromMode || 'cash';
+    const t = toMode || 'cash';
+    if (f === 'cash' && t === 'bank') return 'ক্যাশ থেকে ব্যাংকে জমা';
+    if (f === 'bank' && t === 'cash') return 'ব্যাংক থেকে ক্যাশে';
+    if (f === 'cash' && t === 'mfs')  return 'ক্যাশ থেকে MFS-এ জমা';
+    if (f === 'mfs'  && t === 'cash') return 'MFS থেকে ক্যাশে';
+    if (f === 'mfs'  && t === 'bank') return 'MFS থেকে ব্যাংকে জমা';
+    if (f === 'bank' && t === 'mfs')  return 'ব্যাংক থেকে MFS-এ';
+    return 'স্থানান্তর';
+}
+
 function stModeOn(t) {
     const cash = document.getElementById('st-f-cash').checked;
     const bank = document.getElementById('st-f-bank').checked;
@@ -3835,16 +3864,20 @@ function stRender() {
     const rows = stEntries();
     const sel = stSelModes();
     sel.hideBal = !sel.singleMode;
+    sel.isGroup = stMode === 'group';
     const thead = document.getElementById('st-thead');
     const body = document.getElementById('st-body');
     body.innerHTML = '';
     document.getElementById('st-edit').classList.add('hidden');
 
     // হেডিং: ১টি মাধ্যম সিলেক্ট থাকলে (ক্যাশ / ব্যাংক / MFS) -> জমা, খরচ, স্থিতি
+   // হেডিং: গুচ্ছ মোডে তারিখ ও রশিদ/ভাউ বাদ
+    const isGroup = stMode === 'group';
+
+    const metaThs = isGroup ? '' : '<th class="p-2 text-left">তারিখ</th><th class="p-2 text-left">রশিদ/ভাউ</th>';
     if (sel.singleMode) {
         thead.innerHTML = `<tr>
-            <th class="p-2 text-left">তারিখ</th>
-            <th class="p-2 text-left">রশিদ/ভাউ</th>
+            ${metaThs}
             <th class="p-2 text-left">বিবরণ</th>
             <th class="p-2 text-right">জমা</th>
             <th class="p-2 text-right">খরচ</th>
@@ -3854,8 +3887,7 @@ function stRender() {
     } else {
         const modeThs = sel.cols.map(c => `<th class="p-2 text-right">${c.label}</th>`).join('');
         thead.innerHTML = `<tr>
-            <th class="p-2 text-left">তারিখ</th>
-            <th class="p-2 text-left">রশিদ/ভাউ</th>
+            ${metaThs}
             <th class="p-2 text-left">বিবরণ</th>
             ${modeThs}
             <th class="p-2"></th>
@@ -3869,16 +3901,42 @@ function stRender() {
         else { exp += Number(t.amount || 0); if (t.isAdvance) adv += Number(t.amount || 0); }
     });
     const from = document.getElementById('st-from').value, to = document.getElementById('st-to').value;
+    const metaFrom = isGroup ? '' : '<td class="p-2 text-slate-600">' + from + '</td><td class="p-2"></td>';
+    const metaTo = isGroup ? '' : '<td class="p-2">' + to + '</td><td class="p-2"></td>';
     (db.transactions || []).filter(t => t.type === 'transfer' && stIn(from, to, t.date)).forEach(t => trf += Number(t.amount || 0));
 
     let bal = stOpeningBalance();
     const totalCols = sel.singleMode ? 7 : (4 + sel.cols.length);
 
-    // প্রারম্ভিক স্থিতি
+ // প্রারম্ভিক স্থিতি
+    const openByMode = { cash: 0, bank: 0, mfs: 0 };
+    openByMode.cash += Number((db.settings && db.settings.openingCash) || 0);
+    (Array.isArray(db.accounts) ? db.accounts : []).forEach(a => {
+        if (!a) return;
+        const k = a.type === 'mfs' ? 'mfs' : (a.type === 'bank' ? 'bank' : 'cash');
+        openByMode[k] += Number(a.openingBalance || a.opening || 0);
+    });
+    if (from) {
+        (Array.isArray(db.transactions) ? db.transactions : [])
+            .filter(t => t && (t.date || '') < from)
+            .forEach(t => {
+                const amt = Number(t.amount || 0);
+                if (t.type === 'transfer') {
+                    const fk = t.fromMode || 'cash';
+                    const tk = t.toMode || 'cash';
+                    openByMode[fk] = (openByMode[fk] || 0) - amt;
+                    openByMode[tk] = (openByMode[tk] || 0) + amt;
+                } else {
+                    const mk = t.mode || 'cash';
+                    const sg = t.type === 'income' ? 1 : (t.type === 'expense' ? -1 : 0);
+                    openByMode[mk] = (openByMode[mk] || 0) + sg * amt;
+                }
+            });
+    }
+
     if (sel.singleMode) {
         body.insertAdjacentHTML('beforeend', `<tr class="bg-amber-50 border-b border-gray-200">
-            <td class="p-2 text-slate-600">${from}</td>
-            <td class="p-2"></td>
+            ${metaFrom}
             <td class="p-2 font-bold text-amber-800">প্রারম্ভিক স্থিতি</td>
             <td class="p-2 text-right">-</td>
             <td class="p-2 text-right">-</td>
@@ -3886,29 +3944,33 @@ function stRender() {
             <td></td>
         </tr>`);
     } else {
-        const emptyModes = sel.cols.map(() => `<td class="p-2 text-right">-</td>`).join('');
+        const modeCells = sel.cols.map(c => {
+            const v = Number(openByMode[c.key] || 0);
+            if (!v) return `<td class="p-2 text-right text-slate-400">-</td>`;
+            return `<td class="p-2 text-right font-semibold ${v > 0 ? 'text-emerald-700' : 'text-rose-700'}">${toBn(v)}</td>`;
+        }).join('');
         body.insertAdjacentHTML('beforeend', `<tr class="bg-amber-50 border-b border-gray-200">
-            <td class="p-2 text-slate-600">${from}</td>
-            <td class="p-2"></td>
+            ${metaFrom}
             <td class="p-2 font-bold text-amber-800">প্রারম্ভিক স্থিতি</td>
-            ${emptyModes}
+            ${modeCells}
             <td></td>
         </tr>`);
     }
+const step = (delta) => {
+        bal += Number(delta || 0);
+        return bal;
+    };
 
-    if (!rows.length) {
-        body.insertAdjacentHTML('beforeend', `<tr><td colspan="${totalCols}" class="p-3 text-center text-slate-500">এই সময়ে কোনো এন্ট্রি নেই।</td></tr>`);
-    } else if (stMode === 'group') {
-        stRenderGroups(rows, body, (d) => { bal += d; return bal; }, sel);
+    if (stMode === 'group') {
+        stRenderGroups(rows, body, step, sel);
     } else {
-        stRenderEntries(rows, body, (d) => { bal += d; return bal; }, sel);
+        stRenderEntries(rows, body, step, sel);
     }
 
     // সমাপনী স্থিতি
     if (sel.singleMode) {
         body.insertAdjacentHTML('beforeend', `<tr class="bg-slate-100 border-t-2 border-slate-400 font-bold">
-            <td class="p-2">${to}</td>
-            <td class="p-2"></td>
+            ${metaTo}
             <td class="p-2">সমাপনী স্থিতি (Closing Balance)</td>
             <td class="p-2 text-right text-emerald-700">${toBn(inc)}</td>
             <td class="p-2 text-right text-rose-700">${exp ? '-' + toBn(exp) : toBn(0)}</td>
@@ -3928,8 +3990,7 @@ function stRender() {
             return `<td class="p-2 text-right ${cls}">${txt}</td>`;
         }).join('');
         body.insertAdjacentHTML('beforeend', `<tr class="bg-slate-100 border-t-2 border-slate-400 font-bold">
-            <td class="p-2">${to}</td>
-            <td class="p-2"></td>
+            ${metaTo}
             <td class="p-2">সমাপনী স্থিতি (Closing Balance)</td>
             ${modeSums}
             <td></td>
@@ -3946,11 +4007,11 @@ function stRender() {
 function stRenderRowCells(dateText, bookText, descHtml, inc, amount, bal, sel, extraBtnHtml = '') {
     const amtCls = inc ? 'text-emerald-700' : 'text-rose-700';
     const amtText = stFmtAmt(amount, inc);
+    const metaCells = sel.isGroup ? '' : '<td class="p-2">' + dateText + '</td><td class="p-2">' + bookText + '</td>';
 
     if (sel.singleMode) {
         return `<tr class="border-b border-gray-200">
-            <td class="p-2">${dateText}</td>
-            <td class="p-2">${bookText}</td>
+            ${metaCells}
             <td class="p-2 ${inc ? 'text-emerald-800' : 'text-rose-700'}">${descHtml}</td>
             <td class="p-2 text-right text-emerald-700">${inc ? toBn(amount) : '-'}</td>
             <td class="p-2 text-right text-rose-700">${inc ? '-' : `-${toBn(amount)}`}</td>
@@ -3967,8 +4028,7 @@ function stRenderRowCells(dateText, bookText, descHtml, inc, amount, bal, sel, e
     }).join('');
 
     return `<tr class="border-b border-gray-200">
-        <td class="p-2">${dateText}</td>
-        <td class="p-2">${bookText}</td>
+        ${metaCells}
         <td class="p-2 ${inc ? 'text-emerald-800' : 'text-rose-700'}">${descHtml}</td>
         ${modeCells}
         ${sel.hideBal ? '' : `<td class="p-2 text-right font-bold">${toBn(bal)}</td>`}
@@ -4009,8 +4069,7 @@ function stRenderGroups(rows, body, step, sel) {
     });
     trGroups.forEach(g => {
         const t0 = g.first;
-        const note = (t0.note || '').trim();
-        const label = stFundLabel(t0.fromMode, t0.fromAccountId) + ' থেকে ' + stFundLabel(t0.toMode, t0.toAccountId) + (note ? ' (' + note + ')' : '');
+        const label = stTransferLabel(t0.fromMode, t0.toMode);
         const valOf = {};
         let net = 0;
         g.members.forEach(m => {
@@ -4028,17 +4087,58 @@ function stRenderGroups(rows, body, step, sel) {
             if (!v) return '<td class="p-2 text-right text-slate-400">-</td>';
             return `<td class="p-2 text-right font-semibold ${v > 0 ? 'text-emerald-700' : 'text-rose-700'}">${v > 0 ? '+ ' : '- '}${toBn(Math.abs(v))}</td>`;
         }).join('');
-        body.insertAdjacentHTML('beforeend', `<tr class="border-b border-gray-200"><td class="p-2"></td><td class="p-2"></td><td class="p-2 text-slate-800">${label}</td>${cells}${sel.hideBal ? '' : `<td class="p-2 text-right font-bold">${toBn(step(net))}</td>`}<td class="p-2"></td></tr>`);
+        body.insertAdjacentHTML('beforeend', `<tr class="border-b border-gray-200"><td class="p-2 text-slate-800">${label}</td>${cells}${sel.hideBal ? '' : `<td class="p-2 text-right font-bold">${toBn(step(net))}</td>`}<td class="p-2"></td></tr>`);
     });
 }
 
 function stRenderEntries(rows, body, step, sel) {
+    const trMap = new Map();
     rows.forEach(t => {
+        if (!t.isTr) return;
+        const trKey = t.id || [t.date, t.fromMode, t.toMode, t.amount, t.note || ''].join('|');
+        if (!trMap.has(trKey)) trMap.set(trKey, { first: t, vals: {} });
+        const g = trMap.get(trKey);
+        const k = stTxMode(t);
+        const v = (t.type === 'income' ? 1 : -1) * Number(t.amount || 0);
+        g.vals[k] = (g.vals[k] || 0) + v;
+    });
+
+    const seenTr = new Set();
+    rows.forEach(t => {
+        const btn = stEditOn ? `<button type="button" onclick="stEdit('${t.id}')" class="text-[11px] px-2 py-1 rounded bg-purple-600 text-white font-bold">এডিট</button>` : '';
+
+        if (t.isTr) {
+            const trKey = t.id || [t.date, t.fromMode, t.toMode, t.amount, t.note || ''].join('|');
+            if (seenTr.has(trKey)) return;
+            seenTr.add(trKey);
+
+            const g = trMap.get(trKey);
+            const label = stTransferLabel(t.fromMode, t.toMode);
+
+            if (sel.singleMode) {
+                const net = Object.values(g.vals).reduce((a, b) => a + b, 0);
+                body.insertAdjacentHTML('beforeend', stRenderRowCells(t.date, stBookLabel(t), label, net > 0, Math.abs(net), step(net), sel, btn));
+                return;
+            }
+
+            const cells = sel.cols.map(c => {
+                const v = g.vals[c.key];
+                if (!v) return '<td class="p-2 text-right text-slate-400">-</td>';
+                return `<td class="p-2 text-right font-semibold ${v > 0 ? 'text-emerald-700' : 'text-rose-700'}">${v > 0 ? '+ ' : '- '}${toBn(Math.abs(v))}</td>`;
+            }).join('');
+
+            body.insertAdjacentHTML(
+                'beforeend',
+                `<tr class="border-b border-gray-200"><td class="p-2">${stDateBn ? stDateBn(t.date) : t.date}</td><td class="p-2">${stBookLabel(t)}</td><td class="p-2 text-slate-800">${label}</td>${cells}${sel.hideBal ? '' : '<td class="p-2 text-right text-slate-400">-</td>'}<td class="p-2">${btn}</td></tr>`
+            );
+            return;
+        }
+
         const inc = t.type === 'income';
         const bal = step(inc ? Number(t.amount || 0) : -Number(t.amount || 0));
-        const btn = stEditOn ? `<button type="button" onclick="stEdit('${t.id}')" class="text-[11px] px-2 py-1 rounded bg-purple-600 text-white font-bold">এডিট</button>` : '';
         const rowSel = Object.assign({}, sel, { _rowMode: stTxMode(t) });
-        body.insertAdjacentHTML('beforeend', stRenderRowCells(t.date, stBookLabel(t), `${stDesc(t, false)}${stAccTag(t)}`, inc, t.amount, bal, rowSel, btn));
+        const desc = `${stDesc(t, false)}${stAccTag(t)}`;
+        body.insertAdjacentHTML('beforeend', stRenderRowCells(t.date, stBookLabel(t), desc, inc, t.amount, bal, rowSel, btn));
     });
 }
 
@@ -4208,18 +4308,50 @@ function acAdd() {
     if (!name) { acMsg('অ্যাকাউন্টের নাম লিখুন।', true); return; }
     if (isNaN(opening)) { acMsg('শুরুর ব্যালেন্স সঠিক সংখ্যা হতে হবে।', true); return; }
     db.accounts = db.accounts || [];
-    if (db.accounts.some(a => a.type === type && a.name === name)) { acMsg('এই নামের অ্যাকাউন্ট আগে থেকেই আছে।', true); return; }
+    if (db.accounts.some(a => a.id !== acEditingId && a.type === type && a.name === name)) { acMsg('এই নামের অ্যাকাউন্ট আগে থেকেই আছে।', true); return; }
+    if (acEditingId) {
+        const a = db.accounts.find(x => x.id === acEditingId);
+        if (!a) { acCancelEdit(); return; }
+        if (a.type !== type && (db.transactions || []).some(t => t.accountId === a.id)) { acMsg('এই অ্যাকাউন্টে এন্ট্রি আছে, তাই ধরন (ব্যাংক/MFS) বদলানো যাবে না।', true); return; }
+        a.name = name; a.type = type; a.opening = opening;
+        saveDB(); acCancelEdit();
+        acMsg('অ্যাকাউন্ট আপডেট হয়েছে।', false);
+        acRender(); txFillAccounts();
+        return;
+    }
     db.accounts.push({ id: 'acc_' + Date.now() + '_' + Math.floor(Math.random() * 1000), type, name, opening });
     saveDB();
     ['ac-name', 'ac-opening'].forEach(id => document.getElementById(id).value = '');
     acMsg('অ্যাকাউন্ট যোগ হয়েছে।', false);
     acRender(); txFillAccounts();
 }
+let acEditingId = null, acPendingDel = null;
+function acEditStart(id) {
+    const a = (db.accounts || []).find(x => x.id === id);
+    if (!a) return;
+    acEditingId = id;
+    document.getElementById('ac-name').value = a.name;
+    document.getElementById('ac-type').value = a.type;
+    document.getElementById('ac-opening').value = toBn(a.opening || 0);
+    document.getElementById('ac-submit-btn').textContent = 'আপডেট';
+    document.getElementById('ac-cancel-btn').classList.remove('hidden');
+    document.getElementById('ac-msg').classList.add('hidden');
+    document.getElementById('ac-name').focus();
+}
+function acCancelEdit() {
+    acEditingId = null;
+    ['ac-name', 'ac-opening'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('ac-type').value = 'bank';
+    document.getElementById('ac-submit-btn').textContent = 'যোগ';
+    document.getElementById('ac-cancel-btn').classList.add('hidden');
+}
 function acDelete(id) {
-    const used = (db.transactions || []).some(t => t.accountId === id);
-    if (used) { acMsg('এই অ্যাকাউন্টে এন্ট্রি আছে, তাই মোছা যাবে না।', true); return; }
-    if (!confirm('এই অ্যাকাউন্ট মুছবেন?')) return;
+    const used = (db.transactions || []).filter(t => t.accountId === id).length;
+    if (used) { acPendingDel = null; acMsg(`এই অ্যাকাউন্টে ${toBn(used)}টি এন্ট্রি আছে, তাই ডিলিট করা যাবে না।`, true); acRender(); return; }
+    if (acPendingDel !== id) { acPendingDel = id; acRender(); return; }
+    acPendingDel = null;
     db.accounts = (db.accounts || []).filter(a => a.id !== id);
+    if (acEditingId === id) acCancelEdit();
     saveDB(); acRender(); txFillAccounts();
     appShowAnim('ডিলিট হয়েছে।', 'delete');
 }
@@ -4228,7 +4360,7 @@ function acRender() {
     const box = document.getElementById('ac-list');
     const list = db.accounts || [];
     if (!list.length) { box.innerHTML = '<div class="text-slate-500">এখনও কোনো অ্যাকাউন্ট নেই।</div>'; return; }
-    box.innerHTML = list.map(a => `<div class="flex justify-between items-center border border-gray-200 rounded-lg px-2.5 py-2"><span><b>${a.name}</b> · ${a.type === 'bank' ? 'ব্যাংক' : 'MFS'} · শুরু ৳${toBn(a.opening || 0)}</span><button type="button" onclick="acDelete('${a.id}')" class="text-rose-600 text-xs font-bold px-2 py-1">মুছুন</button></div>`).join('');
+    box.innerHTML = list.map(a => `<div class="flex justify-between items-center gap-2 border border-gray-200 rounded-lg px-2.5 py-2"><span><b>${a.name}</b> · ${a.type === 'bank' ? 'ব্যাংক' : 'MFS'} · শুরু ৳${toBn(a.opening || 0)}</span><span class="flex gap-1.5 shrink-0"><button type="button" onclick="acEditStart('${a.id}')" class="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg px-2.5 py-1 text-xs font-bold">এডিট</button><button type="button" onclick="acDelete('${a.id}')" class="${acPendingDel === a.id ? 'bg-rose-600 text-white' : 'bg-rose-50 border border-rose-200 text-rose-700'} rounded-lg px-2.5 py-1 text-xs font-bold">${acPendingDel === a.id ? 'নিশ্চিত করুন' : 'ডিলিট'}</button></span></div>`).join('');
 }
 // Entry form: mode decides which accounts are offered
 function txModeVal() { return document.getElementById('tx-mode').value; }
@@ -6479,8 +6611,7 @@ function stStatementData() {
         const ref = stBookLabel(tx);
         if (tx.type === 'transfer') {
             const fromF = fundKeyOf(tx.fromMode, tx.fromAccountId), toF = fundKeyOf(tx.toMode, tx.toAccountId);
-            const note = (tx.note || '').trim();
-            const label = fundNameOf(tx.fromMode, tx.fromAccountId) + ' থেকে ' + fundNameOf(tx.toMode, tx.toAccountId) + (note ? ' (' + note + ')' : '');
+            const label = stTransferLabel(fromF, toF);
             if (single) {
                 const only = funds[0][1];
                 const isOut = fromF === only, isIn = toF === only;
@@ -7177,6 +7308,7 @@ function txEditStart(txId, ret) {
     if (typeof txFillCategories === 'function') txFillCategories();
     setVal('tx-category', t.categoryId || '');
     if (typeof txCatSync === 'function') txCatSync();
+    if (!t.categoryId) setVal('tx-cat-text', t.catText || '');
 
     // মাধ্যম ও অ্যাকাউন্ট সেট করা
     const mode = t.mode || 'cash';
@@ -7214,6 +7346,9 @@ function txEditStart(txId, ret) {
         lbl.textContent = `এডিট মোড · ${kind === 'expense' ? 'খরচ' : 'জমা'}${metaInfo ? ' · ' + metaInfo : ''}`;
     }
 
+    txDelArmed = false;
+    const delBtn = document.getElementById('tx-edit-del-btn');
+    if (delBtn) { delBtn.textContent = 'মুছুন'; delBtn.classList.remove('bg-rose-600', 'text-white'); }
     document.getElementById('tx-edit-banner')?.classList.remove('hidden');
     const saveBtn = document.getElementById('tx-save-btn');
     if (saveBtn) saveBtn.textContent = 'আপডেট সেভ করুন';
