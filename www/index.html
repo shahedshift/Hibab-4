@@ -1,4 +1,4 @@
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="bn">
 <head>
     <meta charset="UTF-8">
@@ -1171,7 +1171,6 @@
                     <div class="flex items-center gap-2">
                         <button type="button" id="st-edit-toggle" onclick="stToggleEdit()" class="px-3 py-2 rounded-xl bg-purple-50 border border-purple-200 text-purple-800 text-xs font-bold">✎ Edit</button>
                         <button type="button" onclick="stReportOpen()" class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">PDF</button>
-                <button type="button" onclick="pubStatementQrPdf()" class="px-3 py-2 rounded-xl bg-sky-50 border border-sky-200 text-sky-800 text-xs font-bold">QR PDF</button>
                     </div>
                 </div>
                 <div class="bg-white p-4 md:p-5 rounded-2xl shadow-sm border border-gray-200 space-y-3">
@@ -6046,6 +6045,18 @@ input[type=checkbox]{accent-color:#059669}
   const cap = S.qr.caption ? `<div style="font-size:10px;line-height:14px;text-align:center;font-weight:700;color:#000;margin-top:2px;">${esc(S.qr.caption)}</div>` : '';
   return `<div class="qr-box" style="position:absolute;left:${left}px;top:${top}px;width:${size}px;z-index:2;"><img src="${S.qr.src}" alt="কিউআর কোড" style="display:block;width:${size}px;height:${size}px;">${cap}</div>`;
 }
+window.addEventListener('message', function (ev) {
+  const d = ev.data || {};
+  if (d.type === 'qr' && d.qr) {
+    snap();
+    S.qr = Object.assign({ src:'', url:'', w:2, dx:0, dy:0, caption:'' }, S.qr, d.qr);
+    renderAll();
+  }
+  if (d.type === 'qr-error') {
+    const st = document.getElementById('qr-status');
+    if (st) st.textContent = d.msg || 'কিউআর বানানো যায়নি।';
+  }
+});
 function qrLoadLib() {
   return new Promise((res, rej) => {
     if (window.QRCode) return res();
@@ -6059,10 +6070,22 @@ function qrLoadLib() {
 function qrSectionHTML() {
   const q = S.qr || {};
   const btn = (act, arg, label) => `<button class="btn sm" data-act="${act}" data-arg="${arg}">${label}</button>`;
-  let html = `<div class="row"><input type="text" id="qr-url" class="grow" value="${esc(q.url || '')}" placeholder="PDF-এর লিংক দিন"></div>`;
-  html += `<div class="row">${btn('qrMake', '', 'কিউআর বানান')}${q.src ? btn('qrClear', '', 'মুছুন') : ''}</div>`;
-  if (!q.src) return html + `<div class="small">লিংক দিয়ে কিউআর বানালে এখানে সরানোর বাটন আসবে।</div>`;
-  html += `<div class="row" style="align-items:center"><img src="${q.src}" alt="" style="width:56px;height:56px;border:1px solid #e2e8f0;border-radius:8px"><span class="small">সাইজ ${(q.w || 2).toFixed(2)} ইঞ্চি</span>${btn('qrSize', '-1', '−')}${btn('qrSize', '1', '+')}</div>`;
+  const MN = ['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+  const now = new Date();
+  let opts = '';
+  for (let k = 0; k < 12; k++) {
+    const d = new Date(now.getFullYear(), now.getMonth() - k, 1);
+    const val = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    opts += `<option value="${val}" ${k === 0 ? 'selected' : ''}>${MN[d.getMonth()]} ${bn(d.getFullYear())}</option>`;
+  }
+  let html = `<div class="small" style="font-weight:700;margin-bottom:4px">১. লিংক থেকে বানান</div>`;
+  html += `<div class="row"><input type="text" id="qr-url" class="grow" value="${esc(q.url || '')}" placeholder="PDF-এর লিংক দিন"></div>`;
+  html += `<div class="row">${btn('qrMake', '', 'কিউআর বানান')}</div>`;
+  html += `<div class="small" style="font-weight:700;margin:10px 0 4px">২. ডাটাবেস থেকে বানান</div>`;
+  html += `<div class="row"><select id="qr-month" class="grow">${opts}</select></div>`;
+  html += `<div class="row">${btn('qrDb', '', 'ডাটাবেস থেকে কিউআর বানান')}<span id="qr-status" class="small"></span></div>`;
+  if (!q.src) return html + `<div class="small">কিউআর বানালে এখানে সরানোর বাটন আসবে।</div>`;
+  html += `<div class="row" style="align-items:center;margin-top:8px"><img src="${q.src}" alt="" style="width:56px;height:56px;border:1px solid #e2e8f0;border-radius:8px"><span class="small">সাইজ ${(q.w || 2).toFixed(2)} ইঞ্চি</span>${btn('qrSize', '-1', '−')}${btn('qrSize', '1', '+')}${btn('qrClear', '', 'মুছুন')}</div>`;
   html += `<div style="display:grid;grid-template-columns:repeat(3,44px);gap:6px;justify-content:center;margin-top:8px">`
         + `<span></span>${btn('qrMove', 'up', '↑')}<span></span>`
         + `${btn('qrMove', 'left', '←')}${btn('qrReset', '', '•')}${btn('qrMove', 'right', '→')}`
@@ -6187,6 +6210,14 @@ function renderAll() {
     },
     qrSize(d) { snap(); S.qr.w = Math.max(0.8, Math.min(4, +((S.qr.w || 2) + (+d) * 0.25).toFixed(2))); renderAll(); },
     qrReset() { snap(); S.qr.dx = 0; S.qr.dy = 0; renderAll(); },
+    qrDb() {
+        const sel = document.getElementById('qr-month');
+        if (!sel) return;
+        const parts = sel.value.split('-');
+        const st = document.getElementById('qr-status');
+        if (st) st.textContent = 'বানানো হচ্ছে...';
+        window.parent.postMessage({ type: 'qr-db', y: +parts[0], m: +parts[1] }, '*');
+    },
     qrClear() { snap(); S.qr = { src: '', url: '', w: 2, dx: 0, dy: 0, caption: S.qr.caption }; renderAll(); },
     secToggle(k) { UI.secOpen = UI.secOpen || {}; UI.secOpen[k] = !(UI.secOpen[k] === true); renderDrawer(); },
     sigAlign(a) { snap(); S.footer.sigAlign = a; renderAll(); },
@@ -6806,65 +6837,6 @@ function stStatementData() {
     };
 }
 function stReportOpen() { pdfOpenWith(stStatementData(), false); }
-// ===== পাবলিক স্টেটমেন্ট: মাসের এন্ট্রি ফায়ারস্টোরে রেখে QR দিয়ে যে কেউ দেখতে পারবে =====
-const PUB_STATEMENT_BASE = 'https://otp-test-1785c.web.app/statement.html'; // Firebase Hosting-এ statement.html deploy করার পর এই ঠিকানা বসাবেন
-const PUB_QR_LIB = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
-const PUB_ORG = { name: 'বায়তুন নাজাত জামে মসজিদ', address: 'মধ্যম মীরের খীল (মাইজ পাড়া), মীরের হাট, হাটহাজারী পৌরসভা, চট্টগ্রাম।' };
-function pubRandomId() {
-    const a = new Uint8Array(12);
-    crypto.getRandomValues(a);
-    return Array.from(a, b => b.toString(16).padStart(2, '0')).join('');
-}
-function pubLoadQrLib() {
-    return new Promise((res, rej) => {
-        if (window.QRCode) return res();
-        const sc = document.createElement('script');
-        sc.src = PUB_QR_LIB;
-        sc.onload = () => res();
-        sc.onerror = () => rej(new Error('qr lib'));
-        document.head.appendChild(sc);
-    });
-}
-function pubPayload() {
-    const { y, m } = hmSel();
-    const savedMode = stMode;
-    stMode = 'entry';
-    let d;
-    try { d = stStatementData(); } finally { stMode = savedMode; }
-    const entry = d.tables[0], fund = d.tables[1];
-    return {
-        title: d.title, org: PUB_ORG.name, address: PUB_ORG.address,
-        month: y + '-' + pad2(m), generatedAt: new Date().toISOString(),
-        header: entry.header, aligns: entry.aligns, rows: entry.rows,
-        fundHeader: fund.header, fundAligns: fund.aligns, fundRows: fund.rows, fundTotal: fund.total || null
-    };
-}
-async function pubStatementSave() {
-    if (!PUB_STATEMENT_BASE || PUB_STATEMENT_BASE.includes('YOUR-PROJECT')) throw new Error('ভিউয়ার ঠিকানা বসানো হয়নি');
-    if (!fdb) throw new Error('ফায়ারবেস চালু নেই');
-    const payload = pubPayload();
-    const id = pubRandomId();
-    await MOSQUE.collection('public_statements').doc(id).set({
-        month: payload.month,
-        json: JSON.stringify(payload),
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
-    });
-    return PUB_STATEMENT_BASE + '?s=' + id;
-}
-async function pubStatementQrPdf() {
-    try {
-        const url = await pubStatementSave();
-        await pubLoadQrLib();
-        const tmp = document.createElement('div');
-        new QRCode(tmp, { text: url, width: 360, height: 360, correctLevel: QRCode.CorrectLevel.M });
-        const cv = tmp.querySelector('canvas');
-        const data = stStatementData();
-        data.qr = { src: cv ? cv.toDataURL('image/png') : '', url, caption: 'এন্ট্রি-ওয়াইজ বিস্তারিত দেখতে QR স্ক্যান করুন' };
-        pdfOpenWith(data, false);
-    } catch (e) {
-        alert('পাবলিক লিংক বানানো যায়নি: ' + (e && e.message ? e.message : 'ইন্টারনেট বা লগইন দেখুন'));
-    }
-}
 // PDF editor opens in its own frame so its styles and scripts stay separate from the app.
 function pdfOpenWith(data, showEditor) {
     const src = document.getElementById('pdf-maker-src').textContent.replace(/<\\\/script/g, '</script');
@@ -6973,10 +6945,7 @@ function txCatTyped() {
 function cbOptions(id, filtered) {
     const typed = fromBn(document.getElementById(id).value.trim()).toLowerCase();
     if (id === 'tx-book') {
-        const selCat = document.getElementById('tx-category').value;
-        const onlyCat = selCat && !txCrossOn();
         return txBooks().slice().sort((a, b) => a.bookNo - b.bookNo)
-            .filter(b => !onlyCat || dnSameGroup(b.categoryId, selCat))
             .filter(b => !filtered || !typed || String(b.bookNo).startsWith(typed))
             .map(b => ({ v: toBn(b.bookNo), label: `${txBookLabel(b)} · ${txCatName(b.categoryId)}` }));
     }
@@ -7503,7 +7472,6 @@ function txEditStart(txId, ret) {
     if (typeof txFillCategories === 'function') txFillCategories();
     setVal('tx-category', t.categoryId || '');
     if (typeof txCatSync === 'function') txCatSync();
-    if (!t.categoryId) setVal('tx-cat-text', t.catText || '');
 
     // মাধ্যম ও অ্যাকাউন্ট সেট করা
     const mode = t.mode || 'cash';
@@ -7544,6 +7512,7 @@ function txEditStart(txId, ret) {
     txDelArmed = false;
     const delBtn = document.getElementById('tx-edit-del-btn');
     if (delBtn) { delBtn.textContent = 'মুছুন'; delBtn.classList.remove('bg-rose-600', 'text-white'); }
+    if (!t.categoryId) setVal('tx-cat-text', t.catText || '');
     document.getElementById('tx-edit-banner')?.classList.remove('hidden');
     const saveBtn = document.getElementById('tx-save-btn');
     if (saveBtn) saveBtn.textContent = 'আপডেট সেভ করুন';
@@ -7670,7 +7639,7 @@ const AppNav = (function () {
                 if (pdfM && !pdfM.classList.contains('hidden')) { pdfClose(); return; }
                 if (goBack()) return;
                 const TAB_IDS = ['dashboard', 'transactions', 'ledger', 'settings'];
-                const current = TAB_IDS.find(name => { const s = document.getElementById('tab-' + name); return s && !s.classList.contains('hidden'); });
+                const current = TAB_IDS.find(name => { const x = document.getElementById('tab-' + name); return x && !x.classList.contains('hidden'); });
                 if (current && current !== 'dashboard') { switchMainTab('dashboard'); return; }
                 if (!canGoBack) capApp.exitApp();
             });
@@ -9201,18 +9170,77 @@ function appAnimHide() {
     const overlay = document.getElementById('app-anim-overlay');
     if (overlay) overlay.classList.remove('show');
 }
-
-
-</script>
-<script>
-// ===== অ্যাপ আপডেট: GitHub-এর latest-debug রিলিজে নতুন APK এসেছে কিনা দেখা ও ডাউনলোড =====
-const APP_RELEASE_API = 'https://api.github.com/repos/shahedshift/Hibab-4/releases/tags/latest-debug';
-const APP_APK_URL = 'https://github.com/shahedshift/Hibab-4/releases/download/latest-debug/app-release.apk';
-const APK_STAMP_KEY = 'hibab_apk_stamp';
-let updMode = 'check';
-let updPendingStamp = null;
+// ===== পাবলিক স্টেটমেন্ট: মাসের এন্ট্রি ফায়ারস্টোরে রেখে QR দিয়ে যে কেউ দেখতে পারবে =====
+const PUB_STATEMENT_BASE = 'https://otp-test-1785c.web.app/statement.html'; // Firebase Hosting-এ statement.html deploy করার পর এই ঠিকানা বসাবেন
+const PUB_QR_LIB = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+const PUB_ORG = { name: 'বায়তুন নাজাত জামে মসজিদ', address: 'মধ্যম মীরের খীল (মাইজ পাড়া), মীরের হাট, হাটহাজারী পৌরসভা, চট্টগ্রাম।' };
+function pubRandomId() {
+    const a = new Uint8Array(12);
+    crypto.getRandomValues(a);
+    return Array.from(a, b => b.toString(16).padStart(2, '0')).join('');
+}
+function pubLoadQrLib() {
+    return new Promise((res, rej) => {
+        if (window.QRCode) return res();
+        const sc = document.createElement('script');
+        sc.src = PUB_QR_LIB;
+        sc.onload = () => res();
+        sc.onerror = () => rej(new Error('qr lib'));
+        document.head.appendChild(sc);
+    });
+}
+function pubPayload() {
+    const { y, m } = hmSel();
+    const savedMode = stMode;
+    stMode = 'entry';
+    let d;
+    try { d = stStatementData(); } finally { stMode = savedMode; }
+    const entry = d.tables[0], fund = d.tables[1];
+    return {
+        title: d.title, org: PUB_ORG.name, address: PUB_ORG.address,
+        month: y + '-' + pad2(m), generatedAt: new Date().toISOString(),
+        header: entry.header, aligns: entry.aligns, rows: entry.rows,
+        fundHeader: fund.header, fundAligns: fund.aligns, fundRows: fund.rows, fundTotal: fund.total || null
+    };
+}
+async function pubStatementSave(y, m) {
+    if (!PUB_STATEMENT_BASE || PUB_STATEMENT_BASE.includes('YOUR-PROJECT')) throw new Error('ভিউয়ার ঠিকানা বসানো হয়নি');
+    if (!fdb) throw new Error('ফায়ারবেস চালু নেই');
+    const yEl = document.getElementById('hm-year'), mEl = document.getElementById('hm-month');
+    const prevY = yEl.value, prevM = mEl.value;
+    let payload;
+    try { yEl.value = String(y); mEl.value = String(m); payload = pubPayload(); }
+    finally { yEl.value = prevY; mEl.value = prevM; }
+    const id = pubRandomId();
+    await MOSQUE.collection('public_statements').doc(id).set({
+        month: payload.month,
+        json: JSON.stringify(payload),
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    return PUB_STATEMENT_BASE + '?s=' + id;
+}
+async function pubQrForMonth(y, m) {
+    const url = await pubStatementSave(y, m);
+    await pubLoadQrLib();
+    const tmp = document.createElement('div');
+    new QRCode(tmp, { text: url, width: 360, height: 360, correctLevel: QRCode.CorrectLevel.M });
+    const cv = tmp.querySelector('canvas');
+    return { src: cv ? cv.toDataURL('image/png') : '', url, caption: 'এন্ট্রি-ওয়াইজ বিস্তারিত দেখতে QR স্ক্যান করুন' };
+}
+// PDF এডিটরের "ডাটাবেস থেকে কিউআর" বাটন থেকে অনুরোধ আসে
+window.addEventListener('message', async function (ev) {
+    if (!ev.data || ev.data.type !== 'qr-db') return;
+    const frame = document.getElementById('pdf-frame');
+    try {
+        const q = await pubQrForMonth(+ev.data.y, +ev.data.m);
+        frame.contentWindow.postMessage({ type: 'qr', qr: q }, '*');
+    } catch (e) {
+        frame.contentWindow.postMessage({ type: 'qr-error', msg: (e && e.message) || 'ইন্টারনেট বা লগইন দেখুন' }, '*');
+    }
+});
 function updSetMsg(text, ok) {
     const el = document.getElementById('upd-msg');
+    if (!el) return;
     el.textContent = text;
     el.className = 'text-[12px] ' + (ok ? 'text-emerald-700' : 'text-rose-700');
 }
