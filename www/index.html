@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="bn">
 <head>
     <meta charset="UTF-8">
@@ -1094,10 +1094,10 @@
   main { padding-top: 8px !important; }
   main > *, #tab-dashboard > *, #home-view > *, #st-view > *, #tab-ledger > *, #lg-books > *, #lg-cash > *, #lg-list > *, #lg-donors > *, #lg-donors-khatib > * { margin-top: 0 !important; }
   /* Bottom navigation: taller, larger touch targets, clear of the phone's bottom edge */
-  #main-bottom-nav { padding-top: 10px !important; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 18px) !important; }
+  #main-bottom-nav { padding-top: 10px !important; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 6px) !important; }
   #main-bottom-nav button { min-height: 58px; min-width: 64px; padding: 6px 8px; font-size: 12.5px !important; }
   #main-bottom-nav button svg { width: 26px !important; height: 26px !important; }
-  body { padding-bottom: 108px !important; }
+  body { padding-bottom: 96px !important; }
   body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top, 0px); background: #000; z-index: 60; }
   #pdf-modal { padding-top: env(safe-area-inset-top, 0px); background: #000 !important; }
 </style>
@@ -1171,6 +1171,7 @@
                     <div class="flex items-center gap-2">
                         <button type="button" id="st-edit-toggle" onclick="stToggleEdit()" class="px-3 py-2 rounded-xl bg-purple-50 border border-purple-200 text-purple-800 text-xs font-bold">✎ Edit</button>
                         <button type="button" onclick="stReportOpen()" class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">PDF</button>
+                <button type="button" onclick="pubStatementQrPdf()" class="px-3 py-2 rounded-xl bg-sky-50 border border-sky-200 text-sky-800 text-xs font-bold">QR PDF</button>
                     </div>
                 </div>
                 <div class="bg-white p-4 md:p-5 rounded-2xl shadow-sm border border-gray-200 space-y-3">
@@ -1336,7 +1337,7 @@
                     <div class="relative cb-wrap"><input id="tx-book" type="text" inputmode="numeric" autocomplete="off" placeholder="বই নং লিখুন" onclick="cbShow('tx-book')" oninput="txBookChanged(); cbShow('tx-book')" class="w-full h-11 border border-gray-300 rounded-xl px-3 text-sm bg-white focus:border-emerald-600 outline-none pr-10"><button type="button" tabindex="-1" onclick="cbToggle('tx-book')" class="cb-arrow absolute right-0 top-0 h-11 w-14 rounded-r-xl bg-slate-50 text-slate-600 text-sm font-bold">▼</button><div id="tx-book-dd" onmousedown="event.preventDefault()" class="hidden absolute z-30 left-0 right-0 mt-1 max-h-56 overflow-auto bg-white border border-gray-300 rounded-xl shadow-lg"></div></div>
                 </div>
 
-                <div>
+                <div class="col-span-2">
                     <label class="block text-[13px] font-bold text-slate-700 mb-1"><span id="tx-lbl-cat">জমার খাত</span> <span class="text-red-600">*</span></label>
                     <div class="relative cb-wrap">
                         <input id="tx-cat-text" type="text" inputmode="text" autocomplete="off" placeholder="খাত লিখুন বা বাছুন" onclick="cbShow('tx-cat-text')" oninput="txCatTyped(); cbShow('tx-cat-text')" class="w-full h-11 border border-slate-300 rounded-xl px-3 text-sm bg-white focus:border-emerald-600 outline-none pr-10">
@@ -1344,11 +1345,6 @@
                         <div id="tx-cat-text-dd" onmousedown="event.preventDefault()" class="hidden absolute z-30 left-0 right-0 mt-1 max-h-56 overflow-auto bg-white border border-slate-300 rounded-xl shadow-lg"></div>
                     </div>
                     <select id="tx-category" onchange="txCategoryChanged()" class="hidden"></select>
-                </div>
-
-                <div>
-                    <label class="block text-[13px] font-bold text-slate-700 mb-1">টাকার পরিমাণ <span class="text-red-600">*</span></label>
-                    <input id="tx-amount" type="text" inputmode="decimal" placeholder="০" class="w-full h-11 border border-slate-300 rounded-xl px-3 text-base bg-slate-50/60 focus:bg-white focus:border-emerald-600 outline-none font-bold text-slate-900">
                 </div>
 
                 <div id="tx-extra-wrap" class="col-span-2 pt-2 border-t border-dashed border-slate-200 grid grid-cols-2 gap-x-3 gap-y-3">
@@ -1364,6 +1360,11 @@
                         <label class="block text-[13px] font-bold text-slate-700 mb-1">বিবরণ</label>
                         <input id="tx-note" type="text" placeholder="জমার বিবরণ বা নোট লিখুন" class="w-full h-11 border border-slate-300 rounded-xl px-3 text-sm bg-white focus:border-emerald-600 outline-none">
                     </div>
+                </div>
+
+                <div class="col-span-2">
+                    <label class="block text-[13px] font-bold text-slate-700 mb-1">টাকার পরিমাণ <span class="text-red-600">*</span></label>
+                    <input id="tx-amount" type="text" inputmode="decimal" placeholder="০" class="w-full h-11 border border-slate-300 rounded-xl px-3 text-base bg-slate-50/60 focus:bg-white focus:border-emerald-600 outline-none font-bold text-slate-900">
                 </div>
             </div>
 
@@ -1574,6 +1575,7 @@
   <div id="bk-msg" class="text-[12px] font-bold"></div>
 </div>
                 </div>
+
             </div>
 
 
@@ -3580,7 +3582,6 @@ function txPageChanged(forceMatch = false) {
     }
     if (typeof txCrossOn === 'function' && txCrossOn()) return;
     const bookEl = document.getElementById('tx-book');
-    if (!forceMatch && bookEl && bookEl.value.trim()) return;
     const rawPg = pageEl ? fromBn(pageEl.value.trim()) : '';
     const pg = parseInt(rawPg, 10);
     if (isNaN(pg)) return;
@@ -5037,7 +5038,7 @@ body:not(.editing) .toolbar, body:not(.editing) #drawer { display:none !importan
 html, body { margin:0 !important; padding:0 !important; }
 .editor, .topcard { max-width:none !important; margin:0 !important; padding-left:0 !important; padding-right:0 !important; }
 .topcard .btn, .topcard .icon-btn, .topcard .chip-page, .topcard #btnEdit { border-radius:999px !important; }
-.topcard .zoompill, .topcard #btnRuler, .topcard #btnGuide, .topcard [data-act="reset"], #btnPreview { display:none !important; }
+.topcard .zoompill, .topcard [data-act="reset"], #btnPreview { display:none !important; }
 .editor { background:#2c2c2c; padding:6px 0; }
 .topcard, .toolbar { width:100%; box-sizing:border-box; border-radius:0 !important; }
 .topcard { display:flex; justify-content:space-between; align-items:center; gap:8px; }
@@ -5464,6 +5465,7 @@ input[type=checkbox]{accent-color:#059669}
       showPhone:false, phone:'', showRef:false, ref:'',
       showDate:false, date:'', autoDate:false, dateGap:0,
       showTitle:true, title:'মাসিক লেনদেন স্টেটমেন্ট' },
+    qr: { src:'', url:'', w:2, dx:0, dy:0, caption:'বিস্তারিত দেখতে QR স্ক্যান করুন' },
     footer: { watermark:'', sigs:false, sigCount:1, sigAlign:'left', sigGap:40,
       sigList:[{name:'',role:'সেক্রেটারি'},{name:'',role:'সভাপতি'},{name:'',role:'কোষাধ্যক্ষ'}],
       pageNum:false, note:'' },
@@ -5698,6 +5700,7 @@ input[type=checkbox]{accent-color:#059669}
     for (let k = 1; k < pages; k++) guides += `<div class="guide" style="top:${k*h}px"><span>পৃষ্ঠা ${bn(k+1)}</span></div>`;
     const pgn = S.footer.pageNum ? Array.from({length: pages}, (_, k) => `<div class="pgn" style="position:absolute;right:${m.right}px;top:${(k + 1) * h - m.bottom + 6}px;text-align:right;font-size:11px;color:#5a5a5a;pointer-events:none">পৃষ্ঠা ${bn(k + 1)}/${bn(pages)}</div>`).join('') : '';
     paper.innerHTML = `${pgn}${UI.guide ? guideHTML(m, h, pages) : ''}${UI.ruler ? rulerHTML(w, h*pages, S.page.unit) : ''}${wm}${headerHTML()}<div class="body">${bodyHTML()}</div>${footerHTML()}${guides}`;
+    { const ftrEl = paper.querySelector('.ftr'); paper.insertAdjacentHTML('beforeend', qrHTML(w, h*pages, m, ftrEl ? ftrEl.offsetHeight : 0)); }
 
     $('#zoomWrap').style.zoom = UI.zoom / 100;
     $('#pageInfo').textContent = PAGE[S.page.size].name + ' · ' + bn(typeof pages === 'number' ? pages : 1) + ' পৃষ্ঠা';
@@ -6025,12 +6028,49 @@ input[type=checkbox]{accent-color:#059669}
             <input type="text" value="${esc(it.role)}" data-bind="footer.sigList.${i}.role" placeholder="পদবি"></div>`).join('')}
           <div class="row"><span class="small">স্বাক্ষরের ফাঁকা (px)</span><input type="number" min="0" max="200" value="${f.sigGap}" data-bind="footer.sigGap" class="num"></div>`)
         + sec('note', 'নিচের নোট', `<textarea rows="3" data-bind="footer.note">${esc(f.note)}</textarea>
-          <label class="chk" style="margin-top:8px"><input type="checkbox" data-bind="footer.pageNum" ${f.pageNum?'checked':''}> PDF-এ পৃষ্ঠা নম্বর (1 / n)</label>`);
+          <label class="chk" style="margin-top:8px"><input type="checkbox" data-bind="footer.pageNum" ${f.pageNum?'checked':''}> PDF-এ পৃষ্ঠা নম্বর (1 / n)</label>`)
+        + sec('qr', 'কিউআর কোড', qrSectionHTML());
     }
     return `${tabBar}<div class="folder-body">${body}</div>`;
   }
 
-  function renderAll() {
+  function qrHTML(w, totalH, m, footH) {
+  if (!S.qr || !S.qr.src) return '';
+  const size = Math.round((S.qr.w || 2) * 96);
+  const capH = S.qr.caption ? 30 : 0;
+  const total = size + capH;
+  let left = (w - m.right - size) + (S.qr.dx || 0) * 96;
+  let top = (totalH - m.bottom - footH - total - 8) + (S.qr.dy || 0) * 96;
+  left = Math.max(0, Math.min(left, w - size));
+  top = Math.max(0, Math.min(top, totalH - total));
+  const cap = S.qr.caption ? `<div style="font-size:10px;line-height:14px;text-align:center;font-weight:700;color:#000;margin-top:2px;">${esc(S.qr.caption)}</div>` : '';
+  return `<div class="qr-box" style="position:absolute;left:${left}px;top:${top}px;width:${size}px;z-index:2;"><img src="${S.qr.src}" alt="কিউআর কোড" style="display:block;width:${size}px;height:${size}px;">${cap}</div>`;
+}
+function qrLoadLib() {
+  return new Promise((res, rej) => {
+    if (window.QRCode) return res();
+    const sc = document.createElement('script');
+    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+    sc.onload = () => res();
+    sc.onerror = () => rej(new Error('qr'));
+    document.head.appendChild(sc);
+  });
+}
+function qrSectionHTML() {
+  const q = S.qr || {};
+  const btn = (act, arg, label) => `<button class="btn sm" data-act="${act}" data-arg="${arg}">${label}</button>`;
+  let html = `<div class="row"><input type="text" id="qr-url" class="grow" value="${esc(q.url || '')}" placeholder="PDF-এর লিংক দিন"></div>`;
+  html += `<div class="row">${btn('qrMake', '', 'কিউআর বানান')}${q.src ? btn('qrClear', '', 'মুছুন') : ''}</div>`;
+  if (!q.src) return html + `<div class="small">লিংক দিয়ে কিউআর বানালে এখানে সরানোর বাটন আসবে।</div>`;
+  html += `<div class="row" style="align-items:center"><img src="${q.src}" alt="" style="width:56px;height:56px;border:1px solid #e2e8f0;border-radius:8px"><span class="small">সাইজ ${(q.w || 2).toFixed(2)} ইঞ্চি</span>${btn('qrSize', '-1', '−')}${btn('qrSize', '1', '+')}</div>`;
+  html += `<div style="display:grid;grid-template-columns:repeat(3,44px);gap:6px;justify-content:center;margin-top:8px">`
+        + `<span></span>${btn('qrMove', 'up', '↑')}<span></span>`
+        + `${btn('qrMove', 'left', '←')}${btn('qrReset', '', '•')}${btn('qrMove', 'right', '→')}`
+        + `<span></span>${btn('qrMove', 'down', '↓')}<span></span></div>`;
+  html += `<div class="small" style="text-align:center;margin-top:6px">ডিফল্ট: নিচে-ডানে। বোতামে এক ধাপ (০.১ ইঞ্চি) সরবে।</div>`;
+  return html;
+}
+function renderAll() {
     const ae = document.activeElement;
     const attr = ae && ae.isContentEditable ? ['tc','tx','th','hdr'].find(a => ae.hasAttribute('data-' + a)) : null;
     const val = attr ? ae.getAttribute('data-' + attr) : null;
@@ -6122,6 +6162,32 @@ input[type=checkbox]{accent-color:#059669}
   const ACT = {
     mode(k) { UI.mode = UI.mode === k ? null : k; renderAll(); },
     ruler() { UI.ruler = !UI.ruler; renderAll(); },
+    async qrMake() {
+        const el = document.getElementById('qr-url');
+        const url = (el ? el.value : '').trim();
+        if (!url) { alert('লিংক লিখুন।'); return; }
+        try {
+            await qrLoadLib();
+            const tmp = document.createElement('div');
+            new QRCode(tmp, { text: url, width: 360, height: 360, correctLevel: QRCode.CorrectLevel.M });
+            const cv = tmp.querySelector('canvas');
+            snap();
+            S.qr.src = cv ? cv.toDataURL('image/png') : ((tmp.querySelector('img') || {}).src || '');
+            S.qr.url = url;
+            renderAll();
+        } catch (e) {
+            alert('কিউআর বানানো যায়নি। ইন্টারনেট সংযোগ দেখুন।');
+        }
+    },
+    qrMove(dir) {
+        snap(); const st = 0.1;
+        if (dir === 'up') S.qr.dy -= st; if (dir === 'down') S.qr.dy += st;
+        if (dir === 'left') S.qr.dx -= st; if (dir === 'right') S.qr.dx += st;
+        renderAll();
+    },
+    qrSize(d) { snap(); S.qr.w = Math.max(0.8, Math.min(4, +((S.qr.w || 2) + (+d) * 0.25).toFixed(2))); renderAll(); },
+    qrReset() { snap(); S.qr.dx = 0; S.qr.dy = 0; renderAll(); },
+    qrClear() { snap(); S.qr = { src: '', url: '', w: 2, dx: 0, dy: 0, caption: S.qr.caption }; renderAll(); },
     secToggle(k) { UI.secOpen = UI.secOpen || {}; UI.secOpen[k] = !(UI.secOpen[k] === true); renderDrawer(); },
     sigAlign(a) { snap(); S.footer.sigAlign = a; renderAll(); },
     guide() { UI.guide = !UI.guide; renderAll(); },
@@ -6555,6 +6621,8 @@ input[type=checkbox]{accent-color:#059669}
     });
     S.blocks = [{ type: 'text', html: '', align: 'left' }].concat(built);
     S.footer.sigs = !!d.sigs;
+    if (d.qr) S.qr = Object.assign({ src:'', url:'', w:2, dx:0, dy:0, caption:'' }, d.qr);
+    if (d.sigCount) S.footer.sigCount = +d.sigCount;
     S.footer.pageNum = true;
     if (d.title) { S.header.title = d.title; S.header.showTitle = true; }
     renderAll();
@@ -6729,6 +6797,7 @@ function stStatementData() {
     return {
         title: `মাসিক লেনদেন স্টেটমেন্ট: ${BN_MONTHS[m - 1]} ${toBn(y)}`,
         sigs: stMode === 'group',
+        sigCount: 3,
         tables: [
             stMode === 'group' ? grpTable : { header: entryHeader, aligns: entryAligns, rows, width: 100 },
             { header: ['তহবিল', 'আগের স্থিতি', 'পরিবর্তন', 'মোট স্থিতি'], aligns: ['left', 'right', 'right', 'right'],
@@ -6737,6 +6806,65 @@ function stStatementData() {
     };
 }
 function stReportOpen() { pdfOpenWith(stStatementData(), false); }
+// ===== পাবলিক স্টেটমেন্ট: মাসের এন্ট্রি ফায়ারস্টোরে রেখে QR দিয়ে যে কেউ দেখতে পারবে =====
+const PUB_STATEMENT_BASE = 'https://otp-test-1785c.web.app/statement.html'; // Firebase Hosting-এ statement.html deploy করার পর এই ঠিকানা বসাবেন
+const PUB_QR_LIB = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+const PUB_ORG = { name: 'বায়তুন নাজাত জামে মসজিদ', address: 'মধ্যম মীরের খীল (মাইজ পাড়া), মীরের হাট, হাটহাজারী পৌরসভা, চট্টগ্রাম।' };
+function pubRandomId() {
+    const a = new Uint8Array(12);
+    crypto.getRandomValues(a);
+    return Array.from(a, b => b.toString(16).padStart(2, '0')).join('');
+}
+function pubLoadQrLib() {
+    return new Promise((res, rej) => {
+        if (window.QRCode) return res();
+        const sc = document.createElement('script');
+        sc.src = PUB_QR_LIB;
+        sc.onload = () => res();
+        sc.onerror = () => rej(new Error('qr lib'));
+        document.head.appendChild(sc);
+    });
+}
+function pubPayload() {
+    const { y, m } = hmSel();
+    const savedMode = stMode;
+    stMode = 'entry';
+    let d;
+    try { d = stStatementData(); } finally { stMode = savedMode; }
+    const entry = d.tables[0], fund = d.tables[1];
+    return {
+        title: d.title, org: PUB_ORG.name, address: PUB_ORG.address,
+        month: y + '-' + pad2(m), generatedAt: new Date().toISOString(),
+        header: entry.header, aligns: entry.aligns, rows: entry.rows,
+        fundHeader: fund.header, fundAligns: fund.aligns, fundRows: fund.rows, fundTotal: fund.total || null
+    };
+}
+async function pubStatementSave() {
+    if (!PUB_STATEMENT_BASE || PUB_STATEMENT_BASE.includes('YOUR-PROJECT')) throw new Error('ভিউয়ার ঠিকানা বসানো হয়নি');
+    if (!fdb) throw new Error('ফায়ারবেস চালু নেই');
+    const payload = pubPayload();
+    const id = pubRandomId();
+    await MOSQUE.collection('public_statements').doc(id).set({
+        month: payload.month,
+        json: JSON.stringify(payload),
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    return PUB_STATEMENT_BASE + '?s=' + id;
+}
+async function pubStatementQrPdf() {
+    try {
+        const url = await pubStatementSave();
+        await pubLoadQrLib();
+        const tmp = document.createElement('div');
+        new QRCode(tmp, { text: url, width: 360, height: 360, correctLevel: QRCode.CorrectLevel.M });
+        const cv = tmp.querySelector('canvas');
+        const data = stStatementData();
+        data.qr = { src: cv ? cv.toDataURL('image/png') : '', url, caption: 'এন্ট্রি-ওয়াইজ বিস্তারিত দেখতে QR স্ক্যান করুন' };
+        pdfOpenWith(data, false);
+    } catch (e) {
+        alert('পাবলিক লিংক বানানো যায়নি: ' + (e && e.message ? e.message : 'ইন্টারনেট বা লগইন দেখুন'));
+    }
+}
 // PDF editor opens in its own frame so its styles and scripts stay separate from the app.
 function pdfOpenWith(data, showEditor) {
     const src = document.getElementById('pdf-maker-src').textContent.replace(/<\\\/script/g, '</script');
@@ -6845,7 +6973,10 @@ function txCatTyped() {
 function cbOptions(id, filtered) {
     const typed = fromBn(document.getElementById(id).value.trim()).toLowerCase();
     if (id === 'tx-book') {
+        const selCat = document.getElementById('tx-category').value;
+        const onlyCat = selCat && !txCrossOn();
         return txBooks().slice().sort((a, b) => a.bookNo - b.bookNo)
+            .filter(b => !onlyCat || dnSameGroup(b.categoryId, selCat))
             .filter(b => !filtered || !typed || String(b.bookNo).startsWith(typed))
             .map(b => ({ v: toBn(b.bookNo), label: `${txBookLabel(b)} · ${txCatName(b.categoryId)}` }));
     }
