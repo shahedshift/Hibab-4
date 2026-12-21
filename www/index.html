@@ -2612,6 +2612,13 @@ const bkToday = () => { const d = new Date(); return `${d.getFullYear()}-${Strin
 const bkG = id => document.getElementById(id);
 const bkPages = (a, b) => { const out = []; for (let p = a; p <= b; p++) out.push(p); return out; };
 
+document.addEventListener('input', clearStaleMsgs);
+document.addEventListener('change', clearStaleMsgs);
+function clearStaleMsgs(e) {
+  const id = (e.target && e.target.id) || '';
+  if (id.startsWith('bk-') && id !== 'bk-q') bkMsg('', false);
+  if (id.startsWith('tx-')) txShowMsg('', false);
+}
 function bkMsg(text, bad) {
   const el = bkG('bk-msg'); if (!el) return;
   el.textContent = text;
@@ -2672,6 +2679,12 @@ function bkFillCategories() {
     el.innerHTML = none + opt;
     if (prev && cats.some(c => c.id === prev)) el.value = prev;
   });
+  const fc = bkG('bk-fcat');
+  if (fc) {
+    const prevF = fc.value;
+    fc.innerHTML = '<option value="">সকল খাত</option>' + opt;
+    if (prevF && cats.some(c => c.id === prevF)) fc.value = prevF;
+  }
   if (typeof txFillCategories === 'function') txFillCategories();
 }
 
@@ -3138,9 +3151,16 @@ function seedDefaultReceiptKhats() {
     'অনুদান',
     'মাসিক অনুদান',
     'খতিব সম্মানী অনুদান',
-    'গাছপালা ও ফলমূল বিক্রি',
-    'জমা ও দান বক্স'
+    'গাছপালা ও ফুলমূল বিক্রি',
+    'জুম্মা ও দান বক্স'
   ];
+
+  // পুরোনো নামের খাত থাকলে নাম বদলে দেওয়া হবে
+  db.categories.forEach(c => {
+    const nm = String(c.name || '').trim();
+    if (nm === 'জমা ও দান বক্স') c.name = 'জুম্মা ও দান বক্স';
+    if (nm === 'গাছপালা ও ফলমূল বিক্রি') c.name = 'গাছপালা ও ফুলমূল বিক্রি';
+  });
 
   let added = false;
   defaultNames.forEach((name, idx) => {
@@ -3545,7 +3565,7 @@ function txCategoryChanged() {
     const cat = document.getElementById('tx-category').value;
     const bookEl = document.getElementById('tx-book');
     if (!bookEl.value.trim() && cat) {
-        const bs = txBooks().filter(b => b.categoryId === cat);
+        const bs = txBooks().filter(b => dnSameGroup(b.categoryId, cat));
         if (bs.length === 1) bookEl.value = toBn(bs[0].bookNo);
     }
 }
@@ -3555,7 +3575,7 @@ function txBookChanged() {
     const no = fromBn(document.getElementById('tx-book').value.trim());
     const b = txBooks().find(x => String(x.bookNo) === no);
     const curCat = document.getElementById('tx-category').value;
-    if (b && !(curCat && dnSameGroup(b.categoryId, curCat))) { document.getElementById('tx-category').value = b.categoryId; txCatSync(); }
+    if (b && !curCat) { document.getElementById('tx-category').value = b.categoryId; txCatSync(); }
 }
 // Helper: find book & category matching a receipt/voucher page number
 function txFindBookByPage(pg, isIncome) {
@@ -3605,6 +3625,8 @@ document.addEventListener('keydown', function (e) {
         e.preventDefault();
         txPageChanged(true);
         cbHideAll();
+        cbSuppressUntil = Date.now() + 600;
+        e.target.blur();
     }
 });
 function txCrossbookChanged() {
@@ -6945,7 +6967,9 @@ function txCatTyped() {
 function cbOptions(id, filtered) {
     const typed = fromBn(document.getElementById(id).value.trim()).toLowerCase();
     if (id === 'tx-book') {
+        const selCat = document.getElementById('tx-category').value;
         return txBooks().slice().sort((a, b) => a.bookNo - b.bookNo)
+            .filter(b => txCrossOn() || !selCat || dnSameGroup(b.categoryId, selCat))
             .filter(b => !filtered || !typed || String(b.bookNo).startsWith(typed))
             .map(b => ({ v: toBn(b.bookNo), label: `${txBookLabel(b)} · ${txCatName(b.categoryId)}` }));
     }
@@ -6974,7 +6998,9 @@ function cbRender(id, filtered) {
         : '<div class="px-3 py-2 text-[12px] text-slate-500">কিছু পাওয়া যায়নি।</div>';
 }
 function cbHideAll() { document.querySelectorAll('[id$="-dd"]').forEach(d => d.classList.add('hidden')); }
+let cbSuppressUntil = 0;
 function cbShow(id) {
+    if (Date.now() < cbSuppressUntil) return;
     const hasBook = !!document.getElementById('tx-book').value.trim();
     const pa = document.getElementById('tx-page-arrow');
     if (pa) pa.classList.toggle('invisible', !hasBook);
@@ -8697,6 +8723,9 @@ function dnEnsurePanel() {
 
     const row = cat.parentElement.parentElement;
     row.parentElement.insertBefore(panel, row.nextSibling);
+    // the amount sits below the donor calendar, right above the save buttons (same as other entries)
+    const amtWrap = document.getElementById('tx-amount') && document.getElementById('tx-amount').closest('.col-span-2');
+    if (amtWrap) panel.after(amtWrap);
 
     if (!window._dnOutsideBound) {
         window._dnOutsideBound = true;
@@ -8886,7 +8915,7 @@ function dnTick(i) {
 
 function dnSyncAmount() {
     const m = dn.member, n = dn.ticks.size, total = m ? n * (Number(m.fixed) || 0) : 0;
-    document.getElementById('dn-sum').textContent = m ? `মোট: ${donorApi.toBn(n)} মাস · ৳ ${donorApi.toBn(total)}` : '';
+    const dnSum = document.getElementById('dn-sum'); if (dnSum) dnSum.textContent = '';
     if (m && n) document.getElementById('tx-amount').value = donorApi.toBn(total);
 }
 
@@ -9010,6 +9039,13 @@ function dnRenderList(kind, list) {
     box.classList.remove('hidden');
 }
 
+// The next free page of a book after the given page (wraps to the first free page).
+function txNextFreePage(b, after) {
+    if (!b) return null;
+    const used = new Set(txPageRows().filter(e => e.bookId === b.id && !e.voided).map(e => Number(e.pageNo)));
+    const free = (b.pages || []).map(Number).filter(p => !used.has(p)).sort((x, y) => x - y);
+    return free.find(p => p > Number(after)) || free[0] || null;
+}
 function dnCommit(d) {
     const m = dn.member, key = dn.bookKey;
     const fixed = Number(m.fixed) || 0;
@@ -9065,11 +9101,17 @@ function dnCommit(d) {
     if (isEditing) {
         txAfterEditSave();
     } else {
-        ['tx-amount', 'tx-donor', 'tx-address', 'tx-note', 'tx-book', 'tx-page'].forEach(id => document.getElementById(id).value = '');
+        // same book and khata stay; the page moves to the next free page; the donor is chosen again
+        const nextPg = txNextFreePage(book, pageNo);
+        ['tx-amount', 'tx-donor', 'tx-address', 'tx-note'].forEach(id => document.getElementById(id).value = '');
+        document.getElementById('tx-page').value = nextPg ? toBn(nextPg) : '';
+        dn.member = null;
         dn.ticks = new Set();
         dnRenderMonths();
         dnSyncAmount();
-        txShowMsg(`${donorApi.toBn(months.length)} মাসের মোট ৳ ${donorApi.toBn(totalAmount)} এক রশিদে জমা হয়েছে।`, false);
+        txShowMsg(nextPg
+            ? `${donorApi.toBn(months.length)} মাসের মোট ৳ ${donorApi.toBn(totalAmount)} এক রশিদে জমা হয়েছে। পরবর্তী পাতা: ${toBn(nextPg)}`
+            : `${donorApi.toBn(months.length)} মাসের মোট ৳ ${donorApi.toBn(totalAmount)} জমা হয়েছে। এই বইয়ের সব পাতা শেষ।`, !nextPg);
     }
 }
 
