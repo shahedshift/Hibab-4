@@ -1043,6 +1043,18 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 #lg-donors-khatib .col-month {
       min-width: 40px;
     }
+/* Phone fit: the page itself never grows wider than the screen; only the table scrolls inside its box */
+#lg-donors-khatib, #lg-donors-khatib .ledger-view, #lg-donors-khatib .main-card { max-width:100%; min-width:0; box-sizing:border-box; overflow-x:hidden; }
+#lg-donors-khatib .top-bar { flex-wrap:wrap; gap:6px; }
+#lg-donors-khatib .top-right-actions { flex-shrink:0; }
+#lg-donors-khatib .card-header-row { flex-wrap:wrap; gap:6px; min-width:0; }
+#lg-donors-khatib .table-wrapper { max-width:100%; width:100%; -webkit-overflow-scrolling:touch; }
+@media (max-width:600px) {
+  #lg-donors-khatib table.ledger-table { font-size:10.5px; }
+  #lg-donors-khatib table.ledger-table th, #lg-donors-khatib table.ledger-table td { padding:4px 3px; }
+  #lg-donors-khatib .col-name-house { min-width:96px; max-width:118px; }
+  #lg-donors-khatib .rect-action-btn { padding:4px 7px; font-size:11px; }
+}
 #lg-donors-khatib .col-comment {
       min-width: 58px;
       font-weight: 700;
@@ -1209,6 +1221,10 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
   body { padding-bottom: 96px !important; }
   body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top, 0px); background: #000; z-index: 60; }
   #pdf-modal { padding-top: env(safe-area-inset-top, 0px); background: #000 !important; }
+</style>
+<style>
+/* মাসিক লেনদেন স্টেটমেন্ট: উপরের শিরোনাম স্ক্রল করার সময়ও স্থির থাকবে */
+#st-thead th, #st-thead td { position: sticky; top: 0; z-index: 5; background: #f1f5f9; box-shadow: 0 1px 0 #cbd5e1; }
 </style>
 </head>
 <body class="text-gray-800">
@@ -1472,7 +1488,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 
                 <div class="col-span-2">
                     <label class="block text-[13px] font-bold text-slate-700 mb-1">টাকার পরিমাণ <span class="text-red-600">*</span></label>
-                    <input id="tx-amount" type="text" inputmode="decimal" placeholder="০" class="w-full h-11 border border-slate-300 rounded-xl px-3 text-base bg-slate-50/60 focus:bg-white focus:border-emerald-600 outline-none font-bold text-slate-900">
+                    <input id="tx-amount" type="text" inputmode="decimal" placeholder="০" class="w-full h-14 border-2 border-amber-400 rounded-xl px-3 text-2xl bg-amber-50 focus:bg-white focus:border-emerald-600 outline-none font-extrabold text-slate-900">
                 </div>
             </div>
 
@@ -3901,6 +3917,9 @@ document.addEventListener('keydown', function (e) {
         cbHideAll();
         cbSuppressUntil = Date.now() + 600;
         e.target.blur();
+        // এন্টার চাপলে কার্সার সরাসরি দাতা/বিবরণের ঘরে যাবে
+        const nextBox = document.getElementById('tx-donor') || document.getElementById('tx-note');
+        setTimeout(() => { if (nextBox) nextBox.focus(); }, 80);
     }
 });
 function txCrossbookChanged() {
@@ -4122,6 +4141,10 @@ function stBtnStyle() {
 }
 function stToggleEdit() { if (stMode !== 'entry') return; stEditOn = !stEditOn; stRender(); }
 function stToggleDetail() { stDetailOpen = !stDetailOpen; document.getElementById('st-detail').classList.toggle('hidden', !stDetailOpen); }
+// মাসিক লেনদেন স্টেটমেন্টে যে মাস বাছা আছে, সেই মাসই তার PDF ও পাবলিক কপির মাস
+function stSelMonth() {
+    return { y: parseInt(document.getElementById('st-year').value, 10), m: parseInt(document.getElementById('st-month').value, 10) };
+}
 function stFromSelects() {
     const y = parseInt(document.getElementById('st-year').value, 10), m = parseInt(document.getElementById('st-month').value, 10);
     document.getElementById('st-from').value = `${y}-${pad2(m)}-01`;
@@ -7035,7 +7058,7 @@ function stDateBn(iso) {
     return p.length === 3 ? toBn(parseInt(p[2], 10)) + '/' + toBn(parseInt(p[1], 10)) + '/' + toBn(parseInt(p[0], 10)) : '';
 }
 function stStatementData() {
-    const { y, m } = hmSel();
+    const { y, m } = stSelMonth();
     const from = `${y}-${pad2(m)}-01`, to = `${y}-${pad2(m)}-${pad2(lastDay(y, m))}`;
     const endCur = to;
     const pv = hmPrev(y, m);
@@ -7300,6 +7323,8 @@ function cbPick(btn) {
     document.getElementById(id).value = v; cbHideAll();
     if (id === 'tx-book') { txBookChanged(); cbShow('tx-page'); } else txPageChanged();
 }
+// খাত নিজে বাছলে/লিখলে আগের 'পাতা থেকে বসা' খাতের চিহ্ন মুছে যায়, যাতে বইয়ের তালিকা খাত অনুযায়ী হয়
+document.addEventListener('input', e => { if (e.target.id === 'tx-cat-text') document.getElementById('tx-category').dataset.auto = ''; });
 document.addEventListener('click', e => { if (!e.target.closest('.cb-wrap')) cbHideAll(); });
 // A category text left half-typed: take it if it matches exactly one category.
 document.addEventListener('focusout', e => {
@@ -9350,7 +9375,7 @@ function dnCommit(d) {
     const totalAmount = months.length * fixed;
     const monthNamesStr = months.map(i => DN_MONTH_NAMES[i]).join(', ');
     const catLabel = dnActiveCategory();
-    const fullNote = `${monthNamesStr} ${donorApi.toBn(dn.year)} · ${catLabel} (নং ${donorApi.toBn(m.serial)})`;
+    const fullNote = `${monthNamesStr} ${donorApi.toBn(dn.year)}`; // শুধু মাস ও বছর; খাত ও দাতার নম্বর লেখা হবে না
 
     const payload = {
         kind: 'income',
@@ -9510,7 +9535,7 @@ function pubLoadQrLib() {
     });
 }
 function pubPayload() {
-    const { y, m } = hmSel();
+    const { y, m } = stSelMonth();
     const savedMode = stMode;
     stMode = 'entry';
     let d;
@@ -9526,7 +9551,7 @@ function pubPayload() {
 async function pubStatementSave(y, m) {
     if (!PUB_STATEMENT_BASE || PUB_STATEMENT_BASE.includes('YOUR-PROJECT')) throw new Error('ভিউয়ার ঠিকানা বসানো হয়নি');
     if (!fdb) throw new Error('ফায়ারবেস চালু নেই');
-    const yEl = document.getElementById('hm-year'), mEl = document.getElementById('hm-month');
+    const yEl = document.getElementById('st-year'), mEl = document.getElementById('st-month');
     const prevY = yEl.value, prevM = mEl.value;
     let payload;
     try { yEl.value = String(y); mEl.value = String(m); payload = pubPayload(); }
@@ -9562,7 +9587,7 @@ window.addEventListener('message', async function (ev) {
         }
         return;
     }
-    if (P && P.Browser) P.Browser.open({ url: ev.data.dataUrl }); else window.open(ev.data.dataUrl, '_blank');
+    alert('PDF সেভ করতে ফাইল-সেভের প্লাগইনসহ নতুন APK দরকার। প্লাগইন যোগ না হওয়া পর্যন্ত PDF সেভ হবে না।');
 });
 window.addEventListener('message', async function (ev) {
     if (!ev.data || ev.data.type !== 'qr-db') return;
@@ -9626,6 +9651,30 @@ function updInstall() {
 }
 document.addEventListener('DOMContentLoaded', () => trashRender());
 document.addEventListener('DOMContentLoaded', () => delReqRender());
+</script>
+<script>
+// মাসিক লেনদেন স্টেটমেন্ট: দুই আঙুল ছড়িয়ে/কাছে এনে টেবিলের লেখা বড়/ছোট করা
+(function () {
+  let start = null, z = 1;
+  const isStatementTable = (el) => !!(el && el.closest && el.closest('#st-table'));
+  document.addEventListener('touchstart', function (e) {
+    if (e.touches.length !== 2 || !isStatementTable(e.target)) return;
+    const a = e.touches[0], b = e.touches[1];
+    start = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), z: z };
+  }, { passive: true });
+  document.addEventListener('touchmove', function (e) {
+    if (!start || e.touches.length !== 2) return;
+    e.preventDefault();
+    const a = e.touches[0], b = e.touches[1];
+    const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    z = Math.min(2.5, Math.max(0.6, start.z * d / start.d));
+    const t = document.getElementById('st-table');
+    if (t) t.style.zoom = String(z);
+  }, { passive: false });
+  document.addEventListener('touchend', function (e) {
+    if (e.touches.length < 2) start = null;
+  }, { passive: true });
+})();
 </script>
 </body>
 </html>
