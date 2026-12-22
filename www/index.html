@@ -2225,6 +2225,10 @@ const FB_CONFIG = {
 const ALLOWED_EMAILS = ['shahedzero1@gmail.com', 'shahed3265@gmail.com'];
 // মূল ব্যবহারকারী: মোছার অনুমোদন দিতে পারবেন (এই ইমেইল ছাড়া অন্যরা মোছার অনুরোধ পাঠাবেন)
 const MAIN_USER_EMAIL = 'shahed3265@gmail.com';
+// ইমেইল তুলনা: বড়/ছোট হাতের অক্ষর ও আগে-পরের ফাঁকা বাদ দিয়ে
+const normMail = v => String(v || '').trim().toLowerCase();
+function isMainUser() { return whoDeletedNow() === MAIN_USER_EMAIL; }
+function isAllowedEmail(v) { return ALLOWED_EMAILS.map(normMail).includes(normMail(v)); }
 const BASE_KEY = 'baitun_sync_base';           // শেষ সফল সিঙ্কের আইটেম-আইডি (মোছা ধরতে)
 const LIST_KEYS = ['categories', 'books', 'voucherBooks', 'members', 'transactions', 'receiptEntries', 'voucherEntries', 'accounts', 'trash', 'delRequests'];   // roughNotes: শুধু এই ফোনে
 const CONFIG_KEYS = ['settings', 'manualCash'];
@@ -2250,6 +2254,7 @@ function fbStatusRender() {
   const st = document.getElementById('online-state');
   if (st) st.textContent = window.fbOnline ? 'অনলাইন' : 'অফলাইন: ডেটা এই ফোনে সেভ হচ্ছে';
   fbRenderAccount();
+  if (typeof delReqRender === 'function') delReqRender();
 }
 function fbRenderAccount() {
   const email = localStorage.getItem(ACCOUNT_KEY);
@@ -2317,7 +2322,7 @@ function fbAuthErr(e) {
 async function fbAutoOnline() {
   try { await fbInit(); } catch (e) { fbStatusRender(); return; }
   const user = await fbWaitUser();
-  if (user && ALLOWED_EMAILS.includes(user.email)) await fbSyncNow(user);
+  if (user && isAllowedEmail(user.email)) await fbSyncNow(user);
   fbStatusRender();
 }
 
@@ -2469,7 +2474,7 @@ function fbAllIds() {
 
 // ---- সিঙ্ক ----
 async function fbSyncNow(user) {
-  if (!ALLOWED_EMAILS.includes(user.email)) {
+  if (!isAllowedEmail(user.email)) {
     fbMsg('এই Gmail দিয়ে অনুমতি নেই: ' + user.email + ' (অনুমোদিত: ' + ALLOWED_EMAILS.join(', ') + ')', true);
     await fauth.signOut();
     fbStatusRender();
@@ -3002,6 +3007,12 @@ function bkAddKhat() {
 function bkDelKhat(id) {
   const used = (db.transactions || []).some(x => x.categoryId === id) || (db.books || []).some(b => b.categoryId === id) || (db.voucherBooks || []).some(b => b.categoryId === id);
   if (used) return bkMsg('এই খাত ব্যবহৃত আছে, মোছা যাবে না।', true);
+  if (!isMainUser()) {
+    const cat = db.categories.find(c => c.id === id);
+    requestDelete('khat', id, cat ? cat.name : '');
+    bkRenderKhat();
+    return bkMsg('মোছার অনুরোধ পাঠানো হয়েছে।', false);
+  }
   db.categories = db.categories.filter(c => c.id !== id);
   appShowAnim('ডিলিট হয়েছে।', 'delete');
   saveDB(); bkFillCategories(); bkRenderKhat();
@@ -3297,6 +3308,12 @@ function bkDeleteBook() {
   const b = bkList().find(x => x.id === bkDetailId); if (!b) return;
   if (fromBn(bkG('bk-x-del').value).trim() !== 'Delete ' + b.bookNo) return bkMsg(`সঠিকভাবে "Delete ${toBn(b.bookNo)}" লিখুন।`, true);
   if (bkEntryRows().some(e => e.bookId === b.id)) return bkMsg('এই বইয়ে এন্ট্রি আছে। আগে সব এন্ট্রি বাদ দিন।', true);
+  if (!isMainUser()) {
+    requestDelete('book', b.id, (bkMode === 'receipt' ? 'রশিদ বই ' : 'ভাউচার বই ') + b.bookNo, null, bkMode);
+    bkDetailId = null; bkSub('list');
+    bkMsg('মোছার অনুরোধ পাঠানো হয়েছে।', false);
+    return;
+  }
   if (bkMode === 'receipt') db.books = db.books.filter(x => x.id !== b.id);
   else db.voucherBooks = db.voucherBooks.filter(x => x.id !== b.id);
   saveDB(); bkDetailId = null; bkSub('list');
@@ -3378,8 +3395,8 @@ function txCancelEdit(silent) {
 // ===== মুছে ফেলা এন্ট্রির তালিকা (কে, কখন, কী মুছেছে; ফিরিয়ে আনা যায়) =====
 function whoDeletedNow() {
     const u = window.fauth && fauth.currentUser;
-    if (u && u.email) return u.email;
-    return localStorage.getItem(ACCOUNT_KEY) || 'অফলাইনে (অজানা)';
+    if (u && u.email) return normMail(u.email);
+    return normMail(localStorage.getItem(ACCOUNT_KEY)) || 'অফলাইনে (অজানা)';
 }
 function trashPush(snap, by) {
     if (!snap || !snap.t) return;
@@ -3394,17 +3411,14 @@ function trashPush(snap, by) {
     trashRender();
 }
 // ===== মোছার অনুরোধ: সদস্য মুছতে চাইলে অনুরোধ যায়, মূল ব্যবহারকারী অনুমোদন দিলে তবেই মোছে =====
-function requestDelete(targetId) {
-    const t = (db.transactions || []).find(x => x.id === targetId);
-    if (!t) return;
+function requestDelete(kind, targetId, what, amount, mode) {
     db.delRequests = db.delRequests || [];
     db.delRequests.unshift({
         id: 'rq_' + Date.now() + '_' + Math.floor(Math.random() * 100000),
         at: new Date().toISOString(),
         by: whoDeletedNow(),
-        targetId,
-        what: t.note || t.catText || '',
-        amount: t.amount
+        kind, mode: mode || null, targetId,
+        what: what || '', amount: amount != null ? amount : null
     });
     saveDB();
     delReqRender();
@@ -3412,12 +3426,23 @@ function requestDelete(targetId) {
 function approveDelete(reqId) {
     const r = (db.delRequests || []).find(x => x.id === reqId);
     if (!r) return;
-    const snap = txRemoveForEdit(r.targetId);
-    if (snap && snap.t) trashPush(snap, r.by);
+    if (r.kind === 'entry') {
+        const snap = txRemoveForEdit(r.targetId);
+        if (snap && snap.t) trashPush(snap, r.by);
+    } else if (r.kind === 'account') {
+        db.accounts = (db.accounts || []).filter(a => a.id !== r.targetId);
+    } else if (r.kind === 'book') {
+        if (r.mode === 'receipt') db.books = (db.books || []).filter(b => b.id !== r.targetId);
+        else db.voucherBooks = (db.voucherBooks || []).filter(b => b.id !== r.targetId);
+    } else if (r.kind === 'khat') {
+        db.categories = (db.categories || []).filter(c => c.id !== r.targetId);
+    }
     db.delRequests = db.delRequests.filter(x => x.id !== reqId);
     saveDB();
     delReqRender();
     trashRender();
+    if (typeof txFillAccounts === 'function') txFillAccounts();
+    if (typeof bkFillCategories === 'function') bkFillCategories();
 }
 function rejectDelete(reqId) {
     db.delRequests = (db.delRequests || []).filter(x => x.id !== reqId);
@@ -3528,7 +3553,8 @@ function txEditDelete() {
     txDelArmed = false;
     const ret = txEditReturn;
     if (whoDeletedNow() !== MAIN_USER_EMAIL) {
-        requestDelete(txEditingId);
+        const cur = (db.transactions || []).find(x => x.id === txEditingId);
+        requestDelete('entry', txEditingId, cur ? (cur.note || cur.catText || '') : '', cur ? cur.amount : null);
         appShowAnim('মোছার অনুরোধ পাঠানো হয়েছে।', 'delete');
     } else {
         const delSnap = txRemoveForEdit(txEditingId); trashPush(delSnap); saveDB();
@@ -4508,6 +4534,13 @@ function acDelete(id) {
     if (used) { acPendingDel = null; acMsg(`এই অ্যাকাউন্টে ${toBn(used)}টি এন্ট্রি আছে, তাই ডিলিট করা যাবে না।`, true); acRender(); return; }
     if (acPendingDel !== id) { acPendingDel = id; acRender(); return; }
     acPendingDel = null;
+    if (!isMainUser()) {
+        const acc = (db.accounts || []).find(a => a.id === id);
+        requestDelete('account', id, acc ? acc.name : '');
+        acRender();
+        appShowAnim('মোছার অনুরোধ পাঠানো হয়েছে।', 'delete');
+        return;
+    }
     db.accounts = (db.accounts || []).filter(a => a.id !== id);
     if (acEditingId === id) acCancelEdit();
     saveDB(); acRender(); txFillAccounts();
