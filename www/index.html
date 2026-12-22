@@ -2077,9 +2077,9 @@
 
         <section id="tab-settings" class="hidden space-y-4">
             <div class="grid grid-cols-5 gap-1 bg-gray-100 p-1 rounded-xl">
-                <button type="button" id="se-tab-general" onclick="seTab('general')" class="py-2 rounded-lg text-[11px] font-bold">সাধারণ</button>
-                <button type="button" id="se-tab-accounts" onclick="seTab('accounts')" class="py-2 rounded-lg text-[11px] font-bold">অ্যাকাউন্ট</button>
-                <button type="button" id="se-tab-backup" onclick="seTab('backup')" class="py-2 rounded-lg text-[11px] font-bold">ব্যাকআপ</button>
+                <button type="button" id="se-tab-general" onclick="seTab('general')" class="py-2 rounded-lg text-[11px] font-bold">General</button>
+                <button type="button" id="se-tab-accounts" onclick="seTab('accounts')" class="py-2 rounded-lg text-[11px] font-bold">Account</button>
+                <button type="button" id="se-tab-backup" onclick="seTab('backup')" class="py-2 rounded-lg text-[11px] font-bold">Backup</button>
             </div>
             <div class="bg-white p-4 md:p-5 rounded-2xl shadow-sm border border-gray-200 space-y-3" data-se="general">
                 <div class="text-sm font-bold text-slate-900">অনলাইন সিঙ্ক</div>
@@ -2087,12 +2087,20 @@
                 <div id="acct-login" class="space-y-3">
                     <input id="online-email" type="email" placeholder="Email" autocomplete="username" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm">
                     <input id="online-pass" type="password" placeholder="Password" autocomplete="current-password" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm">
-                    <button type="button" onclick="fbGoOnline()" class="bg-emerald-700 text-white rounded-xl px-3 py-2 text-sm font-bold">লগইন করুন</button>
+                    <button type="button" onclick="fbGoOnline()" class="bg-emerald-700 text-white rounded-xl px-3 py-2 text-sm font-bold">Login</button>
                 </div>
                 <div id="acct-actions" class="hidden flex gap-2 flex-wrap">
-                    <button type="button" onclick="fbRemoveAccount()" class="bg-rose-600 text-white rounded-xl px-3 py-2 text-sm font-bold">অ্যাকাউন্ট সরান</button>
+                    <button type="button" onclick="fbRemoveAccount()" class="bg-rose-600 text-white rounded-xl px-3 py-2 text-sm font-bold">Logout</button>
                 </div>
                 <div id="online-msg" class="text-[12px] text-slate-500"></div>
+            </div>
+            <div class="bg-white p-4 md:p-5 rounded-2xl shadow-sm border border-gray-200 space-y-3" data-se="general">
+                <div class="text-sm font-bold text-slate-900">মোছার অনুরোধ</div>
+                <div id="delreq-list" class="space-y-2"></div>
+            </div>
+            <div class="bg-white p-4 md:p-5 rounded-2xl shadow-sm border border-gray-200 space-y-3" data-se="general">
+                <div class="text-sm font-bold text-slate-900">মুছে ফেলা এন্ট্রি</div>
+                <div id="trash-list" class="space-y-2"></div>
             </div>
             <div class="bg-white p-4 md:p-5 rounded-2xl shadow-sm border border-gray-200 space-y-3" data-se="general">
                 <div class="text-sm font-bold text-slate-900">মসজিদের তথ্য</div>
@@ -2133,7 +2141,7 @@
                 <div id="ac-list" class="space-y-1.5 text-[12px]"></div>
             </div>
             <div class="bg-white p-4 md:p-5 rounded-2xl shadow-sm border border-gray-200 space-y-3" data-se="backup">
-                <div class="text-sm font-bold text-slate-900">ব্যাকআপ ও রিস্টোর</div>
+                <div class="text-sm font-bold text-slate-900">Backup ও রিস্টোর</div>
                 <button type="button" onclick="seBackup()" class="w-full bg-slate-700 hover:bg-slate-800 text-white py-2.5 rounded-xl text-sm font-bold">ব্যাকআপ ডাউনলোড (JSON)</button>
                 <label class="block w-full bg-teal-700 hover:bg-teal-800 text-white py-2.5 rounded-xl text-sm font-bold text-center cursor-pointer">ব্যাকআপ ফাইল থেকে রিস্টোর
                     <input id="se-restore-file" type="file" accept=".json,application/json" class="hidden" onchange="seRestore(this)">
@@ -2214,9 +2222,11 @@ const FB_CONFIG = {
   projectId: 'otp-test-1785c',
   appId: '1:252719564600:web:d8bbc05a9bc568f6fd23cd'
 };
-const ALLOWED_EMAILS = ['shahedzero1@gmail.com, shahed3265@gmail.com'];
+const ALLOWED_EMAILS = ['shahedzero1@gmail.com', 'shahed3265@gmail.com'];
+// মূল ব্যবহারকারী: মোছার অনুমোদন দিতে পারবেন (এই ইমেইল ছাড়া অন্যরা মোছার অনুরোধ পাঠাবেন)
+const MAIN_USER_EMAIL = 'shahed3265@gmail.com';
 const BASE_KEY = 'baitun_sync_base';           // শেষ সফল সিঙ্কের আইটেম-আইডি (মোছা ধরতে)
-const LIST_KEYS = ['categories', 'books', 'voucherBooks', 'members', 'transactions', 'receiptEntries', 'voucherEntries', 'accounts'];   // roughNotes: শুধু এই ফোনে
+const LIST_KEYS = ['categories', 'books', 'voucherBooks', 'members', 'transactions', 'receiptEntries', 'voucherEntries', 'accounts', 'trash', 'delRequests'];   // roughNotes: শুধু এই ফোনে
 const CONFIG_KEYS = ['settings', 'manualCash'];
 const DONOR_KEYS = ['donation', 'khatib'];
 const DONOR_STORAGE_KEY = 'hisab_boi_donor_khatib_v2';
@@ -3365,6 +3375,112 @@ function txCancelEdit(silent) {
     txShowMsg('', false);
     if (!silent && ret) bkGoBook(ret.bookId, ret.mode);
 }
+// ===== মুছে ফেলা এন্ট্রির তালিকা (কে, কখন, কী মুছেছে; ফিরিয়ে আনা যায়) =====
+function whoDeletedNow() {
+    const u = window.fauth && fauth.currentUser;
+    if (u && u.email) return u.email;
+    return localStorage.getItem(ACCOUNT_KEY) || 'অফলাইনে (অজানা)';
+}
+function trashPush(snap, by) {
+    if (!snap || !snap.t) return;
+    db.trash = db.trash || [];
+    db.trash.unshift({
+        id: 'tr_' + Date.now() + '_' + Math.floor(Math.random() * 100000),
+        at: new Date().toISOString(),
+        by: by || whoDeletedNow(),
+        snap
+    });
+    db.trash = db.trash.slice(0, 200);
+    trashRender();
+}
+// ===== মোছার অনুরোধ: সদস্য মুছতে চাইলে অনুরোধ যায়, মূল ব্যবহারকারী অনুমোদন দিলে তবেই মোছে =====
+function requestDelete(targetId) {
+    const t = (db.transactions || []).find(x => x.id === targetId);
+    if (!t) return;
+    db.delRequests = db.delRequests || [];
+    db.delRequests.unshift({
+        id: 'rq_' + Date.now() + '_' + Math.floor(Math.random() * 100000),
+        at: new Date().toISOString(),
+        by: whoDeletedNow(),
+        targetId,
+        what: t.note || t.catText || '',
+        amount: t.amount
+    });
+    saveDB();
+    delReqRender();
+}
+function approveDelete(reqId) {
+    const r = (db.delRequests || []).find(x => x.id === reqId);
+    if (!r) return;
+    const snap = txRemoveForEdit(r.targetId);
+    if (snap && snap.t) trashPush(snap, r.by);
+    db.delRequests = db.delRequests.filter(x => x.id !== reqId);
+    saveDB();
+    delReqRender();
+    trashRender();
+}
+function rejectDelete(reqId) {
+    db.delRequests = (db.delRequests || []).filter(x => x.id !== reqId);
+    saveDB();
+    delReqRender();
+}
+function delReqRender() {
+    const box = document.getElementById('delreq-list');
+    if (!box) return;
+    const list = db.delRequests || [];
+    const isMain = whoDeletedNow() === MAIN_USER_EMAIL;
+    if (!list.length) { box.innerHTML = '<div class="text-slate-500 text-[12px]">কোনো অপেক্ষমাণ মোছার অনুরোধ নেই।</div>'; return; }
+    const esc3 = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    box.innerHTML = list.map(r => `<div class="flex items-center gap-2 border-b border-gray-100 py-1.5 text-[12px]">
+        <div class="flex-1 min-w-0 truncate">${esc3(r.what)} ${r.amount != null ? '· ৳' + toBn(r.amount) : ''} · <span class="text-slate-500">${esc3(r.by)}</span></div>
+        ${isMain
+          ? `<button type="button" onclick="approveDelete('${r.id}')" class="shrink-0 bg-rose-700 text-white rounded-md px-2 py-1 text-[11px] font-bold">অনুমোদন</button>
+             <button type="button" onclick="rejectDelete('${r.id}')" class="shrink-0 bg-slate-200 text-slate-800 rounded-md px-2 py-1 text-[11px] font-bold">বাতিল</button>`
+          : `<span class="shrink-0 text-[11px] text-slate-500">অপেক্ষমাণ</span>`}
+    </div>`).join('');
+}
+function trashRestore(id) {
+    const item = (db.trash || []).find(x => x.id === id);
+    if (!item) return;
+    const ok = txRestore(item.snap);
+    db.trash = db.trash.filter(x => x.id !== id);
+    saveDB();
+    trashRender();
+    appShowAnim(ok ? 'ফিরিয়ে আনা হয়েছে।' : 'এই এন্ট্রি আগে থেকেই আছে, নতুন করে যোগ হয়নি।', ok ? 'save' : 'delete');
+}
+let trashShowAll = false, trashArmed = null;
+function trashPurge(id) {
+    if (trashArmed !== id) { trashArmed = id; trashRender(); return; }
+    trashArmed = null;
+    db.trash = (db.trash || []).filter(x => x.id !== id);
+    saveDB();
+    trashRender();
+}
+function trashRender() {
+    const box = document.getElementById('trash-list');
+    if (!box) return;
+    const list = db.trash || [];
+    if (!list.length) { box.innerHTML = '<div class="text-slate-500 text-[12px]">মুছে ফেলা কোনো এন্ট্রি নেই।</div>'; return; }
+    const esc2 = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const shown = trashShowAll ? list : list.slice(0, 5);
+    const rows = shown.map(x => {
+        const t = x.snap.t || {};
+        const d = new Date(x.at);
+        const when = d.toLocaleDateString('bn-BD', { day: 'numeric', month: 'numeric' });
+        const amt = t.amount != null ? '৳' + toBn(t.amount) : '';
+        const what = t.note || t.catText || t.desc || '';
+        const armed = trashArmed === x.id;
+        return `<div class="flex items-center gap-2 border-b border-gray-100 py-1.5 text-[12px]">
+            <div class="flex-1 min-w-0 truncate">${esc2(when)} · ${esc2(amt)} · ${esc2(what)} · <span class="text-slate-500">${esc2(x.by)}</span></div>
+            <button type="button" onclick="trashRestore('${x.id}')" class="shrink-0 bg-emerald-700 text-white rounded-md px-2 py-1 text-[11px] font-bold">ফিরান</button>
+            <button type="button" onclick="trashPurge('${x.id}')" class="shrink-0 ${armed ? 'bg-rose-700 text-white' : 'bg-rose-50 text-rose-700 border border-rose-200'} rounded-md px-2 py-1 text-[11px] font-bold">${armed ? 'নিশ্চিত?' : 'চিরতরে'}</button>
+        </div>`;
+    }).join('');
+    const more = list.length > 5
+        ? `<button type="button" onclick="trashShowAll=!trashShowAll;trashRender()" class="text-[12px] text-emerald-800 font-bold mt-1">${trashShowAll ? 'কম দেখুন' : 'সব দেখুন (' + list.length + ')'}</button>`
+        : '';
+    box.innerHTML = rows + more;
+}
 function txRemoveForEdit(id) {
     const t = db.transactions.find(x => x.id === id);
     if (t && t.donorRef && typeof dnClearCell === 'function') dnClearCell(t.donorRef, t.amount);
@@ -3374,7 +3490,16 @@ function txRemoveForEdit(id) {
     db.voucherEntries = db.voucherEntries.filter(r => r.txId !== id);
     return snap;
 }
-function txRestore(snap) { db.transactions.splice(snap.idx, 0, snap.t); db.receiptEntries.push(...snap.re); db.voucherEntries.push(...snap.ve); }
+// Restoring never creates a second copy: if the entry is already back, nothing is added.
+function txRestore(snap) {
+    if (!snap || !snap.t) return false;
+    if (db.transactions.some(x => x.id === snap.t.id)) return false;
+    db.transactions.splice(snap.idx, 0, snap.t);
+    const notThere = (list) => (r) => r.id == null || !list.some(x => x.id === r.id);
+    db.receiptEntries.push(...snap.re.filter(notThere(db.receiptEntries)));
+    db.voucherEntries.push(...snap.ve.filter(notThere(db.voucherEntries)));
+    return true;
+}
 // Edit-save: the old row goes, the new row comes (same rules as a fresh entry); if the new one is refused the old one is put back.
 function txReplace(id, d) {
     const snap = txRemoveForEdit(id);
@@ -3402,8 +3527,13 @@ function txEditDelete() {
     }
     txDelArmed = false;
     const ret = txEditReturn;
-    txRemoveForEdit(txEditingId); saveDB();
-    appShowAnim('ডিলিট হয়েছে।', 'delete');
+    if (whoDeletedNow() !== MAIN_USER_EMAIL) {
+        requestDelete(txEditingId);
+        appShowAnim('মোছার অনুরোধ পাঠানো হয়েছে।', 'delete');
+    } else {
+        const delSnap = txRemoveForEdit(txEditingId); trashPush(delSnap); saveDB();
+        appShowAnim('ডিলিট হয়েছে।', 'delete');
+    }
     txCancelEdit(true);
     if (ret && ret.fromStatement) { stReturnFromEdit(ret.stReturn); return; }
     if (ret && ret.bookId) bkGoBook(ret.bookId, ret.mode, 'এন্ট্রি মুছে ফেলা হয়েছে।');
@@ -6652,7 +6782,15 @@ function renderAll() {
           pdf.addImage(im.url, 'PNG', x, y, im.w, im.h);
         }
       }
-      pdf.save(filename);
+      const pdfBlob = pdf.output('blob');
+      const pdfFile = new File([pdfBlob], filename, { type: 'application/pdf' });
+      if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+        try { await navigator.share({ files: [pdfFile], title: filename }); return; } catch (err) { if (err && err.name === 'AbortError') return; }
+      }
+      // ফোনের ওয়েবভিউ ফাইল সেভ করতে না পারলে অ্যাপকে PDF খুলতে বলা হয়
+      const reader = new FileReader();
+      reader.onload = () => window.parent.postMessage({ type: 'pdf-open', name: filename, dataUrl: reader.result }, '*');
+      reader.readAsDataURL(pdfBlob);
     }).catch(err => alert('PDF তৈরিতে সমস্যা হয়েছে: ' + (err && err.message ? err.message : err)))
       .finally(() => host.remove());
   }
@@ -9271,6 +9409,22 @@ async function pubQrForMonth(y, m) {
 }
 // PDF এডিটরের "ডাটাবেস থেকে কিউআর" বাটন থেকে অনুরোধ আসে
 window.addEventListener('message', async function (ev) {
+    if (!ev.data || ev.data.type !== 'pdf-open') return;
+    const P = window.Capacitor && window.Capacitor.Plugins;
+    const base64 = String(ev.data.dataUrl || '').split(',')[1] || '';
+    if (P && P.Filesystem) {
+        try {
+            const res = await P.Filesystem.writeFile({ path: ev.data.name, data: base64, directory: 'DOCUMENTS', recursive: true });
+            if (P.Share && res && res.uri) await P.Share.share({ title: ev.data.name, files: [res.uri] });
+            else alert('PDF সেভ হয়েছে: ' + ev.data.name);
+        } catch (e) {
+            if (!(e && /cancel/i.test(String(e.message || '')))) alert('PDF সেভ করা যায়নি: ' + (e && e.message ? e.message : e));
+        }
+        return;
+    }
+    if (P && P.Browser) P.Browser.open({ url: ev.data.dataUrl }); else window.open(ev.data.dataUrl, '_blank');
+});
+window.addEventListener('message', async function (ev) {
     if (!ev.data || ev.data.type !== 'qr-db') return;
     const frame = document.getElementById('pdf-frame');
     try {
@@ -9305,7 +9459,7 @@ async function updCheck() {
     updSetMsg('চেক করা হচ্ছে...', true);
     try {
         const r = await fetch(APP_RELEASE_API, { cache: 'no-store' });
-        if (!r.ok) throw new Error('release');
+        if (!r.ok) throw new Error('GitHub উত্তর দিয়েছে: ' + r.status);
         const rel = await r.json();
         const asset = (rel.assets || []).find(a => a.name === 'app-release.apk');
         if (!asset) throw new Error('asset');
@@ -9320,7 +9474,7 @@ async function updCheck() {
         }
     } catch (e) {
         updSetMode('check');
-        updSetMsg('আপডেট চেক করা যায়নি। ইন্টারনেট সংযোগ দেখুন। রিপোজিটরি পাবলিক কিনা নিশ্চিত করুন।', false);
+        updSetMsg('আপডেট চেক করা যায়নি' + (e && e.message ? ' (' + e.message + ')' : '') + '। ইন্টারনেট সংযোগ দেখুন।', false);
     }
 }
 function updInstall() {
@@ -9330,6 +9484,8 @@ function updInstall() {
     updSetMode('check');
     updSetMsg('ডাউনলোড শুরু হয়েছে। ইনস্টল করার পর আবার চেক করুন।', true);
 }
+document.addEventListener('DOMContentLoaded', () => trashRender());
+document.addEventListener('DOMContentLoaded', () => delReqRender());
 </script>
 </body>
 </html>
