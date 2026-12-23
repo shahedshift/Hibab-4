@@ -564,8 +564,9 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       display: block;
     }
 #lg-donors-khatib /* Theme Color Switcher for Khatib Book */
+#tx-edit-del-btn::before { content: '\1F5D1'; margin-right: 6px; }
     .ledger-view.theme-khatib .book-heading {
-      color: var(--header-purple);
+      color: #000;
     }
 #lg-donors-khatib .ledger-view.theme-khatib .form-panel-title {
       color: var(--header-purple);
@@ -1412,8 +1413,6 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         <div id="tx-edit-banner" class="hidden flex items-center justify-between gap-2 bg-violet-50 border border-violet-200 rounded-2xl px-3.5 py-2.5 text-[13px] font-bold text-violet-900 shadow-sm">
             <span id="tx-edit-label">এডিট মোড</span>
             <span class="flex gap-2">
-                <button type="button" id="tx-edit-del-btn" onclick="txEditDelete()" class="px-3 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 transition-colors">মুছুন</button>
-                <button type="button" onclick="txCancelEdit()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-violet-200 transition-colors">বাতিল</button>
             </span>
         </div>
 
@@ -1506,7 +1505,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             </div>
 
             <div class="grid grid-cols-[2fr_3fr] gap-2.5 pt-2">
-                <button type="button" onclick="txNoteKeep()" class="h-12 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 active:scale-[0.99] text-amber-900 text-sm font-bold transition-all">✎ নোট রাখুন</button>
+                <button type="button" id="tx-edit-del-btn" onclick="txEditDelete()" class="hidden h-12 rounded-xl bg-rose-100 hover:bg-rose-200 active:scale-[0.99] text-rose-700 text-sm font-bold transition-colors">মুছুন</button>
                 <button type="button" id="tx-save-btn" onclick="txSave()" class="h-12 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] text-white text-sm font-bold shadow-sm transition-all">জমা সেভ করুন</button>
             </div>
             <div id="tx-msg" class="text-[12px] hidden"></div>
@@ -4084,6 +4083,11 @@ function txCommit(d) {
         if (isIncome && !hasPage) return { ok: false, msg: 'রশিদের জন্য পাতা নম্বর লিখুন।' };
     }
 
+    // খরচে ভাউচার নং লেখা থাকলে বই না মিললেও নম্বরটি সেভ হবে, যাতে স্টেটমেন্টে 'ভাউ-নং' দেখায়
+    if (!isIncome && !book && !d.noReceipt) {
+        const pn = Math.round(Number(d.pageNo));
+        if (pn > 0) { pageNo = pn; hasPage = true; }
+    }
     const txId = 'tx_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
     db.transactions.push({
         id: txId,
@@ -4494,7 +4498,7 @@ function stRenderKhat(sel, from, to) {
     const funds = [['ক্যাশ', 'cash', sel.cash], ['ব্যাংক', 'bank', sel.bank], ['MFS', 'mfs', sel.mfs]]
         .filter(([, type, on]) => on && (type === 'cash' || (db.accounts || []).some(a => a.type === type)));
     let open = 0, close = 0;
-    const row = (label, o, c, cls) => `<tr class="border-b border-gray-200 ${cls || ''}"><td class="p-2">${label}</td><td class="p-2 text-right">${money(o)}</td><td class="p-2 text-right">${c - o >= 0 ? '+ ' : '- '}${toBn(Math.abs(c - o))}</td><td class="p-2 text-right font-bold">${money(c)}</td></tr>`;
+    const row = (label, o, c, cls) => `<tr class="border-b border-gray-200 ${cls || ''}"><td class="p-2">${label}</td><td class="p-2 text-right">${c - o >= 0 ? '+ ' : '- '}${toBn(Math.abs(c - o))}</td><td class="p-2 text-right">${money(o)}</td><td class="p-2 text-right font-bold">${money(c)}</td></tr>`;
     const fundRows = funds.map(([label, type]) => {
         const o = fundOf(prev, type), c = fundOf(cur, type);
         open += o; close += c;
@@ -4506,7 +4510,7 @@ function stRenderKhat(sel, from, to) {
         + section('খরচের খাত', 'bg-rose-50 text-rose-800', k.exp, k.expTotal);
     // তহবিল সংক্ষেপ থাকে নিচের "বিস্তারিত" অংশে, সাদা-কালোয়
     document.getElementById('st-detail').innerHTML = '<table class="w-full border-collapse bg-white text-black" style="font-size:11px">'
-        + '<tr class="border-b border-gray-400 font-bold"><td class="p-2">তহবিল সংক্ষেপ</td><td class="p-2 text-right">আগের স্থিতি</td><td class="p-2 text-right">পরিবর্তন</td><td class="p-2 text-right">মোট স্থিতি</td></tr>'
+        + '<tr class="border-b border-gray-400 font-bold"><td class="p-2">তহবিল</td><td class="p-2 text-right">পরিবর্তন</td><td class="p-2 text-right">আগের স্থিতি</td><td class="p-2 text-right">মোট স্থিতি</td></tr>'
         + fundRows + row('সর্বমোট', open, close, 'font-bold') + '</table>';
 }
 
@@ -5504,6 +5508,7 @@ table.tbl { width:100%; border-collapse:collapse; table-layout:fixed; }
 .sigs.a-center { justify-content:center; }
 .sigs.a-right { justify-content:flex-end; }
 .sigs.multi { justify-content:space-between; }
+.sigs { margin-bottom: 28px; }
 .sig { text-align:center; min-width:140px; font-weight:700; }
 .sig .name { min-height:16px; font-size:12px; }
 .sig .line { border-top:1px solid #000; margin-top:3px; padding-top:3px; }
@@ -5807,6 +5812,7 @@ input[type=checkbox]{accent-color:#059669}
 .topcard { padding: 8px 16px !important; gap: 10px !important; }
 .topcard .back-btn { width: 38px !important; height: 38px !important; min-width: 38px; border-radius: 12px !important; }
 .topcard .back-btn svg { width: 18px; height: 18px; }
+.topcard .back-btn { padding: 0 !important; display: inline-flex !important; align-items: center; justify-content: center; border: 1px solid #e2e8f0 !important; background: #fff !important; box-shadow: 0 1px 2px rgba(15,23,42,.05); }
 .topcard .icon-btn { width: 38px !important; height: 36px !important; }
 .topcard .chip-page { height: 32px !important; padding: 0 12px !important; font-size: 12px !important; }
 .topcard #btnEdit { height: 32px !important; padding: 0 12px !important; font-size: 12px !important; }
@@ -5825,8 +5831,6 @@ input[type=checkbox]{accent-color:#059669}
       <span class="zpct" id="zoomLabel" data-act="fit" title="ফিট করুন" style="cursor:pointer">100%</span>
       <button data-act="zoom" data-arg="10" title="বড়">+</button>
     </div>
-    <button class="icon-btn" id="btnRuler" data-act="ruler" title="রুলার"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="7" width="18" height="10" rx="1"/><path d="M7 7v4M11 7v3M15 7v4M19 7v3"/></svg></button>
-    <button class="icon-btn" id="btnGuide" data-act="guide" title="মার্জিন লাইন"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="2 2"><rect x="5" y="5" width="14" height="14"/></svg></button>
     <button class="btn" data-act="reset">↺ রিসেট</button>
     </div>
   </div>
@@ -5841,6 +5845,8 @@ input[type=checkbox]{accent-color:#059669}
       <button class="mode-btn" data-act="mode" data-arg="setup" id="mode-setup">লেআউট</button>
     </div>
     <div class="row" style="margin:0;justify-content:flex-end">
+<button class="icon-btn" id="btnRuler" data-act="ruler" title="রুলার"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="7" width="18" height="10" rx="1"/><path d="M7 7v4M11 7v3M15 7v4M19 7v3"/></svg></button>
+      <button class="icon-btn" id="btnGuide" data-act="guide" title="মার্জিন লাইন"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="2 2"><rect x="5" y="5" width="14" height="14"/></svg></button>
       <button class="icon-btn" id="btnPreview" data-act="preview" title="প্রিভিউ">👁</button>
     </div>
   </div>
@@ -5890,7 +5896,8 @@ input[type=checkbox]{accent-color:#059669}
       showPhone:false, phone:'', showRef:false, ref:'',
       showDate:false, date:'', autoDate:false, dateGap:0,
       showTitle:true, title:'মাসিক লেনদেন স্টেটমেন্ট' },
-    qr: { src:'', url:'', w:1.3, dx:0, dy:0, caption:'বিস্তারিত দেখতে কিউআর কোড বা কিউআর স্ক্যান করুন' },
+    qr: { src:'', url:'', w:1.3, dx:0, dy:0, caption:'বিস্তারিত দেখতে স্ক্যান করুন' },
+    qrDb: { src:'', url:'', w:1.3, dx:0, dy:0, caption:'বিস্তারিত দেখতে স্ক্যান করুন' },
     footer: { watermark:'', sigs:false, sigCount:1, sigAlign:'left', sigGap:40,
       sigList:[{name:'',role:'সেক্রেটারি'},{name:'',role:'সভাপতি'},{name:'',role:'কোষাধ্যক্ষ'}],
       pageNum:false, note:'' },
@@ -6061,12 +6068,19 @@ input[type=checkbox]{accent-color:#059669}
   }
 
   // কিউআর কোড: ফুটারের ডান পাশে, লেখা ও স্বাক্ষরের বাঁ পাশে
-  function qrBlockHTML() {
-    if (!S.qr || !S.qr.src) return '';
-    const size = Math.round((S.qr.w || 1.3) * 96);
+  function qrBoxHTML(q) {
+    if (!q || !q.src) return '';
+    const size = Math.round((q.w || 1.3) * 96);
     const boxW = Math.max(size, 120);
-    const cap = S.qr.caption ? `<div style="font-size:10px;line-height:13px;text-align:center;font-weight:700;color:#000;margin-top:3px;">${esc(S.qr.caption)}</div>` : '';
-    return `<div class="qr-box" style="flex:0 0 auto;width:${boxW}px;text-align:center;"><img src="${S.qr.src}" alt="কিউআর কোড" style="display:block;margin:0 auto;width:${size}px;height:${size}px;">${cap}</div>`;
+    const cap = q.caption ? `<div style="font-size:10px;line-height:13px;text-align:center;font-weight:700;color:#000;margin-top:3px;">${esc(q.caption)}</div>` : '';
+    return `<div class="qr-box" style="flex:0 0 auto;width:${boxW}px;text-align:center;"><img src="${q.src}" alt="QR" style="display:block;margin:0 auto;width:${size}px;height:${size}px;">${cap}</div>`;
+  }
+  // QR 1 (লিংক থেকে) ও QR 2 (ডাটাবেস থেকে): প্রতিটির আলাদা অন/অফ
+  function qrBlockHTML() {
+    const a = S.qr1On !== false ? qrBoxHTML(S.qr) : '';
+    const b = S.qrAuto !== false ? qrBoxHTML(S.qrDb) : '';
+    if (!a && !b) return '';
+    return `<div style="display:flex;gap:12px;flex:0 0 auto;align-items:flex-end;">${a}${b}</div>`;
   }
   function footerHTML() {
     const f = S.footer;
@@ -6407,7 +6421,7 @@ input[type=checkbox]{accent-color:#059669}
   }
 
   function setupDrawer() {
-    const folder = [['page','পেজ সেটআপ'],['header','হেডার'],['footer','ফুটার'],['qr','কিউআর কোড']];
+    const folder = [['page','পেজ সেটআপ'],['header','হেডার'],['footer','ফুটার'],['qr','QR']];
     const tabBar = `<div class="folder-tabs" style="border-radius:12px 12px 0 0">${folder.map(([k,l]) =>
       `<button class="folder-tab ${UI.setupTab===k?'on':''}" data-act="setupTab" data-arg="${k}" data-keep>${l}</button>`).join('')}</div>`;
     let body = '';
@@ -6485,7 +6499,7 @@ window.addEventListener('message', function (ev) {
   const d = ev.data || {};
   if (d.type === 'qr' && d.qr && S.qrAuto !== false) {
     snap();
-    S.qr = Object.assign({ src:'', url:'', w:2, dx:0, dy:0, caption:'' }, S.qr, d.qr, { source: 'db' });
+    S.qrDb = Object.assign({ src:'', url:'', w:1.3, dx:0, dy:0, caption:'' }, S.qrDb, d.qr, { source: 'db' });
     renderAll();
   }
   if (d.type === 'qr-error') {
@@ -6504,10 +6518,11 @@ function qrLoadLib() {
   });
 }
 function qrTabHTML() {
-  const on = S.qrAuto !== false;
-  const btn = `<button class="btn sm" data-act="qrAutoToggle" data-keep>${on ? 'বন্ধ করুন' : 'চালু করুন'}</button>`;
-  return `<div class="row" style="align-items:center;justify-content:space-between"><span style="font-weight:700">ডাটাবেস থেকে কিউআর: ${on ? 'চালু' : 'বন্ধ'}</span>${btn}</div>`
-    + `<div class="small" style="margin:4px 0 8px">চালু থাকলে পিডিএফ খুললেই ডাটাবেস থেকে কিউআর বসে যাবে।</div>`
+  const on1 = S.qr1On !== false, on2 = S.qrAuto !== false;
+  const row = (label, on, act) => `<div class="row" style="align-items:center;justify-content:space-between"><span style="font-weight:700">${label}: ${on ? 'চালু' : 'বন্ধ'}</span><button class="btn sm" data-act="${act}" data-keep>${on ? 'বন্ধ করুন' : 'চালু করুন'}</button></div>`;
+  return row('QR 1 (লিংক থেকে)', on1, 'qr1Toggle')
+    + row('QR 2 (ডাটাবেস থেকে)', on2, 'qrAutoToggle')
+    + `<div class="small" style="margin:4px 0 8px">চালু থাকলে পিডিএফের ফুটারে সেই QR বসবে। QR 2 চালু থাকলে পিডিএফ খুললেই ডাটাবেস থেকে বানিয়ে বসে যাবে।</div>`
     + qrSectionHTML();
 }
 function qrSectionHTML() {
@@ -6654,11 +6669,12 @@ function renderAll() {
     },
     qrSize(d) { snap(); S.qr.w = Math.max(0.8, Math.min(4, +((S.qr.w || 2) + (+d) * 0.25).toFixed(2))); renderAll(); },
     qrReset() { snap(); S.qr.dx = 0; S.qr.dy = 0; renderAll(); },
+    qr1Toggle() { snap(); S.qr1On = S.qr1On === false; renderAll(); },
     qrAutoToggle() {
         snap();
         if (S.qrAuto !== false) {
             S.qrAuto = false;
-            if (S.qr && S.qr.source === 'db') S.qr = { src:'', url:'', w:S.qr.w || 1.3, dx:0, dy:0, caption:S.qr.caption };
+            if (S.qrDb && S.qrDb.src) S.qrDb = { src:'', url:'', w:S.qrDb.w || 1.3, dx:0, dy:0, caption:S.qrDb.caption };
             window.parent.postMessage({ type: 'qr-auto', on: false }, '*');
             renderAll();
         } else {
@@ -7110,8 +7126,10 @@ function renderAll() {
     if (d.type !== 'statement') return;
     S.qrAuto = d.qrAuto !== false;
     const built = (d.tables || []).map(sp => {
+      if (sp.text) return { type: 'text', html: `<div style="margin:10px 0 14px;font-size:13px;font-weight:700;">${esc(sp.text)}</div>`, align: 'left' };
       const T = newTable(sp.header.length, 0, false, true);
       T.width = sp.width || 100;
+      T.pair = !!sp.pair;
       T.autoSum = false;
       T.cols.forEach((c, i) => { c.label = sp.header[i]; c.sum = false; c.align = (sp.aligns && sp.aligns[i]) || (i === 0 ? 'left' : 'right'); });
       T.rows = sp.rows.map(r => ({ type: 'normal', cells: r }));
@@ -7286,14 +7304,14 @@ function stStatementData() {
         return { header: ['জমার খাত', 'টাকা', 'খরচের খাত', 'টাকা'], aligns: ['left', 'right', 'left', 'right'],
             rows: rowsP, total: ['মোট', toBn(kk.incTotal), 'মোট', toBn(kk.expTotal)], width: 100 };
     };
-    const fundTable = { header: ['তহবিল', 'আগের স্থিতি', 'পরিবর্তন', 'মোট স্থিতি'], aligns: ['left', 'right', 'right', 'right'],
-        rows: sumRows, total: ['সর্বমোট', toBn(sOpen), (sNet >= 0 ? '+ ' : '- ') + toBn(Math.abs(sNet)), toBn(sClose)], width: 100 };
+    const fundTable = { header: ['তহবিল', 'পরিবর্তন', 'আগের স্থিতি', 'মোট স্থিতি'], aligns: ['left', 'right', 'right', 'right'],
+        rows: sumRows.map(r => [r[0], r[2], r[1], r[3]]), total: ['সর্বমোট', (sNet >= 0 ? '+ ' : '- ') + toBn(Math.abs(sNet)), toBn(sOpen), toBn(sClose)], width: 100 };
     return {
-        title: `${stMode === 'group' ? 'খাতভিত্তিক আয়-ব্যয় হিসাব' : 'মাসিক লেনদেন স্টেটমেন্ট'}: ${BN_MONTHS[m - 1]} ${toBn(y)}`,
+        title: `${stMode === 'group' ? 'আয় ব্যয় হিসাব' : 'মাসিক লেনদেন স্টেটমেন্ট'}: ${BN_MONTHS[m - 1]} ${toBn(y)}`,
         sigs: stMode === 'group',
         sigCount: 3,
         tables: stMode === 'group'
-            ? [khatPairTable(k), fundTable]
+            ? [{ ...khatTable('জমার খাত', k.inc, k.incTotal), pair: true, width: 48 }, { ...khatTable('খরচের খাত', k.exp, k.expTotal), width: 48 }, fundTable]
             : [{ header: entryHeader, aligns: entryAligns, rows, width: 100 }, fundTable]
     };
 }
@@ -9164,16 +9182,16 @@ function dnEnsurePanel() {
     const cat = document.getElementById('tx-category');
     const panel = document.createElement('div');
     panel.id = 'dn-panel';
-    panel.className = 'hidden mt-3 border border-emerald-200 bg-emerald-50/50 rounded-2xl p-3 space-y-3 max-w-full overflow-x-clip';
+    panel.className = 'hidden mt-3 border border-rose-200 bg-rose-50/50 rounded-2xl p-3 space-y-3 max-w-full overflow-x-clip';
     panel.innerHTML = `
-      <div class="text-sm font-bold text-emerald-800 truncate" id="dn-title">অনুদানদাতার ক্যালেন্ডার</div>
+      <div class="text-sm font-bold text-rose-800 truncate" id="dn-title">অনুদানদাতার ক্যালেন্ডার</div>
       <div class="relative dn-combo-wrap w-full min-w-0">
         <div class="grid grid-cols-[62px_minmax(0,1fr)_minmax(0,1fr)] gap-1.5 w-full min-w-0 text-sm">
           ${['serial','name','house'].map(k => `<div class="min-w-0">
             <label class="block text-[11px] font-bold text-slate-600 mb-1 truncate">${{serial:'নং',name:'নাম',house:'বাড়ি'}[k]}</label>
-            <div class="flex h-10 w-full min-w-0 border border-emerald-400 rounded-xl bg-white overflow-hidden">
+            <div class="flex h-10 w-full min-w-0 border border-rose-400 rounded-xl bg-white overflow-hidden">
               <input id="dn-${k}" type="text" autocomplete="off" inputmode="${k==='serial'?'numeric':'text'}" onclick="dnOpenList('${k}', true)" onfocus="dnOpenList('${k}', true)" oninput="dnSearch('${k}')" placeholder="${{serial:'নং',name:'নাম লিখুন',house:'বাড়ি'}[k]}" class="flex-1 w-full min-w-0 px-2 bg-transparent outline-none text-[13px] truncate">
-              <button type="button" onmousedown="event.preventDefault(); event.stopPropagation(); dnToggleList('${k}')" class="px-1.5 text-emerald-700 shrink-0" aria-label="তালিকা">▾</button>
+              <button type="button" onmousedown="event.preventDefault(); event.stopPropagation(); dnToggleList('${k}')" class="px-1.5 text-rose-700 shrink-0" aria-label="তালিকা">▾</button>
             </div>
           </div>`).join('')}
         </div>
@@ -9187,7 +9205,7 @@ function dnEnsurePanel() {
       </div>
       <div class="text-[12px] font-bold text-slate-700">মাস নির্বাচন করুন (টিক দিন):</div>
       <div id="dn-months" class="grid grid-cols-3 gap-2"></div>
-      <div id="dn-sum" class="text-sm font-bold text-emerald-800"></div>`;
+      <div id="dn-sum" class="text-sm font-bold text-rose-800"></div>`;
 
     const row = cat.parentElement.parentElement;
     row.parentElement.insertBefore(panel, row.nextSibling);
@@ -9740,7 +9758,7 @@ async function pubQrForMonth(y, m) {
     const tmp = document.createElement('div');
     new QRCode(tmp, { text: url, width: 360, height: 360, correctLevel: QRCode.CorrectLevel.M });
     const cv = tmp.querySelector('canvas');
-    return { src: cv ? cv.toDataURL('image/png') : '', url, caption: 'বিস্তারিত দেখতে কিউআর কোড বা কিউআর স্ক্যান করুন' };
+    return { src: cv ? cv.toDataURL('image/png') : '', url, caption: 'বিস্তারিত দেখতে স্ক্যান করুন' };
 }
 // PDF এডিটরের "ডাটাবেস থেকে কিউআর" বাটন থেকে অনুরোধ আসে
 window.addEventListener('message', async function (ev) {
@@ -10102,6 +10120,17 @@ txEditStart = function (txId, ret) {
   }
 };
 mxInitYM();
+</script>
+<script>
+// এডিট মোডে (এডিট ব্যানার দেখালে) নিচের মুছুন বাটন দেখাবে
+(function () {
+  const banner = document.getElementById('tx-edit-banner');
+  const del = document.getElementById('tx-edit-del-btn');
+  if (!banner || !del) return;
+  const sync = () => del.classList.toggle('hidden', banner.classList.contains('hidden'));
+  new MutationObserver(sync).observe(banner, { attributes: true, attributeFilter: ['class'] });
+  sync();
+})();
 </script>
 </body>
 </html>
