@@ -9774,6 +9774,12 @@ window.addEventListener('message', async function (ev) {
         frame.contentWindow.postMessage({ type: 'qr-error', msg: (e && e.message) || 'ইন্টারনেট বা লগইন দেখুন' }, '*');
     }
 });
+// আপডেট বাটনের অবস্থা ও GitHub লিংক (উপরের APK_URL / APK_API ব্যবহার করে)
+let updMode = 'check';
+let updPendingStamp = '';
+const APP_RELEASE_API = APK_API;
+const APP_APK_URL = APK_URL;
+const APK_STAMP_KEY = 'apk_installed_stamp';
 function updSetMsg(text, ok) {
     const el = document.getElementById('upd-msg');
     if (!el) return;
