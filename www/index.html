@@ -6407,7 +6407,7 @@ input[type=checkbox]{accent-color:#059669}
   }
 
   function setupDrawer() {
-    const folder = [['page','পেজ সেটআপ'],['header','হেডার'],['footer','ফুটার']];
+    const folder = [['page','পেজ সেটআপ'],['header','হেডার'],['footer','ফুটার'],['qr','কিউআর কোড']];
     const tabBar = `<div class="folder-tabs" style="border-radius:12px 12px 0 0">${folder.map(([k,l]) =>
       `<button class="folder-tab ${UI.setupTab===k?'on':''}" data-act="setupTab" data-arg="${k}" data-keep>${l}</button>`).join('')}</div>`;
     let body = '';
@@ -6451,7 +6451,7 @@ input[type=checkbox]{accent-color:#059669}
           <div class="row"><label class="chk grow"><input type="checkbox" data-bind="header.autoDate" ${h.autoDate?'checked':''}> স্বয়ংক্রিয় তারিখ</label>
             <span class="small">ডান ফাঁকা</span><input type="number" min="0" max="250" step="5" value="${h.dateGap}" data-bind="header.dateGap" class="num"></div>`)
         + sec('title', 'শিরোনাম', `<div class="row"><input type="checkbox" data-bind="header.showTitle" ${h.showTitle?'checked':''}><input type="text" class="grow" value="${esc(h.title)}" data-bind="header.title" placeholder="রিপোর্ট শিরোনাম"></div>`);
-    } else {
+    } else if (UI.setupTab === 'footer') {
       const f = S.footer;
       body = sec('wm', 'ওয়াটারমার্ক', `<div class="row"><input type="text" class="grow" value="${esc(f.watermark)}" data-bind="footer.watermark" placeholder="ঐচ্ছিক"></div>`)
         + sec('sig', 'স্বাক্ষর', `<div class="row"><label class="chk grow"><input type="checkbox" data-bind="footer.sigs" ${f.sigs?'checked':''}> স্বাক্ষর চালু</label>
@@ -6463,7 +6463,8 @@ input[type=checkbox]{accent-color:#059669}
           <div class="row"><span class="small">স্বাক্ষরের ফাঁকা (px)</span><input type="number" min="0" max="200" value="${f.sigGap}" data-bind="footer.sigGap" class="num"></div>`)
         + sec('note', 'নিচের নোট', `<textarea rows="3" data-bind="footer.note">${esc(f.note)}</textarea>
           <label class="chk" style="margin-top:8px"><input type="checkbox" data-bind="footer.pageNum" ${f.pageNum?'checked':''}> PDF-এ পৃষ্ঠা নম্বর (1 / n)</label>`)
-        + sec('qr', 'কিউআর কোড', qrSectionHTML());
+    } else {
+      body = qrTabHTML();
     }
     return `${tabBar}<div class="folder-body">${body}</div>`;
   }
@@ -6482,9 +6483,9 @@ input[type=checkbox]{accent-color:#059669}
 }
 window.addEventListener('message', function (ev) {
   const d = ev.data || {};
-  if (d.type === 'qr' && d.qr) {
+  if (d.type === 'qr' && d.qr && S.qrAuto !== false) {
     snap();
-    S.qr = Object.assign({ src:'', url:'', w:2, dx:0, dy:0, caption:'' }, S.qr, d.qr);
+    S.qr = Object.assign({ src:'', url:'', w:2, dx:0, dy:0, caption:'' }, S.qr, d.qr, { source: 'db' });
     renderAll();
   }
   if (d.type === 'qr-error') {
@@ -6501,6 +6502,13 @@ function qrLoadLib() {
     sc.onerror = () => rej(new Error('qr'));
     document.head.appendChild(sc);
   });
+}
+function qrTabHTML() {
+  const on = S.qrAuto !== false;
+  const btn = `<button class="btn sm" data-act="qrAutoToggle" data-keep>${on ? 'বন্ধ করুন' : 'চালু করুন'}</button>`;
+  return `<div class="row" style="align-items:center;justify-content:space-between"><span style="font-weight:700">ডাটাবেস থেকে কিউআর: ${on ? 'চালু' : 'বন্ধ'}</span>${btn}</div>`
+    + `<div class="small" style="margin:4px 0 8px">চালু থাকলে পিডিএফ খুললেই ডাটাবেস থেকে কিউআর বসে যাবে।</div>`
+    + qrSectionHTML();
 }
 function qrSectionHTML() {
   const q = S.qr || {};
@@ -6632,6 +6640,7 @@ function renderAll() {
             snap();
             S.qr.src = cv ? cv.toDataURL('image/png') : ((tmp.querySelector('img') || {}).src || '');
             S.qr.url = url;
+            S.qr.source = 'link';
             renderAll();
         } catch (e) {
             alert('কিউআর বানানো যায়নি। ইন্টারনেট সংযোগ দেখুন।');
@@ -6645,9 +6654,24 @@ function renderAll() {
     },
     qrSize(d) { snap(); S.qr.w = Math.max(0.8, Math.min(4, +((S.qr.w || 2) + (+d) * 0.25).toFixed(2))); renderAll(); },
     qrReset() { snap(); S.qr.dx = 0; S.qr.dy = 0; renderAll(); },
+    qrAutoToggle() {
+        snap();
+        if (S.qrAuto !== false) {
+            S.qrAuto = false;
+            if (S.qr && S.qr.source === 'db') S.qr = { src:'', url:'', w:S.qr.w || 1.3, dx:0, dy:0, caption:S.qr.caption };
+            window.parent.postMessage({ type: 'qr-auto', on: false }, '*');
+            renderAll();
+        } else {
+            S.qrAuto = true;
+            window.parent.postMessage({ type: 'qr-auto', on: true }, '*');
+            renderAll();
+            ACT.qrDb();
+        }
+    },
     qrDb() {
         const sel = document.getElementById('qr-month');
         if (!sel) return;
+        if (S.qrAuto === false) { S.qrAuto = true; window.parent.postMessage({ type: 'qr-auto', on: true }, '*'); }
         const parts = sel.value.split('-');
         const st = document.getElementById('qr-status');
         if (st) st.textContent = 'বানানো হচ্ছে...';
@@ -7084,6 +7108,7 @@ function renderAll() {
     if (!d) return;
     if (d.type === 'download') { downloadPDF(); return; }
     if (d.type !== 'statement') return;
+    S.qrAuto = d.qrAuto !== false;
     const built = (d.tables || []).map(sp => {
       const T = newTable(sp.header.length, 0, false, true);
       T.width = sp.width || 100;
@@ -7276,9 +7301,10 @@ let pdfPendingQr = null;
 const pdfQrCache = {};
 function stReportOpen() {
   const { y, m } = stSelMonth();
-  pdfPendingQr = pdfQrCache[y + '-' + m] || null;
-  pdfOpenWith(stStatementData(), false);
-  if (!pdfPendingQr) stAutoQr(y, m);
+  const qrAuto = db.pdfQrAuto !== false;
+  pdfPendingQr = qrAuto ? (pdfQrCache[y + '-' + m] || null) : null;
+  pdfOpenWith(Object.assign(stStatementData(), { qrAuto }), false);
+  if (qrAuto && !pdfPendingQr) stAutoQr(y, m);
 }
 async function stAutoQr(y, m) {
   try {
@@ -9732,6 +9758,11 @@ window.addEventListener('message', async function (ev) {
         return;
     }
     alert('PDF সেভ করতে ফাইল-সেভের প্লাগইনসহ নতুন APK দরকার। প্লাগইন যোগ না হওয়া পর্যন্ত PDF সেভ হবে না।');
+});
+window.addEventListener('message', function (ev) {
+    if (!ev.data || ev.data.type !== 'qr-auto') return;
+    db.pdfQrAuto = !!ev.data.on;
+    saveDB();
 });
 window.addEventListener('message', async function (ev) {
     if (!ev.data || ev.data.type !== 'qr-db') return;
