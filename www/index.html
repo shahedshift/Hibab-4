@@ -1484,11 +1484,24 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                         <label class="block text-[13px] font-bold text-slate-700 mb-1">বিবরণ</label>
                         <input id="tx-note" type="text" placeholder="জমার বিবরণ বা নোট লিখুন" class="w-full h-11 border border-slate-300 rounded-xl px-3 text-sm bg-white focus:border-emerald-600 outline-none">
                     </div>
+                <div id="tx-mexp-wrap" class="hidden col-span-2 grid grid-cols-2 gap-x-3 gap-y-3">
+                    <div>
+                        <label class="block text-[13px] font-bold text-slate-700 mb-1">কোন মাসের পেমেন্ট</label>
+                        <select id="tx-mexp-month" onchange="mxSyncForm()" class="w-full h-11 border border-slate-300 rounded-xl px-3 text-sm bg-white focus:border-emerald-600 outline-none"></select>
+                    </div>
+                    <div>
+                        <label class="block text-[13px] font-bold text-slate-700 mb-1">সাল</label>
+                        <select id="tx-mexp-year" onchange="mxSyncForm()" class="w-full h-11 border border-slate-300 rounded-xl px-3 text-sm bg-white focus:border-emerald-600 outline-none"></select>
+                    </div>
+                </div>
                 </div>
 
                 <div class="col-span-2">
                     <label class="block text-[13px] font-bold text-slate-700 mb-1">টাকার পরিমাণ <span class="text-red-600">*</span></label>
-                    <input id="tx-amount" type="text" inputmode="decimal" placeholder="০" class="w-full h-14 border-2 border-amber-400 rounded-xl px-3 text-2xl bg-amber-50 focus:bg-white focus:border-emerald-600 outline-none font-extrabold text-slate-900">
+                    <div class="relative">
+                        <span class="absolute text-2xl font-extrabold text-amber-700 pointer-events-none" style="left: 12px; top: 50%; transform: translateY(-50%);">৳</span>
+                        <input style="padding-left: 36px; padding-right: 12px;" id="tx-amount" type="text" inputmode="decimal" placeholder="০" class="w-full h-14 border-2 border-amber-400 rounded-xl text-2xl bg-amber-50 focus:bg-white focus:border-emerald-600 outline-none font-extrabold text-slate-900">
+                    </div>
                 </div>
             </div>
 
@@ -1506,7 +1519,6 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             <div id="lg-list" class="bg-white p-4 md:p-5 rounded-2xl shadow-sm border border-gray-200 space-y-2.5">
                 <div class="text-sm font-bold text-slate-900 pb-2 border-b border-gray-200">হিসাব বই সমূহ</div>
                <button type="button" onclick="lgOpen('cash')" class="w-full flex items-center justify-between rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-left font-bold text-slate-900"><span class="inline-flex items-baseline gap-1"><span>নগদান</span><span class="text-[11px] font-normal text-slate-500">(ম্যানুয়াল)</span></span><span class="text-slate-500">→</span></button>
-                <button type="button" onclick="lgOpen('ledger')" class="w-full flex items-center justify-between rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-left font-bold text-slate-900">লেজার<span class="text-slate-500">→</span></button>
                 <button type="button" onclick="lgOpen('books')" class="w-full flex items-center justify-between rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-left font-bold text-slate-900">রশিদ ও ভাউচার<span class="text-slate-500">→</span></button>
                 <button type="button" onclick="lgOpen('donors')" class="w-full flex items-center justify-between rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-left font-bold text-slate-900">মাসিক অনুদান তালিকা<span class="text-slate-500">→</span></button>
                 <button type="button" onclick="lgOpen('khatib')" class="w-full flex items-center justify-between rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-left font-bold text-slate-900">খতিব সম্মানী অনুদান তালিকা<span class="text-slate-500">→</span></button>
@@ -1799,7 +1811,78 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 </div>
             </div>
 
-            <!-- Pages not built yet -->
+<style>
+#lg-mexp .mx-back-btn { width: 38px; height: 38px; border-radius: 12px; background: #fff; border: 1px solid #e2e8f0; color: #0f172a; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; box-shadow: 0 1px 2px rgba(15,23,42,.05); }
+#mx-page .mx-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#mx-page .mx-year { height: 38px; border: 1px solid #cbd5e1; border-radius: 12px; padding: 0 12px; background: #fff; font-size: 14px; font-weight: 700; color: #0f172a; }
+#mx-page .mx-title { font-size: 17px; font-weight: 800; color: #0f172a; }
+#mx-page .mx-sub { font-size: 12px; color: #64748b; margin-top: 2px; }
+#mx-page .mx-add { height: 36px; padding: 0 12px; border-radius: 12px; background: #be123c; color: #fff; font-size: 13px; font-weight: 700; border: 0; white-space: nowrap; cursor: pointer; }
+#mx-table-wrap { border: 1px solid #cbd5e1; border-radius: 14px; overflow-x: auto; }
+#mx-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; min-width: 460px; }
+#mx-table th, #mx-table td { border-right: 1px solid #e2e8f0; }
+#mx-table th:last-child, #mx-table td:last-child { border-right: 0; }
+#mx-table thead th { position: sticky; top: 0; z-index: 1; background: #f1f5f9; color: #334155; font-size: 12px; font-weight: 800; padding: 10px 10px; text-align: left; border-bottom: 1px solid #cbd5e1; white-space: nowrap; }
+#mx-table tbody td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
+#mx-table tbody tr:last-child td { border-bottom: 0; }
+#mx-table tbody tr.mx-now td { background: #ecfdf5; }
+#mx-table .mx-m { font-weight: 800; color: #0f172a; white-space: nowrap; }
+#mx-table .mx-r { text-align: right; white-space: nowrap; }
+#mx-table .mx-pc { min-width: 150px; }
+#mx-table .mx-name { width: 130px; height: 34px; border: 1px solid #cbd5e1; border-radius: 10px; padding: 0 8px; font-size: 14px; background: #fff; outline: none; }
+#mx-table .mx-name:focus { border-color: #059669; box-shadow: 0 0 0 2px #d1fae5; }
+#mx-table .mx-inp { display: inline-flex; align-items: center; height: 34px; width: 110px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; padding: 0 8px; }
+#mx-table .mx-inp span { color: #94a3b8; font-size: 13px; margin-right: 4px; }
+#mx-table .mx-inp input { width: 100%; border: 0; outline: none; text-align: right; font-size: 14px; font-weight: 700; background: transparent; }
+#mx-table .mx-inp:focus-within { border-color: #059669; box-shadow: 0 0 0 2px #d1fae5; }
+.mx-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 3px 9px; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; margin: 2px 4px 2px 0; white-space: nowrap; }
+.mx-chip i { font-style: normal; font-weight: 500; opacity: .8; }
+.mx-chip small { font-size: 10px; font-weight: 500; color: #64748b; }
+.mx-chip em { font-style: normal; font-size: 10px; font-weight: 800; background: #fde68a; color: #92400e; border-radius: 4px; padding: 0 4px; }
+.mx-chip.adv { background: #fffbeb; color: #92400e; border-color: #fcd34d; }
+.mx-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #10b981; margin-left: 6px; vertical-align: middle; }
+#mx-table tfoot td { padding: 10px 10px; background: #065f46; color: #fff; font-weight: 800; white-space: nowrap; border-right-color: #047857; }
+#mx-table tfoot td.mx-r { text-align: right; }
+#mx-table th.mx-m, #mx-table td.mx-m { position: sticky; left: 0; z-index: 2; background: #fff; border-right: 1px solid #cbd5e1; box-shadow: 6px 0 8px -6px rgba(15,23,42,.22); }
+#mx-table thead th.mx-m { z-index: 3; background: #f1f5f9; }
+#mx-table tbody tr.mx-now td.mx-m { background: #ecfdf5; }
+#mx-table tfoot td.mx-m { z-index: 2; background: #065f46; border-right-color: #047857; }
+</style>
+<!-- মাসভিত্তিক খরচ -->
+<div id="lg-mexp" class="hidden space-y-4">
+  <div id="mx-list" class="bg-white p-4 md:p-5 rounded-2xl shadow-sm border border-gray-200 space-y-2.5">
+    <div class="flex items-center justify-between gap-2 pb-2 border-b border-gray-200">
+      <button type="button" class="mx-back-btn" onclick="lgBack()" title="হিসাব বইয়ে ফিরে যান">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+      <div class="text-sm font-bold text-slate-900">মাসভিত্তিক খরচ</div>
+    </div>
+    <div id="mx-list-items" class="space-y-2.5"></div>
+  </div>
+
+  <div id="mx-page" class="hidden bg-white p-4 md:p-5 rounded-2xl shadow-sm border border-gray-200 space-y-3.5">
+    <div class="mx-head">
+      <button type="button" class="mx-back-btn" onclick="mxShowList()" title="মাসভিত্তিক খরচে ফিরে যান">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+      <select id="mx-year" class="mx-year" onchange="mxRender()"></select>
+    </div>
+    <div class="flex items-start justify-between gap-2">
+      <div>
+        <div id="mx-title" class="mx-title"></div>
+        <div class="mx-sub">প্রদানের তথ্য খরচ এন্ট্রি থেকে আসে</div>
+      </div>
+      <button type="button" class="mx-add" onclick="mxGoExpense()">+ খরচ এন্ট্রি</button>
+    </div>
+    <div id="mx-table-wrap"><table id="mx-table"></table></div>
+  </div>
+</div>
+
+<!-- Pages not built yet -->
             <div id="lg-soon" class="hidden space-y-4">
                 <button type="button" onclick="lgBack()" class="px-3 py-2 rounded-xl bg-white border border-gray-200 text-sm font-bold text-slate-800">← সব বই</button>
                 <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-200 text-sm text-slate-600"><span id="lg-soon-title" class="font-bold text-slate-900"></span> এই পাতাটি পরে যুক্ত হবে।</div>
@@ -3914,12 +3997,21 @@ document.addEventListener('keydown', function (e) {
     if (e.key === 'Enter') {
         e.preventDefault();
         txPageChanged(true);
+        // Enter দিলে রশিদ নং-এর সাজেশন বক্স পুরোপুরি বন্ধ হবে
         cbHideAll();
+        dnCloseAllLists();
         cbSuppressUntil = Date.now() + 600;
         e.target.blur();
-        // এন্টার চাপলে কার্সার সরাসরি দাতা/বিবরণের ঘরে যাবে
-        const nextBox = document.getElementById('tx-donor') || document.getElementById('tx-note');
-        setTimeout(() => { if (nextBox) nextBox.focus(); }, 80);
+        // মাসিক / খতিব সম্মানী অনুদান হলে ক্যালেন্ডারের নং ঘরে কার্সর যাবে (ফোকাসে তালিকা খুলবে)
+        const dnPanel = document.getElementById('dn-panel');
+        const donorMode = !!dnPanel && !dnPanel.classList.contains('hidden') && !!document.getElementById('dn-serial');
+        setTimeout(() => {
+            cbHideAll();
+            if (donorMode) { document.getElementById('dn-serial').focus(); return; }
+            // বাকি খাতে (অনুদান, গাছপালা, জুম্মা ও দান বক্স ইত্যাদি) কার্সর দাতা/নামের ঘরে যাবে
+            const nextBox = document.getElementById('tx-donor') || document.getElementById('tx-note');
+            if (nextBox) nextBox.focus();
+        }, 80);
     }
 });
 function txCrossbookChanged() {
@@ -3945,7 +4037,7 @@ function txSave() {
         note: document.getElementById('tx-note').value.trim(), crossBook: txCrossOn(),
         catText: (document.getElementById('tx-cat-text').value || '').trim(),
         isAdvance: txKind === 'expense' && document.getElementById('tx-advance').checked,
-        mode: txModeVal(), accountId: txAccountVal()
+        mode: txModeVal(), accountId: txAccountVal(), payMonth: mxFormPayMonth()
     };
     if (d.kind === 'expense' && txEditingId && d.cat && String(d.bookNo || '').trim()) {
         const vb = (db.voucherBooks || []).find(b => String(b.bookNo) === String(d.bookNo));
@@ -3954,6 +4046,7 @@ function txSave() {
     if (!txEditingId && typeof dnReady === 'function' && dnReady()) { dnCommit(d); return; }
     const r = txEditingId ? txReplace(txEditingId, d) : txCommit(d);
     txShowMsg(r.msg, !r.ok);
+    if (r.ok) mxAfterSave(d);
     if (r.ok) {
         appShowAnim(txKind === 'expense' ? 'খরচ সেভ হয়েছে।' : 'জমা হয়েছে', 'success');
         const wasEditing = !!txEditingId;
@@ -3978,7 +4071,7 @@ function txCommit(d) {
     let hasPage = false;
 
     const hasBook = d.bookNo !== null && d.bookNo !== undefined && String(d.bookNo).trim() !== '';
-    if (isCash && !d.noReceipt && (isIncome || hasBook)) {
+    if ((isCash || !isIncome) && !d.noReceipt && (isIncome || hasBook)) {
         book = (isIncome ? db.books : db.voucherBooks).find(b => String(b.bookNo) === String(d.bookNo));
         if (!book && !hasBook) return { ok: false, msg: `${isIncome ? 'রশিদ' : 'ভাউচার'} বই নম্বর লিখুন।` };
         if (!book) return { ok: false, msg: `${isIncome ? 'রশিদ' : 'ভাউচার'} বই ${toBn(d.bookNo)} পাওয়া যায়নি।` };
@@ -4010,10 +4103,11 @@ function txCommit(d) {
         crossBook: isCash ? !!d.crossBook : false,
         isAdvance: !!d.isAdvance,
         noReceipt: !!d.noReceipt,
-        donorRef: d.donorRef || null
+        donorRef: d.donorRef || null,
+        payMonth: d.payMonth || ''
     });
 
-    if (isCash && book && hasPage) {
+    if ((isCash || !isIncome) && book && hasPage) {
         const row = { id: 'pg_' + txId, bookId: book.id, pageNo, date: d.date, amount: d.amount, txId, categoryId: d.cat, voided: false };
         if (isIncome) db.receiptEntries.push(row); else db.voucherEntries.push(row);
     }
@@ -5399,9 +5493,11 @@ table.tbl { width:100%; border-collapse:collapse; table-layout:fixed; }
 .tbl th { background:var(--accent); color:#fff; font-weight:700; }
 .tbl tr.total td { background:var(--tint); font-weight:700; }
 .tbl td.hl { background:#fef9c3; }
-.cell { min-height:18px; }
+.cell { min-height:18px; white-space:pre-line; }
 .tbl tr { page-break-inside:avoid; break-inside:avoid; }
 .ftr { position:relative; z-index:1; margin-top:auto; padding-top:24px; }
+.ftr-row { display:flex; align-items:flex-end; gap:16px; }
+.ftr-main { flex:1 1 auto; min-width:0; }
 .ftr-note { margin-top:10px; padding-top:5px; border-top:1px solid #cbd5e1; font-weight:600; white-space:pre-wrap; font-size:12px; }
 .sigs { display:flex; gap:18px; margin-top:10px; }
 .sigs.a-left { justify-content:flex-start; }
@@ -5709,8 +5805,8 @@ input[type=checkbox]{accent-color:#059669}
 .topcard .icon-btn { width: 50px !important; height: 50px !important; }
 .topcard .icon-btn svg { width: 20px; height: 20px; }
 .topcard { padding: 8px 16px !important; gap: 10px !important; }
-.topcard .back-btn { width: 32px !important; height: 32px !important; min-width: 32px; border-radius: 10px !important; }
-.topcard .back-btn svg { width: 15px; height: 15px; }
+.topcard .back-btn { width: 38px !important; height: 38px !important; min-width: 38px; border-radius: 12px !important; }
+.topcard .back-btn svg { width: 18px; height: 18px; }
 .topcard .icon-btn { width: 38px !important; height: 36px !important; }
 .topcard .chip-page { height: 32px !important; padding: 0 12px !important; font-size: 12px !important; }
 .topcard #btnEdit { height: 32px !important; padding: 0 12px !important; font-size: 12px !important; }
@@ -5794,7 +5890,7 @@ input[type=checkbox]{accent-color:#059669}
       showPhone:false, phone:'', showRef:false, ref:'',
       showDate:false, date:'', autoDate:false, dateGap:0,
       showTitle:true, title:'মাসিক লেনদেন স্টেটমেন্ট' },
-    qr: { src:'', url:'', w:2, dx:0, dy:0, caption:'বিস্তারিত দেখতে QR স্ক্যান করুন' },
+    qr: { src:'', url:'', w:1.3, dx:0, dy:0, caption:'বিস্তারিত দেখতে কিউআর কোড বা কিউআর স্ক্যান করুন' },
     footer: { watermark:'', sigs:false, sigCount:1, sigAlign:'left', sigGap:40,
       sigList:[{name:'',role:'সেক্রেটারি'},{name:'',role:'সভাপতি'},{name:'',role:'কোষাধ্যক্ষ'}],
       pageNum:false, note:'' },
@@ -5964,6 +6060,14 @@ input[type=checkbox]{accent-color:#059669}
     return out.join('');
   }
 
+  // কিউআর কোড: ফুটারের ডান পাশে, লেখা ও স্বাক্ষরের বাঁ পাশে
+  function qrBlockHTML() {
+    if (!S.qr || !S.qr.src) return '';
+    const size = Math.round((S.qr.w || 1.3) * 96);
+    const boxW = Math.max(size, 120);
+    const cap = S.qr.caption ? `<div style="font-size:10px;line-height:13px;text-align:center;font-weight:700;color:#000;margin-top:3px;">${esc(S.qr.caption)}</div>` : '';
+    return `<div class="qr-box" style="flex:0 0 auto;width:${boxW}px;text-align:center;"><img src="${S.qr.src}" alt="কিউআর কোড" style="display:block;margin:0 auto;width:${size}px;height:${size}px;">${cap}</div>`;
+  }
   function footerHTML() {
     const f = S.footer;
     const note = f.note ? `<div class="ftr-note">${esc(f.note)}</div>` : '';
@@ -5974,7 +6078,9 @@ input[type=checkbox]{accent-color:#059669}
       sig = `<div class="sigs ${layout}">${f.sigList.slice(0,n).map(it =>
         `<div class="sig" style="margin-top:${f.sigGap}px"><div class="name">${esc(it.name)}</div><div class="line">${esc(it.role)}</div></div>`).join('')}</div>`;
     }
-    return (note || sig) ? `<div class="ftr">${note}${sig}</div>` : '';
+    const qr = qrBlockHTML();
+    if (!note && !sig && !qr) return '';
+    return `<div class="ftr"><div class="ftr-row"><div class="ftr-main">${note}${sig}</div>${qr}</div></div>`;
   }
 
   function rulerHTML(w, h, unit) {
@@ -6029,7 +6135,6 @@ input[type=checkbox]{accent-color:#059669}
     for (let k = 1; k < pages; k++) guides += `<div class="guide" style="top:${k*h}px"><span>পৃষ্ঠা ${bn(k+1)}</span></div>`;
     const pgn = S.footer.pageNum ? Array.from({length: pages}, (_, k) => `<div class="pgn" style="position:absolute;right:${m.right}px;top:${(k + 1) * h - m.bottom + 6}px;text-align:right;font-size:11px;color:#5a5a5a;pointer-events:none">পৃষ্ঠা ${bn(k + 1)}/${bn(pages)}</div>`).join('') : '';
     paper.innerHTML = `${pgn}${UI.guide ? guideHTML(m, h, pages) : ''}${UI.ruler ? rulerHTML(w, h*pages, S.page.unit) : ''}${wm}${headerHTML()}<div class="body">${bodyHTML()}</div>${footerHTML()}${guides}`;
-    { const ftrEl = paper.querySelector('.ftr'); paper.insertAdjacentHTML('beforeend', qrHTML(w, h*pages, m, ftrEl ? ftrEl.offsetHeight : 0)); }
 
     $('#zoomWrap').style.zoom = UI.zoom / 100;
     $('#pageInfo').textContent = PAGE[S.page.size].name + ' · ' + bn(typeof pages === 'number' ? pages : 1) + ' পৃষ্ঠা';
@@ -7105,7 +7210,11 @@ function stStatementData() {
             desc = 'স্থানান্তর';
         } else {
             const c = (db.categories || []).find(x => x.id === tx.categoryId);
-            desc = [c ? c.name : (tx.catText || ''), (tx.donorName || '').trim(), (tx.note || '').trim()].filter(Boolean).join(' · ');
+            // লাইন ১: খাত, লাইন ২: বিবরণ, তারপর নাম/ঠিকানা, মাস ও মাধ্যম (প্রতিটি আলাদা লাইনে)
+            const mon = tx.payMonth ? `মাস: ${BN_MONTHS[parseInt(tx.payMonth.slice(5, 7), 10) - 1]} ${toBn(tx.payMonth.slice(0, 4))}` : '';
+            const who = [(tx.donorName || '').trim(), (tx.donorAddress || '').trim()].filter(Boolean).join(', ');
+            const how = [fundNameOf(tx.mode, tx.accountId), tx.isAdvance ? 'অগ্রিম' : ''].filter(Boolean).join(' · ');
+            desc = [c ? c.name : (tx.catText || ''), (tx.note || '').trim(), who, mon, how].filter(Boolean).join('\n');
         }
         if (single) {
             const sg = tx.type === 'income' ? 1 : tx.type === 'expense' ? -1 : 0;
@@ -7142,6 +7251,16 @@ function stStatementData() {
     const k = stKhatTotals(from, to);
     const khatTable = (label, list, total) => ({ header: [label, 'টাকা'], aligns: ['left', 'right'],
         rows: list.map(([n, v]) => [n, toBn(v)]), total: ['মোট', toBn(total)], width: 100 });
+    // বাম পাশে জমার খাত, ডান পাশে খরচের খাত: একই টেবিলে পাশাপাশি
+    const khatPairTable = (kk) => {
+        const n = Math.max(kk.inc.length, kk.exp.length);
+        const rowsP = Array.from({ length: n }, (_, i) => [
+            kk.inc[i] ? kk.inc[i][0] : '', kk.inc[i] ? toBn(kk.inc[i][1]) : '',
+            kk.exp[i] ? kk.exp[i][0] : '', kk.exp[i] ? toBn(kk.exp[i][1]) : ''
+        ]);
+        return { header: ['জমার খাত', 'টাকা', 'খরচের খাত', 'টাকা'], aligns: ['left', 'right', 'left', 'right'],
+            rows: rowsP, total: ['মোট', toBn(kk.incTotal), 'মোট', toBn(kk.expTotal)], width: 100 };
+    };
     const fundTable = { header: ['তহবিল', 'আগের স্থিতি', 'পরিবর্তন', 'মোট স্থিতি'], aligns: ['left', 'right', 'right', 'right'],
         rows: sumRows, total: ['সর্বমোট', toBn(sOpen), (sNet >= 0 ? '+ ' : '- ') + toBn(Math.abs(sNet)), toBn(sClose)], width: 100 };
     return {
@@ -7149,18 +7268,38 @@ function stStatementData() {
         sigs: stMode === 'group',
         sigCount: 3,
         tables: stMode === 'group'
-            ? [khatTable('জমার খাত', k.inc, k.incTotal), khatTable('খরচের খাত', k.exp, k.expTotal), fundTable]
+            ? [khatPairTable(k), fundTable]
             : [{ header: entryHeader, aligns: entryAligns, rows, width: 100 }, fundTable]
     };
 }
-function stReportOpen() { pdfOpenWith(stStatementData(), false); }
+let pdfPendingQr = null;
+const pdfQrCache = {};
+function stReportOpen() {
+  const { y, m } = stSelMonth();
+  pdfPendingQr = pdfQrCache[y + '-' + m] || null;
+  pdfOpenWith(stStatementData(), false);
+  if (!pdfPendingQr) stAutoQr(y, m);
+}
+async function stAutoQr(y, m) {
+  try {
+    const q = await pubQrForMonth(y, m);
+    pdfQrCache[y + '-' + m] = q;
+    pdfPendingQr = q;
+    const f = document.getElementById('pdf-frame');
+    if (f && f.contentWindow && !f.onload) f.contentWindow.postMessage({ type: 'qr', qr: q }, '*');
+  } catch (e) { /* অফলাইন বা লগইন না থাকলে কিউআর বসবে না */ }
+}
 // PDF editor opens in its own frame so its styles and scripts stay separate from the app.
 function pdfOpenWith(data, showEditor) {
     let src = document.getElementById('pdf-maker-src').textContent.replace(/<\\\/script/g, '</script');
     const lib = document.getElementById('pdf-lib-src').textContent;
     src = src.replace(/<script src="[^"]*html2pdf[^"]*"><\/script>/, () => '<script>' + lib + '<\/script>');
     const frame = document.getElementById('pdf-frame');
-    frame.onload = () => { if (data) frame.contentWindow.postMessage(Object.assign({ type: 'statement' }, data), '*'); frame.onload = null; };
+    frame.onload = () => {
+      if (data) frame.contentWindow.postMessage(Object.assign({ type: 'statement' }, data), '*');
+      if (pdfPendingQr) frame.contentWindow.postMessage({ type: 'qr', qr: pdfPendingQr }, '*');
+      frame.onload = null;
+    };
     frame.srcdoc = src;
     document.getElementById('pdf-modal').classList.remove('hidden');
 }
@@ -9410,6 +9549,11 @@ function dnCommit(d) {
         document.getElementById('tx-page').value = nextPg ? toBn(nextPg) : '';
         dn.member = null;
         dn.ticks = new Set();
+        // ক্যালেন্ডার থেকে বাছা দাতার নং, নাম ও বাড়ি এন্ট্রির পর মুছে যাবে
+        ['dn-serial', 'dn-name', 'dn-house'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+        dn.selectedHouse = '';
+        dnCloseAllLists();
+        dnRenderCard();
         dnRenderMonths();
         dnSyncAmount();
         txShowMsg(nextPg
@@ -9570,7 +9714,7 @@ async function pubQrForMonth(y, m) {
     const tmp = document.createElement('div');
     new QRCode(tmp, { text: url, width: 360, height: 360, correctLevel: QRCode.CorrectLevel.M });
     const cv = tmp.querySelector('canvas');
-    return { src: cv ? cv.toDataURL('image/png') : '', url, caption: 'এন্ট্রি-ওয়াইজ বিস্তারিত দেখতে QR স্ক্যান করুন' };
+    return { src: cv ? cv.toDataURL('image/png') : '', url, caption: 'বিস্তারিত দেখতে কিউআর কোড বা কিউআর স্ক্যান করুন' };
 }
 // PDF এডিটরের "ডাটাবেস থেকে কিউআর" বাটন থেকে অনুরোধ আসে
 window.addEventListener('message', async function (ev) {
@@ -9675,6 +9819,252 @@ document.addEventListener('DOMContentLoaded', () => delReqRender());
     if (e.touches.length < 2) start = null;
   }, { passive: true });
 })();
+</script>
+<script>
+// ===== মাসভিত্তিক খরচ (টেবিল): ধার্য ও নাম এখানে বসে; প্রদান খরচ এন্ট্রি থেকে আসে =====
+const MX_ROLES = [
+  { key: 'khatib',  name: 'খতিব',       cat: 'খতিব',       withFixed: true  },
+  { key: 'imam',    name: 'ইমাম',       cat: 'ইমাম',       withFixed: true  },
+  { key: 'muazzin', name: 'মুয়াজ্জিন', cat: 'মুয়াজ্জিন', withFixed: true  },
+  { key: 'bijli',   name: 'বিদ্যুৎ',     cat: 'বিদ্যুৎ',     withFixed: false }
+];
+const MX_MONTH_NAMES = ['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+const MX_MONTH_SHORT = ['জানু','ফেব্রু','মার্চ','এপ্রি','মে','জুন','জুলাই','আগস্ট','সেপ্টে','অক্টো','নভে','ডিসে'];
+const MX_MODE = { cash: 'ক্যাশ', bank: 'ব্যাংক', mfs: 'MFS' };
+let mxRole = null;
+
+function mxRoleDef(key) { return MX_ROLES.find(r => r.key === key); }
+function mxEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function mxNum(v) { const n = parseFloat(String(fromBn(String(v || '').trim())).replace(/,/g, '')); return isNaN(n) ? 0 : n; }
+function mxTk(n) { return '৳ ' + toBn(String(Math.round((Number(n) || 0) * 100) / 100)); }
+function mxYr() { const s = document.getElementById('mx-year'); return (s && s.value) || String(new Date().getFullYear()); }
+function mxEmptyRows() { return Array.from({ length: 12 }, () => ({ fixed: 0, name: '' })); }
+function mxRows(role, yr, create) {
+  if (!db.monthlyExp) db.monthlyExp = {};
+  if (!db.monthlyExp[role]) db.monthlyExp[role] = {};
+  let rows = db.monthlyExp[role][yr];
+  if (!rows && create) { rows = mxEmptyRows(); db.monthlyExp[role][yr] = rows; }
+  return rows || mxEmptyRows();
+}
+function mxFillYears() {
+  const s = document.getElementById('mx-year');
+  const now = new Date().getFullYear();
+  const cur = s.value || String(now);
+  let html = '';
+  for (let y = now - 3; y <= now + 1; y++) html += `<option value="${y}" ${String(y) === cur ? 'selected' : ''}>${toBn(String(y))}</option>`;
+  s.innerHTML = html;
+}
+function mxSeedCats() {
+  if (!db || !Array.isArray(db.categories)) return;
+  let added = false;
+  MX_ROLES.forEach(r => {
+    if (!db.categories.some(c => c.type === 'expense' && String(c.name || '').trim() === r.cat)) {
+      db.categories.push({ id: 'exp_mx_' + r.key, name: r.cat, type: 'expense' });
+      added = true;
+    }
+  });
+  if (added && typeof saveDB === 'function') saveDB();
+  if (typeof bkFillCategories === 'function') { try { bkFillCategories(); } catch (e) {} }
+}
+setTimeout(mxSeedCats, 400);
+
+// খরচ এন্ট্রির এই খাতের সব প্রদান, যে মাসের জন্য দেওয়া সেই মাস অনুযায়ী ভাগ করা (১২টি তালিকা)
+function mxPayments(r, yr) {
+  const ids = (db.categories || []).filter(c => c.type === 'expense' && String(c.name || '').trim() === r.cat).map(c => c.id);
+  const out = Array.from({ length: 12 }, () => []);
+  (db.transactions || []).forEach(t => {
+    if (t.type !== 'expense' || !ids.includes(t.categoryId)) return;
+    const pm = String(t.payMonth || String(t.date || '').slice(0, 7));
+    if (pm.slice(0, 4) !== yr) return;
+    const m = parseInt(pm.slice(5, 7), 10) - 1;
+    if (m >= 0 && m < 12) out[m].push(t);
+  });
+  out.forEach(a => a.sort((x, y) => String(x.date).localeCompare(String(y.date))));
+  return out;
+}
+function mxDateBn(d) {
+  d = String(d || '');
+  if (d.length < 10) return '';
+  return toBn(String(parseInt(d.slice(8, 10), 10))) + ' ' + MX_MONTH_SHORT[parseInt(d.slice(5, 7), 10) - 1];
+}
+
+function mxShowList() {
+  mxRole = null;
+  document.getElementById('mx-page').classList.add('hidden');
+  document.getElementById('mx-list').classList.remove('hidden');
+  document.getElementById('mx-list-items').innerHTML = MX_ROLES.map(r =>
+    `<button type="button" onclick="mxOpen('${r.key}')" class="w-full flex items-center justify-between rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-left font-bold text-slate-900">${r.name}<span class="text-slate-500">→</span></button>`
+  ).join('');
+}
+function mxOpen(key) {
+  mxRole = key;
+  mxFillYears();
+  document.getElementById('mx-list').classList.add('hidden');
+  document.getElementById('mx-page').classList.remove('hidden');
+  mxRender();
+}
+function mxGoExpense() {
+  if (typeof switchMainTab === 'function') switchMainTab('transactions');
+  if (typeof txSwitch === 'function') txSwitch('expense');
+}
+function mxSetFixed(i, v) {
+  const rows = mxRows(mxRole, mxYr(), true);
+  rows[i].fixed = mxNum(v);
+  saveDB();
+  mxRender();
+}
+function mxSetName(i, v) {
+  const rows = mxRows(mxRole, mxYr(), true);
+  rows[i].name = String(v || '').trim();
+  saveDB();
+  mxRender();
+}
+
+function mxRender() {
+  const r = mxRoleDef(mxRole);
+  if (!r) return;
+  const yr = mxYr();
+  document.getElementById('mx-title').textContent = `${r.name} · মাসভিত্তিক খরচ · ${toBn(yr)}`;
+  const rows = mxRows(r.key, yr, false);
+  const pays = mxPayments(r, yr);
+  const monthTot = pays.map(a => a.reduce((s, t) => s + (Number(t.amount) || 0), 0));
+  const today = new Date();
+  const nowM = today.getFullYear() === Number(yr) ? today.getMonth() : -1;
+  const tP = monthTot.reduce((s, x) => s + x, 0);
+
+  const body = MX_MONTH_NAMES.map((name, i) => {
+    const list = pays[i];
+    const tot = monthTot[i];
+    const fixed = Number(rows[i].fixed) || 0;
+    const chips = list.map(t => {
+      const adv = !!t.isAdvance;
+      const dt = mxDateBn(t.date);
+      return `<span class="mx-chip ${adv ? 'adv' : ''}">${mxTk(t.amount)}<i>${MX_MODE[t.mode] || 'ক্যাশ'}</i>${adv ? '<em>অগ্রীম</em>' : ''}${dt ? `<small>${dt}</small>` : ''}</span>`;
+    }).join('');
+    const nameCell = `<td><input class="mx-name" type="text" placeholder="নাম" value="${mxEsc(rows[i].name || '')}" onchange="mxSetName(${i}, this.value)"></td>`;
+    const fixCell = r.withFixed
+      ? `<td><label class="mx-inp"><span>৳</span><input type="text" inputmode="numeric" placeholder="০" value="${fixed ? toBn(String(fixed)) : ''}" onchange="mxSetFixed(${i}, this.value)"></label></td>`
+      : '';
+    return `<tr class="${i === nowM ? 'mx-now' : ''}">
+      <td class="mx-m">${name}${i === nowM ? '<span class="mx-dot"></span>' : ''}</td>
+      ${nameCell}
+      ${fixCell}
+      <td class="mx-pc">${chips}</td>
+      <td class="mx-r"><b>${tot ? mxTk(tot) : ''}</b></td>
+    </tr>`;
+  }).join('');
+
+  const head = `<thead><tr>
+      <th class="mx-m">মাস</th><th>নাম</th>${r.withFixed ? '<th>ধার্য</th>' : ''}<th>প্রদান</th><th class="mx-r">মোট</th>
+    </tr></thead>`;
+  const foot = `<tfoot><tr>
+      <td class="mx-m">বছরের মোট</td><td></td>${r.withFixed ? '<td></td>' : ''}<td></td><td class="mx-r">${mxTk(tP)}</td>
+    </tr></tfoot>`;
+  document.getElementById('mx-table').innerHTML = head + `<tbody>${body}</tbody>` + foot;
+}
+
+// ---- খরচ এন্ট্রি: মাসভিত্তিক খাত হলে বিবরণের বদলে মাস/সাল, নাম ওই মাসের ঘর থেকে ----
+function mxInitYM() {
+  const ms = document.getElementById('tx-mexp-month'), ys = document.getElementById('tx-mexp-year');
+  if (!ms || !ys || ms.options.length) return;
+  ms.innerHTML = MX_MONTH_NAMES.map((n, i) => `<option value="${i}">${n}</option>`).join('');
+  const now = new Date().getFullYear();
+  let h = '';
+  for (let y = now - 3; y <= now + 1; y++) h += `<option value="${y}">${toBn(String(y))}</option>`;
+  ys.innerHTML = h;
+  mxResetYM();
+}
+function mxResetYM() {
+  const ms = document.getElementById('tx-mexp-month'), ys = document.getElementById('tx-mexp-year');
+  if (!ms || !ys) return;
+  const d = new Date();
+  ms.value = String(d.getMonth());
+  ys.value = String(d.getFullYear());
+}
+function mxSetYM(ym) {
+  const y = String(ym || '').slice(0, 4), m = parseInt(String(ym || '').slice(5, 7), 10) - 1;
+  const ms = document.getElementById('tx-mexp-month'), ys = document.getElementById('tx-mexp-year');
+  if (!ms || !ys || !(m >= 0 && m < 12) || !y) return;
+  if (!Array.from(ys.options).some(o => o.value === y)) ys.insertAdjacentHTML('beforeend', `<option value="${y}">${toBn(y)}</option>`);
+  ys.value = y; ms.value = String(m);
+}
+function mxFormRole() {
+  if (typeof txKind === 'undefined' || txKind !== 'expense') return null;
+  const id = document.getElementById('tx-category').value;
+  const name = (txCatName(id) || '').trim();
+  return MX_ROLES.find(r => r.cat === name) || null;
+}
+function mxFormYM() {
+  return { y: document.getElementById('tx-mexp-year').value, m: Number(document.getElementById('tx-mexp-month').value) };
+}
+function mxFormPayMonth() {
+  if (!mxFormRole()) return '';
+  const ym = mxFormYM();
+  return `${ym.y}-${String(ym.m + 1).padStart(2, '0')}`;
+}
+function mxSyncForm() {
+  const donor = document.getElementById('tx-donor'), note = document.getElementById('tx-note');
+  const wrap = document.getElementById('tx-mexp-wrap');
+  if (!donor || !note || !wrap) return;
+  const r = mxFormRole();
+  wrap.classList.toggle('hidden', !r);
+  note.parentElement.classList.toggle('hidden', !!r);
+  if (!r) { donor.readOnly = false; return; }
+  if (donor.readOnly) donor.value = '';        // আগের মাসের আগে থেকে বসা নাম সরে যাবে
+  const ym = mxFormYM();
+  const row = mxRows(r.key, ym.y, false)[ym.m];
+  if (row && row.name) { donor.value = row.name; donor.readOnly = true; }
+  else donor.readOnly = false;
+  note.value = '';
+}
+// খরচ সেভ হওয়ার পর: ওই মাসের নাম খালি থাকলে এন্ট্রির নাম সেখানে বসে যায়
+function mxAfterSave(d) {
+  const name = (txCatName(d.cat) || '').trim();
+  const r = MX_ROLES.find(x => x.cat === name);
+  if (!r || !d.payMonth) return;
+  const row = mxRows(r.key, d.payMonth.slice(0, 4), true)[parseInt(d.payMonth.slice(5, 7), 10) - 1];
+  if (row && !row.name && d.donorName) { row.name = d.donorName; saveDB(); }
+}
+
+// ---- হিসাব বই তালিকার সাথে যুক্ত করা ----
+const _lgShowPrevMx = lgShow;
+lgShow = function (which) {
+  _lgShowPrevMx(which);
+  const m = document.getElementById('lg-mexp');
+  if (m) m.classList.toggle('hidden', which !== 'lg-mexp');
+  if (which !== 'lg-mexp') mxRole = null;
+};
+const _lgOpenPrevMx = lgOpen;
+lgOpen = function (view) {
+  if (view === 'monthly') { mxSeedCats(); lgShow('lg-mexp'); mxShowList(); return; }
+  _lgOpenPrevMx(view);
+};
+const _lgBackPrevMx = lgBack;
+lgBack = function () {
+  if (mxRole) { mxShowList(); return; }
+  _lgBackPrevMx();
+};
+
+// ---- খরচ এন্ট্রি ফর্মের সাথে যুক্ত করা ----
+const _txCatSyncPrevMx = txCatSync;
+txCatSync = function () { _txCatSyncPrevMx(); mxSyncForm(); };
+const _txSwitchPrevMx = txSwitch;
+txSwitch = function (kind) { _txSwitchPrevMx(kind); mxSyncForm(); };
+const _txResetPrevMx = txResetForm;
+txResetForm = function () { _txResetPrevMx(); mxResetYM(); mxSyncForm(); };
+const _txEditStartPrevMx = txEditStart;
+txEditStart = function (txId, ret) {
+  _txEditStartPrevMx(txId, ret);
+  const t = (db.transactions || []).find(x => x.id === txId);
+  if (t && t.type === 'expense') {
+    const donor = document.getElementById('tx-donor');
+    const saved = t.donorName || '';
+    mxSetYM(t.payMonth || String(t.date || '').slice(0, 7));
+    mxSyncForm();
+    if (donor && !donor.readOnly) donor.value = saved;
+  }
+};
+mxInitYM();
 </script>
 </body>
 </html>
