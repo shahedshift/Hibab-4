@@ -590,6 +590,11 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       background: var(--header-purple);
       border-color: var(--header-purple);
     }
+#lg-donors-khatib /* Khatib calendar panel: purple instead of green */
+    #dn-panel.dn-khatib { background: var(--purple-soft) !important; border-color: var(--purple-border) !important; }
+    #dn-panel.dn-khatib #dn-title, #dn-panel.dn-khatib #dn-sum, #dn-panel.dn-khatib .text-emerald-700 { color: var(--header-purple) !important; }
+    #dn-panel.dn-khatib .border-emerald-400 { border-color: var(--header-purple) !important; }
+    #dn-panel.dn-khatib .text-emerald-800 { color: var(--header-purple) !important; }
 #lg-donors-khatib /* Top Bar */
     .top-bar {
       display: flex;
@@ -3994,28 +3999,34 @@ function txPageChanged(forceMatch = false) {
     }
 }
 
-document.addEventListener('keydown', function (e) {
-    if (!e.target || e.target.id !== 'tx-page') return;
-    if (e.key === 'Enter') {
-        e.preventDefault();
-        txPageChanged(true);
-        // Enter দিলে রশিদ নং-এর সাজেশন বক্স পুরোপুরি বন্ধ হবে
+let txPageEnterAt = 0;
+function txGoAfterPageEnter() {
+    const now = Date.now();
+    if (now - txPageEnterAt < 350) return;           // keydown ও keyup একই Enter-এ দুবার না চলে
+    txPageEnterAt = now;
+    txPageChanged(true);
+    // Enter দিলে রশিদ নং-এর সাজেশন বক্স পুরোপুরি বন্ধ হবে
+    cbHideAll();
+    dnCloseAllLists();
+    cbSuppressUntil = Date.now() + 600;
+    // মাসিক / খতিব সম্মানী অনুদান হলে ক্যালেন্ডারের নং ঘরে কার্সর যাবে; বাকি খাতে নামের ঘরে
+    const dnPanel = document.getElementById('dn-panel');
+    const donorMode = !!dnPanel && !dnPanel.classList.contains('hidden') && !!document.getElementById('dn-serial');
+    setTimeout(() => {
         cbHideAll();
-        dnCloseAllLists();
-        cbSuppressUntil = Date.now() + 600;
-        e.target.blur();
-        // মাসিক / খতিব সম্মানী অনুদান হলে ক্যালেন্ডারের নং ঘরে কার্সর যাবে (ফোকাসে তালিকা খুলবে)
-        const dnPanel = document.getElementById('dn-panel');
-        const donorMode = !!dnPanel && !dnPanel.classList.contains('hidden') && !!document.getElementById('dn-serial');
-        setTimeout(() => {
-            cbHideAll();
-            if (donorMode) { document.getElementById('dn-serial').focus(); return; }
-            // বাকি খাতে (অনুদান, গাছপালা, জুম্মা ও দান বক্স ইত্যাদি) কার্সর দাতা/নামের ঘরে যাবে
-            const nextBox = document.getElementById('tx-donor') || document.getElementById('tx-note');
-            if (nextBox) nextBox.focus();
-        }, 80);
+        const target = donorMode ? document.getElementById('dn-serial') : (document.getElementById('tx-donor') || document.getElementById('tx-note'));
+        if (target) target.focus();
+    }, 80);
+}
+function txPageEnterHandler(e) {
+    if (!e.target || e.target.id !== 'tx-page') return;
+    if (e.key === 'Enter' || e.keyCode === 13) {
+        e.preventDefault();
+        txGoAfterPageEnter();
     }
-});
+}
+document.addEventListener('keydown', txPageEnterHandler);
+document.addEventListener('keyup', txPageEnterHandler);   // কিছু Android কিবোর্ড Enter keyup-এ পাঠায়
 function txCrossbookChanged() {
     // Cross-book on: book, page and category start fresh and nothing is auto-filled any more.
     // Cross-book off again: the usual book/page/category matching resumes from what is typed.
@@ -9181,16 +9192,16 @@ function dnEnsurePanel() {
     const cat = document.getElementById('tx-category');
     const panel = document.createElement('div');
     panel.id = 'dn-panel';
-    panel.className = 'hidden mt-3 border border-rose-200 bg-rose-50/50 rounded-2xl p-3 space-y-3 max-w-full overflow-x-clip';
+    panel.className = 'hidden mt-3 border border-emerald-200 bg-emerald-50/50 rounded-2xl p-3 space-y-3 max-w-full overflow-x-clip';
     panel.innerHTML = `
-      <div class="text-sm font-bold text-rose-800 truncate" id="dn-title">অনুদানদাতার ক্যালেন্ডার</div>
+      <div class="text-sm font-bold text-emerald-800 truncate" id="dn-title">অনুদানদাতার ক্যালেন্ডার</div>
       <div class="relative dn-combo-wrap w-full min-w-0">
         <div class="grid grid-cols-[62px_minmax(0,1fr)_minmax(0,1fr)] gap-1.5 w-full min-w-0 text-sm">
           ${['serial','name','house'].map(k => `<div class="min-w-0">
             <label class="block text-[11px] font-bold text-slate-600 mb-1 truncate">${{serial:'নং',name:'নাম',house:'বাড়ি'}[k]}</label>
-            <div class="flex h-10 w-full min-w-0 border border-rose-400 rounded-xl bg-white overflow-hidden">
+            <div class="flex h-10 w-full min-w-0 border border-emerald-400 rounded-xl bg-white overflow-hidden">
               <input id="dn-${k}" type="text" autocomplete="off" inputmode="${k==='serial'?'numeric':'text'}" onclick="dnOpenList('${k}', true)" onfocus="dnOpenList('${k}', true)" oninput="dnSearch('${k}')" placeholder="${{serial:'নং',name:'নাম লিখুন',house:'বাড়ি'}[k]}" class="flex-1 w-full min-w-0 px-2 bg-transparent outline-none text-[13px] truncate">
-              <button type="button" onmousedown="event.preventDefault(); event.stopPropagation(); dnToggleList('${k}')" class="px-1.5 text-rose-700 shrink-0" aria-label="তালিকা">▾</button>
+              <button type="button" onmousedown="event.preventDefault(); event.stopPropagation(); dnToggleList('${k}')" class="px-1.5 text-emerald-700 shrink-0" aria-label="তালিকা">▾</button>
             </div>
           </div>`).join('')}
         </div>
@@ -9204,7 +9215,7 @@ function dnEnsurePanel() {
       </div>
       <div class="text-[12px] font-bold text-slate-700">মাস নির্বাচন করুন (টিক দিন):</div>
       <div id="dn-months" class="grid grid-cols-3 gap-2"></div>
-      <div id="dn-sum" class="text-sm font-bold text-rose-800"></div>`;
+      <div id="dn-sum" class="text-sm font-bold text-emerald-800"></div>`;
 
     const row = cat.parentElement.parentElement;
     row.parentElement.insertBefore(panel, row.nextSibling);
@@ -9329,9 +9340,10 @@ function dnRefresh() {
     dnEnsurePanel();
     const panel = document.getElementById('dn-panel');
     const key = txKind === 'income' ? DN_BOOK[dnActiveCategory()] : null;
-    if (!key) { panel.classList.add('hidden'); dn = { bookKey: null, member: null, year: null, selectedHouse: '', ticks: new Set() }; return; }
+    if (!key) { panel.classList.add('hidden'); panel.classList.remove('dn-khatib'); dn = { bookKey: null, member: null, year: null, selectedHouse: '', ticks: new Set() }; return; }
     if (dn.bookKey !== key) { dn = { bookKey: key, member: null, year: null, selectedHouse: '', ticks: new Set() }; }
     panel.classList.remove('hidden');
+    panel.classList.toggle('dn-khatib', key === 'khatib');   // খতিব সম্মানী: পার্পল; মাসিক: সবুজ
     document.getElementById('dn-title').textContent = `অনুদানদাতার ক্যালেন্ডার · ${dnActiveCategory()}`;
     const yrs = Object.keys(dnStoreBook(key).lists);
     const sel = document.getElementById('dn-year');
