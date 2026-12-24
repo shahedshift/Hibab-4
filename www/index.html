@@ -1242,7 +1242,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             
             <div class="min-w-0">
                 <h1 class="text-base sm:text-lg font-bold leading-tight truncate" id="header-mosque-name">বায়তুন নাজাত জামে মসজিদ</h1>
-                <p class="text-[11px] text-emerald-100">অফলাইন হিসাব ও লেজার ব্যবস্থাপনা</p>
+                <p class="text-[11px] text-emerald-100">অনলাইন হিসাব</p>
             </div>
         </div>
         <span id="net-dot" title="অফলাইন" class="w-3 h-3 rounded-full bg-gray-400 border-2 border-white/80 shrink-0"></span>
@@ -1512,6 +1512,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             </div>
 
             <div class="grid grid-cols-[2fr_3fr] gap-2.5 pt-2">
+                <button type="button" id="tx-note-keep-btn" onclick="txNoteKeep()" class="h-12 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 active:scale-[0.99] text-amber-900 text-sm font-bold transition-all">✎ নোট রাখুন</button>
                 <button type="button" id="tx-edit-del-btn" onclick="txEditDelete()" class="hidden h-12 rounded-xl bg-rose-100 hover:bg-rose-200 active:scale-[0.99] text-rose-700 text-sm font-bold transition-colors">মুছুন</button>
                 <button type="button" id="tx-save-btn" onclick="txSave()" class="h-12 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] text-white text-sm font-bold shadow-sm transition-all">জমা সেভ করুন</button>
             </div>
@@ -4055,6 +4056,11 @@ function txSave() {
     if (d.kind === 'expense' && txEditingId && d.cat && String(d.bookNo || '').trim()) {
         const vb = (db.voucherBooks || []).find(b => String(b.bookNo) === String(d.bookNo));
         if (vb && !dnSameGroup(vb.categoryId, d.cat)) { d.bookNo = ''; d.pageNo = NaN; }
+    }
+    // দাতা খাত হলে ক্যালেন্ডার থেকে সদস্য ও মাস না বাছা পর্যন্ত সেভ হবে না (নাহলে অনলাইনে যাবে না)
+    if (!txEditingId && d.kind === 'income' && typeof DN_BOOK !== 'undefined' && DN_BOOK[dnActiveCategory()] && !(typeof dnReady === 'function' && dnReady())) {
+        txShowMsg('ক্যালেন্ডার থেকে দাতা ও মাস বাছুন, তারপর সেভ করুন।', true);
+        return;
     }
     if (!txEditingId && typeof dnReady === 'function' && dnReady()) { dnCommit(d); return; }
     const r = txEditingId ? txReplace(txEditingId, d) : txCommit(d);
@@ -10143,7 +10149,13 @@ mxInitYM();
   const banner = document.getElementById('tx-edit-banner');
   const del = document.getElementById('tx-edit-del-btn');
   if (!banner || !del) return;
-  const sync = () => del.classList.toggle('hidden', banner.classList.contains('hidden'));
+  const note = document.getElementById('tx-note-keep-btn');
+  // এডিট মোডে: মুছুন বাটন দেখাবে, নোট রাখুন বাটন লুকাবে। সাধারণ এন্ট্রিতে উল্টো।
+  const sync = () => {
+    const editing = !banner.classList.contains('hidden');
+    del.classList.toggle('hidden', !editing);
+    if (note) note.classList.toggle('hidden', editing);
+  };
   new MutationObserver(sync).observe(banner, { attributes: true, attributeFilter: ['class'] });
   sync();
 })();
@@ -10161,7 +10173,7 @@ async function dlHash(name, house, receipt, year) {
 // একজন দাতার এই বছরের সব পেমেন্ট ক্লাউডে লেখা; আগের যে রসিদ আর নেই সেটির ডকুমেন্ট মুছে যায়
 async function dlSyncMember(bookKey, memberId, year) {
   try {
-    if (!fdb || !MOSQUE) return;
+    if (!fdb || !MOSQUE) throw new Error('ক্লাউড সংযোগ নেই (লগইন করুন)');
     const bucket = donorApi.store()[bookKey];
     const m = bucket && (bucket.lists[year] || []).find(x => x.id === memberId);
     if (!m) return;
@@ -10185,7 +10197,7 @@ async function dlSyncMember(bookKey, memberId, year) {
     (m.lookupIds || []).filter(id => !ids.includes(id)).forEach(id => { MOSQUE.collection(DL_COLL).doc(id).delete().catch(() => {}); });
     m.lookupIds = ids;
     donorApi.saveStore();
-  } catch (e) { console.warn('donor lookup sync', e); }
+  } catch (e) { console.warn('donor lookup sync', e); if (typeof txShowMsg === 'function') txShowMsg('অনলাইনে দাতার তথ্য যায়নি: ' + (e && e.message ? e.message : 'সমস্যা হয়েছে'), true); }
 }
 </script>
 </body>
