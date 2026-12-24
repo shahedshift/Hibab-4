@@ -2426,10 +2426,10 @@ const FB_SCRIPTS = [
   'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js'
 ];
 const FB_CONFIG = {
-  apiKey: 'AIzaSyCG_0aHBAPN0j1bT50EkHiWo5avk9tN5qA',
-  authDomain: 'otp-test-1785c.firebaseapp.com',
-  projectId: 'otp-test-1785c',
-  appId: '1:252719564600:web:d8bbc05a9bc568f6fd23cd'
+  apiKey: 'AIzaSyCaKtNk1oHnDoMlR4dnWCsGLdxdg6j3DbM',
+  authDomain: 'baitun-najat-masjid.firebaseapp.com',
+  projectId: 'baitun-najat-masjid',
+  appId: '1:596223214994:web:f24db382785f7fb528ed4b'
 };
 const ALLOWED_EMAILS = ['shahedzero1@gmail.com', 'shahed3265@gmail.com'];
 // মূল ব্যবহারকারী: মোছার অনুমোদন দিতে পারবেন (এই ইমেইল ছাড়া অন্যরা মোছার অনুরোধ পাঠাবেন)
@@ -3722,6 +3722,7 @@ function txRemoveForEdit(id) {
     db.transactions = db.transactions.filter(x => x.id !== id);
     db.receiptEntries = db.receiptEntries.filter(r => r.txId !== id);
     db.voucherEntries = db.voucherEntries.filter(r => r.txId !== id);
+    if (t && t.donorRef) dlSyncMember(t.donorRef.bookKey, t.donorRef.memberId, t.donorRef.year);
     return snap;
 }
 // Restoring never creates a second copy: if the entry is already back, nothing is added.
@@ -6096,7 +6097,7 @@ input[type=checkbox]{accent-color:#059669}
     }
     const qr = qrBlockHTML();
     if (!note && !sig && !qr) return '';
-    return `<div class="ftr"><div class="ftr-row"><div class="ftr-main">${note}${sig}</div>${qr}</div></div>`;
+    return `<div class="ftr">${qr ? `<div style="display:flex;justify-content:flex-end;margin-bottom:14px;">${qr}</div>` : ''}<div class="ftr-row"><div class="ftr-main">${note}${sig}</div></div></div>`;
   }
 
   function rulerHTML(w, h, unit) {
@@ -6520,12 +6521,7 @@ function qrLoadLib() {
   });
 }
 function qrTabHTML() {
-  const on1 = S.qr1On !== false, on2 = S.qrAuto !== false;
-  const row = (label, on, act) => `<div class="row" style="align-items:center;justify-content:space-between"><span style="font-weight:700">${label}: ${on ? 'চালু' : 'বন্ধ'}</span><button class="btn sm" data-act="${act}" data-keep>${on ? 'বন্ধ করুন' : 'চালু করুন'}</button></div>`;
-  return row('QR 1 (লিংক থেকে)', on1, 'qr1Toggle')
-    + row('QR 2 (ডাটাবেস থেকে)', on2, 'qrAutoToggle')
-    + `<div class="small" style="margin:4px 0 8px">চালু থাকলে পিডিএফের ফুটারে সেই QR বসবে। QR 2 চালু থাকলে পিডিএফ খুললেই ডাটাবেস থেকে বানিয়ে বসে যাবে।</div>`
-    + qrSectionHTML();
+  return qrSectionHTML();
 }
 function qrSectionHTML() {
   const q = S.qr || {};
@@ -6538,12 +6534,14 @@ function qrSectionHTML() {
     const val = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
     opts += `<option value="${val}" ${k === 0 ? 'selected' : ''}>${MN[d.getMonth()]} ${bn(d.getFullYear())}</option>`;
   }
-  let html = `<div class="small" style="font-weight:700;margin-bottom:4px">১. লিংক থেকে বানান</div>`;
+  const tg = (on, act) => `<button class="btn sm" data-act="${act}" data-keep>${on ? 'চালু · বন্ধ করুন' : 'বন্ধ · চালু করুন'}</button>`;
+  const head = (label, on, act) => `<div class="row" style="align-items:center;justify-content:space-between;margin-bottom:4px"><span class="small" style="font-weight:700">${label}</span>${tg(on, act)}</div>`;
+  let html = head('১. লিংক থেকে বানান', S.qr1On !== false, 'qr1Toggle');
   html += `<div class="row"><input type="text" id="qr-url" class="grow" value="${esc(q.url || '')}" placeholder="PDF-এর লিংক দিন"></div>`;
-  html += `<div class="row">${btn('qrMake', '', 'কিউআর বানান')}</div>`;
-  html += `<div class="small" style="font-weight:700;margin:10px 0 4px">২. ডাটাবেস থেকে বানান</div>`;
+  html += `<div class="row">${btn('qrMake', '', 'QR বানান')}</div>`;
+  html += `<div style="margin:10px 0 0">${head('২. ডাটাবেস থেকে বানান', S.qrAuto !== false, 'qrAutoToggle')}</div>`;
   html += `<div class="row"><select id="qr-month" class="grow">${opts}</select></div>`;
-  html += `<div class="row">${btn('qrDb', '', 'ডাটাবেস থেকে কিউআর বানান')}<span id="qr-status" class="small"></span></div>`;
+  html += `<div class="row">${btn('qrDb', '', 'ডাটাবেস থেকে QR বানান')}<span id="qr-status" class="small"></span></div>`;
   if (!q.src) return html + `<div class="small">কিউআর বানালে এখানে সরানোর বাটন আসবে।</div>`;
   html += `<div class="row" style="align-items:center;margin-top:8px"><img src="${q.src}" alt="" style="width:56px;height:56px;border:1px solid #e2e8f0;border-radius:8px"><span class="small">সাইজ ${(q.w || 2).toFixed(2)} ইঞ্চি</span>${btn('qrSize', '-1', '−')}${btn('qrSize', '1', '+')}${btn('qrClear', '', 'মুছুন')}</div>`;
   html += `<div style="display:grid;grid-template-columns:repeat(3,44px);gap:6px;justify-content:center;margin-top:8px">`
@@ -7966,7 +7964,6 @@ function stEdit(id) {
 function txEditStart(txId, ret) {
     const t = (db.transactions || []).find(x => x.id === txId);
     if (!t || t.type === 'transfer') return;
-    if (t.donorRef) { alert('এটি দাতা-খাতার এন্ট্রি। বদলাতে বা মুছতে দাতা-খাতার মাসের ঘর থেকে করুন।'); return; }
 
     if (txEditingId) txCancelEdit(true);
 
@@ -9579,12 +9576,16 @@ function dnCommit(d) {
         donorRef: { bookKey: key, memberId: m.id, year: dn.year, months: months, perMonth: fixed }
     };
 
+    const oldT = isEditing ? (db.transactions || []).find(x => x.id === txEditingId) : null;
+    const oldMonths = oldT && oldT.donorRef && Array.isArray(oldT.donorRef.months) ? oldT.donorRef.months.slice() : [];
     const r = isEditing ? txReplace(txEditingId, payload) : txCommit(payload);
     if (!r || !r.ok) return txShowMsg((r && r.msg) || 'সেভ করা যায়নি।', true);
 
+    oldMonths.filter(i => !months.includes(i)).forEach(i => { if (m.months[i]) m.months[i] = { amount: 0, receipt: true }; });
     months.forEach(i => { m.months[i] = { amount: fixed, receipt: true }; });
     donorApi.saveStore();
     donorApi.render();
+    dlSyncMember(key, m.id, dn.year);
 
     if (isEditing) {
         txAfterEditSave();
@@ -9706,7 +9707,7 @@ function appAnimHide() {
     if (overlay) overlay.classList.remove('show');
 }
 // ===== পাবলিক স্টেটমেন্ট: মাসের এন্ট্রি ফায়ারস্টোরে রেখে QR দিয়ে যে কেউ দেখতে পারবে =====
-const PUB_STATEMENT_BASE = 'https://otp-test-1785c.web.app/statement.html'; // Firebase Hosting-এ statement.html deploy করার পর এই ঠিকানা বসাবেন
+const PUB_STATEMENT_BASE = 'https://baitun-najat-masjid.web.app/statement.html'; // Firebase Hosting-এ statement.html deploy করার পর এই ঠিকানা বসাবেন
 const PUB_QR_LIB = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
 const PUB_ORG = { name: 'বায়তুন নাজাত জামে মসজিদ', address: 'মধ্যম মীরের খীল (মাইজ পাড়া), মীরের হাট, হাটহাজারী পৌরসভা, চট্টগ্রাম।' };
 function pubRandomId() {
@@ -10113,6 +10114,7 @@ const _txEditStartPrevMx = txEditStart;
 txEditStart = function (txId, ret) {
   _txEditStartPrevMx(txId, ret);
   const t = (db.transactions || []).find(x => x.id === txId);
+  if (t && t.donorRef && typeof dnLoadForEdit === 'function') dnLoadForEdit(t.donorRef);
   if (t && t.type === 'expense') {
     const donor = document.getElementById('tx-donor');
     const saved = t.donorName || '';
@@ -10133,6 +10135,46 @@ mxInitYM();
   new MutationObserver(sync).observe(banner, { attributes: true, attributeFilter: ['class'] });
   sync();
 })();
+</script>
+<script>
+// ===== অনলাইনে দাতার তথ্য: নাম + বাড়ি + রসিদ নং + সাল মিললে শুধু ওই দাতার ওই বছরের পেমেন্ট =====
+// প্রতি রসিদ নম্বরের জন্য একটি লুকআপ ডকুমেন্ট; ডকুমেন্টের আইডি ওই চারটি তথ্যের হ্যাশ
+const DL_COLL = 'donor_lookup';
+function dlNorm(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().toLowerCase(); }
+async function dlHash(name, house, receipt, year) {
+  const str = [dlNorm(name), dlNorm(house), String(receipt).trim(), String(year)].join('|');
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
+}
+// একজন দাতার এই বছরের সব পেমেন্ট ক্লাউডে লেখা; আগের যে রসিদ আর নেই সেটির ডকুমেন্ট মুছে যায়
+async function dlSyncMember(bookKey, memberId, year) {
+  try {
+    if (!fdb || !MOSQUE) return;
+    const bucket = donorApi.store()[bookKey];
+    const m = bucket && (bucket.lists[year] || []).find(x => x.id === memberId);
+    if (!m) return;
+    const txs = (db.transactions || []).filter(t => t.donorRef && t.donorRef.bookKey === bookKey
+      && t.donorRef.memberId === memberId && String(t.donorRef.year) === String(year));
+    const payments = txs.map(t => ({
+      date: t.date || '', months: (t.donorRef.months || []).map(i => DN_MONTH_NAMES[i]),
+      amount: Number(t.amount) || 0, mode: t.mode || 'cash'
+    }));
+    const receipts = [...new Set(txs.map(t => String(t.pageNo)).filter(x => x && x !== 'null' && x !== 'NaN'))];
+    const ids = [];
+    for (const rc of receipts) {
+      const id = await dlHash(m.name, m.house, rc, year);
+      ids.push(id);
+      await MOSQUE.collection(DL_COLL).doc(id).set({
+        year: String(year),
+        json: JSON.stringify({ name: m.name || '', house: m.house || '', year: String(year), payments }),
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    }
+    (m.lookupIds || []).filter(id => !ids.includes(id)).forEach(id => { MOSQUE.collection(DL_COLL).doc(id).delete().catch(() => {}); });
+    m.lookupIds = ids;
+    donorApi.saveStore();
+  } catch (e) { console.warn('donor lookup sync', e); }
+}
 </script>
 </body>
 </html>
