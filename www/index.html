@@ -10279,15 +10279,45 @@ async function dlSyncAll() {
     }
   }
 }
+// সালের দাতা-তালিকা (শুধু নাম ও বাড়ি, টাকা নয়): খোঁজার পাতার ড্রপডাউনের জন্য
+async function dlWriteDirectory(year) {
+  try {
+    if (!fdb || !MOSQUE) return;
+    const y = fromBn(String(year)).trim();
+    const st = donorApi.store();
+    const seen = new Set(), people = [];
+    Object.keys(st).forEach(key => {
+      const lists = (st[key] && st[key].lists) || {};
+      Object.keys(lists).forEach(k => {
+        if (fromBn(k) !== y) return;
+        (lists[k] || []).forEach(m => {
+          const name = String(m.name || '').trim();
+          if (!name) return;
+          const house = String(m.house || '').trim();
+          const id = name + '|' + house;
+          if (seen.has(id)) return;
+          seen.add(id);
+          people.push({ name: name, house: house });
+        });
+      });
+    });
+    await MOSQUE.collection('donor_directory').doc(y).set({
+      json: JSON.stringify(people),
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+  } catch (e) { console.warn('donor directory', e); }
+}
 // একজন দাতার এই বছরের সব পেমেন্ট ক্লাউডে লেখা; আগের যে রসিদ আর নেই সেটির ডকুমেন্ট মুছে যায়
 async function dlSyncMember(bookKey, memberId, year) {
   try {
     if (!fdb || !MOSQUE) throw new Error('ক্লাউড সংযোগ নেই (লগইন করুন)');
+    year = fromBn(String(year)).trim();
     const bucket = donorApi.store()[bookKey];
-    const m = bucket && (bucket.lists[year] || []).find(x => x.id === memberId);
+    const yk = bucket ? Object.keys(bucket.lists || {}).find(k => fromBn(k) === year) : undefined;
+    const m = bucket && yk !== undefined ? (bucket.lists[yk] || []).find(x => x.id === memberId) : null;
     if (!m) return;
     const txs = (db.transactions || []).filter(t => t.donorRef && t.donorRef.bookKey === bookKey
-      && t.donorRef.memberId === memberId && String(t.donorRef.year) === String(year));
+      && t.donorRef.memberId === memberId && fromBn(String(t.donorRef.year)) === year);
     const payments = txs.map(t => ({
       date: t.date || '', months: (t.donorRef.months || []).map(i => DN_MONTH_NAMES[i]),
       amount: Number(t.amount) || 0, mode: t.mode || 'cash',
@@ -10307,6 +10337,7 @@ async function dlSyncMember(bookKey, memberId, year) {
     (m.lookupIds || []).filter(id => !ids.includes(id)).forEach(id => { MOSQUE.collection(DL_COLL).doc(id).delete().catch(() => {}); });
     m.lookupIds = ids;
     donorApi.saveStore();
+    await dlWriteDirectory(year);
   } catch (e) { console.warn('donor lookup sync', e); if (typeof txShowMsg === 'function') txShowMsg('অনলাইনে দাতার তথ্য যায়নি: ' + (e && e.message ? e.message : 'সমস্যা হয়েছে'), true); }
 }
 </script>
