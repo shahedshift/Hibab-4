@@ -2729,7 +2729,7 @@ async function fbSyncNow(user) {
     fbMsg('সিঙ্ক সম্পন্ন হয়েছে।');
   } catch (e) {
     console.error(e);
-    fbMsg('সিঙ্ক ব্যর্থ হয়েছে। নেট চেক করে আবার চেষ্টা করুন।', true);
+    fbMsg('সিঙ্ক ব্যর্থ হয়েছে (' + (e && (e.code || e.message) ? (e.code || e.message) : 'অজানা') + ')। নেট চেক করে আবার চেষ্টা করুন।', true);
   }
   fbStatusRender();
 }
