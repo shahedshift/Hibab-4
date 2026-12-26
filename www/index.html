@@ -1247,27 +1247,26 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         </div>
         <div class="flex items-center gap-2 shrink-0">
             <button type="button" id="net-btn" onclick="netBtnClick()" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center" title="লগইন"></button>
-            <span id="net-dot" title="অফলাইন" class="w-3 h-3 rounded-full bg-red-500 border-2 border-white/80 shrink-0"></span>
         </div>
     </header>
 
 
-<div id="login-page" class="hidden max-w-xl mx-auto p-3 space-y-4 no-print">
+<div id="login-page" class="hidden max-w-xl mx-auto p-3 space-y-4 no-print" style="font-size:17px;">
     <div class="flex items-center gap-3">
         <button type="button" onclick="closeLoginPage()" class="w-10 h-10 rounded-xl bg-white border border-gray-200 flex items-center justify-center text-slate-800" title="ফিরে যান">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
         </button>
-        <div class="text-base font-bold text-slate-900">ফায়ারবেস লগইন</div>
+        <div class="text-lg font-bold text-slate-900">ফায়ারবেস লগইন</div>
     </div>
     <div class="bg-white p-4 md:p-5 rounded-2xl shadow-sm border border-gray-200 space-y-3">
         <div id="acct-line" class="text-[13px] text-slate-700 hidden"></div>
         <div id="acct-login" class="space-y-3">
-            <input id="online-email" type="email" placeholder="Email" autocomplete="username" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm">
-            <input id="online-pass" type="password" placeholder="Password" autocomplete="current-password" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm">
-            <button type="button" onclick="fbGoOnline()" class="bg-emerald-700 text-white rounded-xl px-3 py-2 text-sm font-bold">Login</button>
+            <input id="online-email" type="email" placeholder="Email" autocomplete="username" class="w-full border border-gray-300 rounded-xl px-4 py-3 text-base" style="height:52px;">
+            <input id="online-pass" type="password" placeholder="Password" autocomplete="current-password" class="w-full border border-gray-300 rounded-xl px-4 py-3 text-base" style="height:52px;">
+            <button type="button" onclick="fbGoOnline()" class="bg-emerald-700 text-white rounded-xl px-4 text-base font-bold" style="height:52px;width:100%;">Login</button>
         </div>
         <div id="acct-actions" class="hidden flex gap-2 flex-wrap">
-            <button type="button" onclick="fbRemoveAccount()" class="bg-rose-600 text-white rounded-xl px-3 py-2 text-sm font-bold">Logout</button>
+            <button type="button" onclick="fbRemoveAccount()" class="bg-rose-600 text-white rounded-xl px-4 text-base font-bold" style="height:50px;">Logout</button>
         </div>
         <div id="online-msg" class="text-[12px] text-slate-500"></div>
     </div>
@@ -1976,7 +1975,13 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       <div id="searchPanel" class="sub-panel">
         <div class="input-stack">
           <input type="text" id="searchSerialInput" class="field-input" placeholder="নং" oninput="renderTable()" />
-          <input type="text" id="searchNameInput" class="field-input" placeholder="নাম লিখুন" oninput="renderTable()" />
+          <div class="combo-box-wrap" id="searchNameCombo">
+            <input type="text" id="searchNameInput" class="field-input" placeholder="নাম বাছুন বা লিখুন" autocomplete="off" onfocus="openNameCombo(this.value)" oninput="openNameCombo(this.value); renderTable();" />
+            <button type="button" class="combo-arrow-btn" onclick="toggleNameCombo(event)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div id="searchNameList" class="combo-list"></div>
+          </div>
           <div class="combo-box-wrap" id="searchHouseCombo">
             <input
               type="text"
@@ -2487,16 +2492,20 @@ function closeLoginPage() { showLoginPage(false); }
 function netBtnClick() { showLoginPage(true); }
 function fbStatusRender() {
   const live = fbLive();
-  const dot = document.getElementById('net-dot');
-  if (dot) {
-    dot.className = 'w-3 h-3 rounded-full border-2 border-white/80 shrink-0 ' + (live ? 'bg-green-400' : 'bg-red-500');
-    dot.title = live ? 'ফায়ারবেসে সংযুক্ত' : 'ফায়ারবেসে সংযুক্ত নয়';
-  }
   const nb = document.getElementById('net-btn');
   if (nb) {
-    const inOn = !!(typeof fauth !== 'undefined' && fauth && fauth.currentUser);
-    nb.innerHTML = inOn ? ICON_LOGOUT : ICON_LOGIN;
-    nb.title = inOn ? 'অ্যাকাউন্ট' : 'লগইন';
+    const user = (typeof fauth !== 'undefined' && fauth) ? fauth.currentUser : null;
+    if (!user) {
+      nb.innerHTML = ICON_LOGIN;
+      nb.title = 'লগইন';
+    } else {
+      const initial = String(user.email || '?').charAt(0).toUpperCase();
+      const badge = live
+        ? '<span style="position:absolute;right:-2px;bottom:-2px;width:12px;height:12px;border-radius:50%;background:#22c55e;border:2px solid #0a6b3a;"></span>'
+        : '<span style="position:absolute;right:-3px;bottom:-3px;width:15px;height:15px;border-radius:50%;background:#dc2626;border:2px solid #0a6b3a;color:#fff;font-size:10px;line-height:11px;text-align:center;font-weight:800;">✕</span>';
+      nb.innerHTML = '<span style="position:relative;display:inline-flex;width:30px;height:30px;border-radius:50%;background:#fff;color:#0a6b3a;align-items:center;justify-content:center;font-weight:800;font-size:14px;">' + initial + badge + '</span>';
+      nb.title = live ? 'অনলাইনে সংযুক্ত' : 'অফলাইন / সংযোগ নেই';
+    }
   }
   const st = document.getElementById('online-state');
   if (st) st.textContent = live ? 'অনলাইন (ফায়ারবেসে সংযুক্ত)' : 'অফলাইন: ডেটা এই ফোনে সেভ হচ্ছে';
@@ -2768,6 +2777,7 @@ async function fbSyncNow(user) {
 
     window.fbOnline = true;
     await fbPushAll();
+    await dlSyncAll();
     fbSetBase(fbAllIds());
     donorApi.reload();
     if (typeof homeRender === 'function') homeRender();
@@ -2848,6 +2858,7 @@ function setupNativeUi() {
 // ===== Tabs =====
 const TABS = ['dashboard', 'transactions', 'ledger', 'settings'];
 function switchMainTab(name) {
+  if (typeof showLoginPage === 'function') showLoginPage(false);
   const stOpenNow = document.getElementById('st-view');
   if (stOpenNow && !stOpenNow.classList.contains('hidden') && typeof closeStatementToHome === 'function') closeStatementToHome();
   if (name === 'ledger' && typeof lgBack === 'function') lgBack();
@@ -8425,6 +8436,7 @@ if (typeof lgBack === 'function') {
 
     function openBook(bookKey) {
       currentBookKey = bookKey;
+      setMonthlySearchOpen();
       const pageEl = document.getElementById('ledgerPage');
       if (pageEl) {
         pageEl.classList.toggle('theme-khatib', bookKey === 'khatib');
@@ -10240,6 +10252,15 @@ async function dlHash(name, house, receipt, year) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
   return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
 }
+async function dlSyncAll() {
+  const st = donorApi.store();
+  for (const key of Object.keys(st)) {
+    const lists = (st[key] && st[key].lists) || {};
+    for (const y of Object.keys(lists)) {
+      for (const m of (lists[y] || [])) { await dlSyncMember(key, m.id, y); }
+    }
+  }
+}
 // একজন দাতার এই বছরের সব পেমেন্ট ক্লাউডে লেখা; আগের যে রসিদ আর নেই সেটির ডকুমেন্ট মুছে যায়
 async function dlSyncMember(bookKey, memberId, year) {
   try {
@@ -10251,7 +10272,8 @@ async function dlSyncMember(bookKey, memberId, year) {
       && t.donorRef.memberId === memberId && String(t.donorRef.year) === String(year));
     const payments = txs.map(t => ({
       date: t.date || '', months: (t.donorRef.months || []).map(i => DN_MONTH_NAMES[i]),
-      amount: Number(t.amount) || 0, mode: t.mode || 'cash'
+      amount: Number(t.amount) || 0, mode: t.mode || 'cash',
+      receipt: String(t.pageNo || ''), book: String(t.bookNo || '')
     }));
     const receipts = [...new Set(txs.map(t => String(t.pageNo)).filter(x => x && x !== 'null' && x !== 'NaN'))];
     const ids = [];
@@ -10282,9 +10304,79 @@ async function dlSyncMember(bookKey, memberId, year) {
     if (!pulling) return;
     pulling = false;
     const endY = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientY : startY;
-    if (endY - startY > 180 && window.scrollY === 0) location.reload();
+    if (endY - startY > 180 && window.scrollY === 0) refreshCurrentView();
   }, { passive: true });
 })();
+</script>
+<script>
+// ===== মাসিক অনুদান তালিকা: নং / নাম / বাড়ি সার্চ প্যানেল সবসময় খোলা; নাম ড্রপডাউন বাড়ি অনুযায়ী =====
+function setMonthlySearchOpen() {
+  if (typeof currentBookKey === 'undefined' || currentBookKey !== 'monthly') return;
+  isSearchOpen = true;
+  const p = document.getElementById('searchPanel'), b = document.getElementById('searchToggleBtn');
+  if (p) p.classList.add('open');
+  if (b) b.classList.add('active');
+}
+(function () {
+  const _closeAll = closeAllOverlaysAndPanels;
+  closeAllOverlaysAndPanels = function () { _closeAll(); setMonthlySearchOpen(); };
+  const _toggleSearch = toggleSearchPanel;
+  toggleSearchPanel = function () { if (currentBookKey === 'monthly') { renderTable(); return; } _toggleSearch(); };
+})();
+function openNameCombo(query) {
+  const listEl = document.getElementById('searchNameList');
+  if (!listEl) return;
+  const houseQ = (document.getElementById('searchHouseInput').value || '').trim().toLowerCase();
+  const q = (query || '').trim().toLowerCase();
+  const seen = new Set(), items = [];
+  getActiveMembers().forEach(m => {
+    if (houseQ && !String(m.house || '').toLowerCase().includes(houseQ)) return;
+    if (q && !String(m.name || '').toLowerCase().includes(q)) return;
+    const key = m.name + '|' + m.house;
+    if (seen.has(key)) return;
+    seen.add(key); items.push(m);
+  });
+  listEl.innerHTML = items.length
+    ? items.map(m => `<div class="combo-item" data-n="${escapeAttr(m.name)}"><span>${escapeAttr(m.name)}</span><span style="font-size:11px; color:#6b7280;">${escapeAttr(m.house || '')}</span></div>`).join('')
+    : '<div class="combo-item" style="color:#6b7280; cursor:default;">কোনো সদস্য পাওয়া যায়নি</div>';
+  listEl.classList.add('open');
+  listEl.querySelectorAll('.combo-item[data-n]').forEach(el => {
+    const pick = (e) => {
+      e.preventDefault(); e.stopPropagation();
+      document.getElementById('searchNameInput').value = el.dataset.n;
+      listEl.classList.remove('open');
+      renderTable();
+    };
+    el.addEventListener('mousedown', pick);
+    el.addEventListener('click', pick);
+  });
+}
+function toggleNameCombo(e) {
+  e.stopPropagation();
+  const l = document.getElementById('searchNameList');
+  if (l.classList.contains('open')) { l.classList.remove('open'); return; }
+  openNameCombo(document.getElementById('searchNameInput').value);
+}
+</script>
+<script>
+// ===== পাতা রিফ্রেশ: শুধু বর্তমান পাতাটি নতুন করে আঁকা, পাতা বদলায় না =====
+function refreshCurrentView() {
+  try {
+    if (typeof homeRender === 'function') homeRender();
+    if (typeof donorApi !== 'undefined' && donorApi.reload) donorApi.reload();
+    if (typeof renderTable === 'function' && document.getElementById('ledgerPage') && document.getElementById('ledgerPage').classList.contains('active')) renderTable();
+    if (typeof bkRenderList === 'function') bkRenderList();
+    if (typeof fbStatusRender === 'function') fbStatusRender();
+  } catch (e) { console.warn('refresh', e); }
+  if (typeof fbMsg === 'function' && typeof fbMsg === 'function') {}
+}
+
+// ===== ইনপুটে একবার ট্যাপেই কিবোর্ড: ট্যাপ শেষ হওয়ার সময় ইনপুটে ফোকাস দেওয়া =====
+document.addEventListener('touchend', function (e) {
+  const el = e.target && e.target.closest ? e.target.closest('input, textarea, select') : null;
+  if (!el || el.disabled || el.readOnly || el.type === 'checkbox' || el.type === 'radio' || el.type === 'button') return;
+  if (document.activeElement !== el) { e.preventDefault(); el.focus(); }
+}, { passive: false });
 </script>
 </body>
 </html>
