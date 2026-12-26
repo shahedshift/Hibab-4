@@ -48,10 +48,10 @@
 <script>
 // একই ফায়ারবেস প্রজেক্ট যেটি অ্যাপে আছে
 firebase.initializeApp({
-  apiKey: 'AIzaSyCG_0aHBAPN0j1bT50EkHiWo5avk9tN5qA',
-  authDomain: 'otp-test-1785c.firebaseapp.com',
-  projectId: 'otp-test-1785c',
-  appId: '1:252719564600:web:d8bbc05a9bc568f6fd23cd'
+  apiKey: 'AIzaSyCaKtNk1oHnDoMlR4dnWCsGLdxdg6j3DbM',
+  authDomain: 'baitun-najat-masjid.firebaseapp.com',
+  projectId: 'baitun-najat-masjid',
+  appId: '1:596223214994:web:f24db382785f7fb528ed4b'
 });
 const db = firebase.firestore();
 const MOSQUE = db.collection('mosque').doc('baitun-najat');
@@ -89,25 +89,28 @@ document.getElementById('f').addEventListener('submit', async (e) => {
   if (!norm(name) || !norm(house) || !receipt) { msg.className = 'msg err'; msg.textContent = 'নাম, বাড়ি ও রসিদ নম্বর তিনটিই লিখুন।'; return; }
   try {
     const id = await hashKey(name, house, receipt, year);
+    console.log('lookup id:', id, '| key:', norm(name), '|', norm(house), '|', receipt, '|', year);
     const snap = await MOSQUE.collection('donor_lookup').doc(id).get();
     if (!snap.exists) { msg.textContent = 'এই তথ্যে কোনো পেমেন্ট পাওয়া যায়নি। নাম, বাড়ি, রসিদ নম্বর ও সাল আরেকবার দেখুন।'; return; }
     const data = JSON.parse(snap.data().json);
     msg.textContent = '';
     const rows = (data.payments || []).map(p => `<tr>
         <td>${esc(p.date ? toBn(p.date.split('-').reverse().join('/')) : '')}</td>
+        <td>${esc(p.receipt || '')}</td>
         <td>${esc((p.months || []).join(', '))}</td>
         <td>${esc(MODE[p.mode] || 'ক্যাশ')}</td>
         <td class="r">৳ ${toBn(p.amount)}</td></tr>`).join('');
     const total = (data.payments || []).reduce((s, p) => s + (Number(p.amount) || 0), 0);
     res.innerHTML = `<div style="font-weight:800">${esc(data.name)}</div>
       <div class="sub">${esc(data.house)} · ${toBn(data.year)} সাল</div>
-      <table><thead><tr><th>তারিখ</th><th>মাস</th><th>মাধ্যম</th><th class="r">টাকা</th></tr></thead>
-      <tbody>${rows || '<tr><td colspan="4">কোনো পেমেন্ট নেই</td></tr>'}</tbody>
-      <tfoot><tr><td colspan="3">মোট</td><td class="r">৳ ${toBn(total)}</td></tr></tfoot></table>`;
+      <table><thead><tr><th>তারিখ</th><th>রসিদ নং</th><th>মাস</th><th>মাধ্যম</th><th class="r">টাকা</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="5">কোনো পেমেন্ট নেই</td></tr>'}</tbody>
+      <tfoot><tr><td colspan="4">মোট</td><td class="r">৳ ${toBn(total)}</td></tr></tfoot></table>`;
     res.style.display = 'block';
   } catch (err) {
     msg.className = 'msg err';
-    msg.textContent = 'এখন তথ্য আনা যাচ্ছে না। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।';
+    console.error('lookup error', err);
+    msg.textContent = 'এখন তথ্য আনা যাচ্ছে না: ' + (err && (err.code || err.message) ? (err.code || err.message) : 'অজানা সমস্যা');
   }
 });
 </script>
