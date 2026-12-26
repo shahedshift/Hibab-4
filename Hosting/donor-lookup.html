@@ -118,21 +118,23 @@ document.getElementById('f').addEventListener('submit', async (e) => {
   const name = document.getElementById('name').value;
   const receipt = toEn(document.getElementById('receipt').value).replace(/\D/g, '');
   const year = document.getElementById('year').value;
-  // বাড়ি না বাছলে নাম থেকে তালিকায় খুঁজে বাড়ি ঠিক করা
-  let house = document.getElementById('house').value;
-  if (!house) {
-    const hit = people.find(p => norm(p.name) === norm(name));
-    house = hit ? hit.house : '';
-  }
+  // বাড়ি না বাছলে একই নামের সব বাড়ি মিলিয়ে দেখা হবে (বাড়ি ফাঁকা থাকলেও)
+  const picked = document.getElementById('house').value;
+  const houses = picked ? [picked] : [...new Set(people.filter(p => norm(p.name) === norm(name)).map(p => p.house || ''))];
+  if (!houses.length) houses.push('');
   res.style.display = 'none'; msg.className = 'msg'; msg.textContent = 'খোঁজা হচ্ছে...';
-  if (!norm(name) || !norm(house) || !receipt) {
+  if (!norm(name) || !receipt) {
     msg.className = 'msg err';
-    msg.textContent = 'নাম, বাড়ি ও রসিদ নম্বর তিনটিই দিন। নাম তালিকা থেকে বাছলে বাড়িও ঠিক হয়ে যায়।';
+    msg.textContent = 'নাম ও রসিদ নম্বর দিন।';
     return;
   }
   try {
-    const id = await hashKey(name, house, receipt, year);
-    const snap = await MOSQUE.collection('donor_lookup').doc(id).get();
+    let snap;
+    for (const house of houses) {
+      const id = await hashKey(name, house, receipt, year);
+      snap = await MOSQUE.collection('donor_lookup').doc(id).get();
+      if (snap.exists) break;
+    }
     if (!snap.exists) { msg.textContent = 'এই তথ্যে কোনো পেমেন্ট পাওয়া যায়নি। নাম, বাড়ি, রসিদ নম্বর ও সাল আরেকবার দেখুন।'; return; }
     const data = JSON.parse(snap.data().json);
     msg.textContent = '';
