@@ -577,10 +577,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 #lg-donors-khatib .ledger-view.theme-khatib table.ledger-table th {
       background: var(--header-purple);
     }
-#lg-donors-khatib .ledger-view.theme-khatib .col-comment {
-      background: var(--header-purple) !important;
-      color: #fff !important;
-    }
+
 #lg-donors-khatib .ledger-view.theme-khatib .total-footer-bar {
       background: var(--purple-soft);
       border-color: var(--purple-border);
@@ -595,7 +592,10 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     #dn-panel.dn-khatib #dn-title, #dn-panel.dn-khatib #dn-sum, #dn-panel.dn-khatib .text-emerald-700 { color: var(--header-purple) !important; }
     #dn-panel.dn-khatib .border-emerald-400 { border-color: var(--header-purple) !important; }
     #dn-panel.dn-khatib .text-emerald-800 { color: var(--header-purple) !important; }
-#lg-donors-khatib /* Top Bar */
+#lg-donors-khatib .ledger-view.theme-khatib .year-trigger-btn { background: var(--purple-soft) !important; color: var(--header-purple) !important; border-color: var(--purple-border) !important; }
+    .receipt-no-btn { width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; border-radius:9px; border:1px solid #fde68a; background:#fffbeb; color:#b45309; cursor:pointer; }
+    .receipt-no-btn.active { background:#fde68a; border-color:#f59e0b; }
+    #lg-donors-khatib /* Top Bar */
     .top-bar {
       display: flex;
       align-items: center;
@@ -1065,8 +1065,6 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 #lg-donors-khatib .col-comment {
       min-width: 58px;
       font-weight: 700;
-      background: #059669 !important;
-      color: #fff !important;
     }
 #lg-donors-khatib .amt-receipt {
       color: #065f46;
@@ -9114,7 +9112,31 @@ function openCombo(listId, query, inputId) {
     }
 
     // Render Table (No hover/click on month headers)
+    function receiptNosHtml(m, idx) {
+      if (!showReceiptNos) return '';
+      const yr = toEnglishDigits(String(getBookState().activeYear));
+      const nos = (db.transactions || []).filter(t => t.donorRef && t.donorRef.bookKey === currentBookKey
+        && t.donorRef.memberId === m.id && toEnglishDigits(String(t.donorRef.year)) === yr
+        && (t.donorRef.months || []).includes(idx) && t.pageNo).map(t => toBengaliDigits(t.pageNo));
+      return nos.length ? `<span style="display:block;font-size:10px;color:#64748b">র: ${nos.join(', ')}</span>` : '';
+    }
+
+    function ensureReceiptToggle() {
+      if (document.getElementById('receiptNoBtn')) return;
+      const search = document.getElementById('searchToggleBtn');
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'display:flex;align-items:center;gap:6px';
+      search.before(wrap);
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.id = 'receiptNoBtn'; btn.className = 'receipt-no-btn'; btn.title = 'রসিদ নম্বর দেখান / লুকান';
+      btn.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>';
+      btn.onclick = () => { showReceiptNos = !showReceiptNos; btn.classList.toggle('active', showReceiptNos); renderTable(); };
+      wrap.append(search, btn);
+    }
+    var showReceiptNos = false;
+
     function renderTable() {
+      ensureReceiptToggle();
       const allMembers = getActiveMembers();
 
       const qSerial = isSearchOpen ? toEnglishDigits(document.getElementById('searchSerialInput').value.trim()).toLowerCase() : '';
@@ -9164,7 +9186,7 @@ function openCombo(listId, query, inputId) {
 
           if (isReceiptlessMode) {
             if (cell.amount > 0 && cell.receipt !== false) {
-              return `<td class="col-month"><span class="amt-receipt">${toBengaliDigits(cell.amount)}</span></td>`;
+              return `<td class="col-month"><span class="amt-receipt">${toBengaliDigits(cell.amount)}</span>${receiptNosHtml(m, idx)}</td>`;
             }
             const isChecked = receiptlessDraft[m.id] && receiptlessDraft[m.id][idx];
             return `
@@ -9190,7 +9212,7 @@ function openCombo(listId, query, inputId) {
 
           return `
             <td class="col-month">
-              <span class="amt-receipt">${toBengaliDigits(cell.amount)}</span>
+              <span class="amt-receipt">${toBengaliDigits(cell.amount)}</span>${receiptNosHtml(m, idx)}
             </td>
           `;
         }).join('');
@@ -10323,6 +10345,28 @@ async function dlSyncMember(bookKey, memberId, year) {
       amount: Number(t.amount) || 0, mode: t.mode || 'cash',
       receipt: String(t.pageNo || ''), book: String(t.bookNo || '')
     }));
+    // রসিদ ছাড়া তালিকায় যোগ করা পেমেন্টও দেখানো হবে
+    const manual = (m.months || []).map((c, i) => ({ c, i })).filter(x => x.c && x.c.receipt === false && Number(x.c.amount) > 0);
+    if (manual.length) payments.push({
+      date: '', months: manual.map(x => DN_MONTH_NAMES[x.i]),
+      amount: manual.reduce((n, x) => n + Number(x.c.amount), 0), mode: 'none', receipt: '', book: ''
+    });
+    // সব বছরের হিসাব (নাম ও বাড়ি মিলিয়ে): কোন মাসে কত বাকি
+    const now = new Date();
+    const history = Object.keys(bucket.lists || {}).map(k => {
+      const x = (bucket.lists[k] || []).find(p => dlNorm(p.name) === dlNorm(m.name) && dlNorm(p.house) === dlNorm(m.house));
+      const yn = Number(fromBn(k));
+      if (!x || !(yn <= now.getFullYear())) return null;
+      const upto = yn < now.getFullYear() ? 12 : now.getMonth() + 1;
+      let paid = 0, due = 0; const dueMonths = [];
+      (x.months || []).forEach((c, i) => {
+        const a = Number(c && c.amount) || 0;
+        paid += a;
+        const d = i < upto ? Math.max(0, (Number(x.fixed) || 0) - a) : 0;
+        if (d > 0) { due += d; dueMonths.push(DN_MONTH_NAMES[i]); }
+      });
+      return { year: String(yn), paid, due, dueMonths };
+    }).filter(Boolean).sort((a, b) => b.year - a.year);
     const receipts = [...new Set(txs.map(t => String(t.pageNo)).filter(x => x && x !== 'null' && x !== 'NaN'))];
     const ids = [];
     for (const rc of receipts) {
@@ -10330,7 +10374,7 @@ async function dlSyncMember(bookKey, memberId, year) {
       ids.push(id);
       await MOSQUE.collection(DL_COLL).doc(id).set({
         year: String(year),
-        json: JSON.stringify({ name: m.name || '', house: m.house || '', year: String(year), payments }),
+        json: JSON.stringify({ name: m.name || '', house: m.house || '', year: String(year), payments, history }),
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       });
     }
