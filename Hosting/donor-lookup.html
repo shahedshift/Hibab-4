@@ -20,22 +20,26 @@
   th { background: #f8fafc; font-size: 12px; color: #334155; }
   td.r, th.r { text-align: right; }
   tfoot td { font-weight: 800; border-top: 2px solid #94a3b8; border-bottom: 0; }
+  select.field { width: 100%; box-sizing: border-box; height: 44px; border: 1px solid #cbd5e1; border-radius: 12px; padding: 0 12px; font-size: 15px; background: #fff; }
+  .hint { font-size: 12px; color: #64748b; margin-top: 4px; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="card">
     <h1>দাতার অনুদান তথ্য</h1>
-    <div class="sub">নিজের নাম, বাড়ি ও রসিদ নম্বর লিখুন। তিনটি মিললেই আপনার বছরের সব পেমেন্ট দেখাবে।</div>
+    <div class="sub">সাল, বাড়ি ও নাম বাছুন (অথবা নাম লিখুন), তারপর রসিদ নম্বর দিন। তিনটি মিললেই আপনার বছরের সব পেমেন্ট দেখাবে।</div>
     <form id="f">
-      <label for="name">নাম</label>
-      <input id="name" autocomplete="off" required>
-      <label for="house">বাড়ি</label>
-      <input id="house" autocomplete="off" required>
-      <label for="receipt">রসিদ নম্বর</label>
-      <input id="receipt" inputmode="numeric" autocomplete="off" required>
       <label for="year">সাল</label>
-      <select id="year"></select>
+      <select id="year" class="field"></select>
+      <label for="house">বাড়ি</label>
+      <select id="house" class="field"><option value="">সব বাড়ি</option></select>
+      <label for="name">নাম</label>
+      <input id="name" list="namelist" autocomplete="off" placeholder="নাম বাছুন বা লিখুন" required>
+      <datalist id="namelist"></datalist>
+      <div id="dirhint" class="hint"></div>
+      <label for="receipt">রসিদ নম্বর</label>
+      <input id="receipt" inputmode="numeric" autocomplete="off" placeholder="রসিদ নম্বর" required>
       <button type="submit">দেখুন</button>
     </form>
     <div id="msg" class="msg"></div>
@@ -61,7 +65,6 @@ const toEn = s => String(s || '').replace(/[০-৯]/g, d => String(BN.indexOf(d
 const toBn = s => String(s == null ? '' : s).replace(/[0-9]/g, d => BN[+d]);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const MODE = { cash: 'ক্যাশ', bank: 'ব্যাংক', mfs: 'MFS' };
-const MN = ['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
 
 // অ্যাপের dlHash / dlNorm এর সাথে হুবহু এক
 const norm = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().toLowerCase();
@@ -71,6 +74,8 @@ async function hashKey(name, house, receipt, year) {
   return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
 }
 
+let people = [];   // সালের তালিকা: { name, house }
+
 // সাল: চলতি বছর ডিফল্ট, আগের কয়েক বছরও বাছা যাবে
 (function () {
   const now = new Date().getFullYear();
@@ -79,24 +84,61 @@ async function hashKey(name, house, receipt, year) {
   document.getElementById('year').innerHTML = h;
 })();
 
+// সালের দাতা-তালিকা আনা: বাড়ি ও নামের ড্রপডাউনের জন্য
+async function loadDirectory() {
+  const year = document.getElementById('year').value;
+  const hint = document.getElementById('dirhint');
+  people = [];
+  try {
+    const snap = await MOSQUE.collection('donor_directory').doc(year).get();
+    if (snap.exists) people = JSON.parse(snap.data().json || '[]');
+    hint.textContent = people.length ? '' : 'এই সালের দাতা-তালিকা এখনো পাওয়া যায়নি। নাম হুবহু লিখে খুঁজুন।';
+  } catch (e) {
+    hint.textContent = 'দাতা-তালিকা আনা যায়নি। নাম হুবহু লিখে খুঁজুন।';
+  }
+  const houses = [...new Set(people.map(p => p.house).filter(Boolean))].sort();
+  document.getElementById('house').innerHTML = '<option value="">সব বাড়ি</option>' +
+    houses.map(h => `<option value="${esc(h)}">${esc(h)}</option>`).join('');
+  fillNames();
+}
+
+// নাম ড্রপডাউন: বাছা বাড়ির সদস্যরা
+function fillNames() {
+  const house = document.getElementById('house').value;
+  const names = [...new Set(people.filter(p => !house || p.house === house).map(p => p.name))].sort();
+  document.getElementById('namelist').innerHTML = names.map(n => `<option value="${esc(n)}"></option>`).join('');
+}
+document.getElementById('year').addEventListener('change', loadDirectory);
+document.getElementById('house').addEventListener('change', fillNames);
+loadDirectory();
+
 document.getElementById('f').addEventListener('submit', async (e) => {
   e.preventDefault();
   const msg = document.getElementById('msg'), res = document.getElementById('result');
-  const name = document.getElementById('name').value, house = document.getElementById('house').value;
+  const name = document.getElementById('name').value;
   const receipt = toEn(document.getElementById('receipt').value).replace(/\D/g, '');
   const year = document.getElementById('year').value;
+  // বাড়ি না বাছলে নাম থেকে তালিকায় খুঁজে বাড়ি ঠিক করা
+  let house = document.getElementById('house').value;
+  if (!house) {
+    const hit = people.find(p => norm(p.name) === norm(name));
+    house = hit ? hit.house : '';
+  }
   res.style.display = 'none'; msg.className = 'msg'; msg.textContent = 'খোঁজা হচ্ছে...';
-  if (!norm(name) || !norm(house) || !receipt) { msg.className = 'msg err'; msg.textContent = 'নাম, বাড়ি ও রসিদ নম্বর তিনটিই লিখুন।'; return; }
+  if (!norm(name) || !norm(house) || !receipt) {
+    msg.className = 'msg err';
+    msg.textContent = 'নাম, বাড়ি ও রসিদ নম্বর তিনটিই দিন। নাম তালিকা থেকে বাছলে বাড়িও ঠিক হয়ে যায়।';
+    return;
+  }
   try {
     const id = await hashKey(name, house, receipt, year);
-    console.log('lookup id:', id, '| key:', norm(name), '|', norm(house), '|', receipt, '|', year);
     const snap = await MOSQUE.collection('donor_lookup').doc(id).get();
     if (!snap.exists) { msg.textContent = 'এই তথ্যে কোনো পেমেন্ট পাওয়া যায়নি। নাম, বাড়ি, রসিদ নম্বর ও সাল আরেকবার দেখুন।'; return; }
     const data = JSON.parse(snap.data().json);
     msg.textContent = '';
     const rows = (data.payments || []).map(p => `<tr>
         <td>${esc(p.date ? toBn(p.date.split('-').reverse().join('/')) : '')}</td>
-        <td>${esc(p.receipt || '')}</td>
+        <td>${esc(p.receipt ? toBn(p.receipt) : '')}</td>
         <td>${esc((p.months || []).join(', '))}</td>
         <td>${esc(MODE[p.mode] || 'ক্যাশ')}</td>
         <td class="r">৳ ${toBn(p.amount)}</td></tr>`).join('');
@@ -108,9 +150,9 @@ document.getElementById('f').addEventListener('submit', async (e) => {
       <tfoot><tr><td colspan="4">মোট</td><td class="r">৳ ${toBn(total)}</td></tr></tfoot></table>`;
     res.style.display = 'block';
   } catch (err) {
-    msg.className = 'msg err';
     console.error('lookup error', err);
-    msg.textContent = 'এখন তথ্য আনা যাচ্ছে না: ' + (err && (err.code || err.message) ? (err.code || err.message) : 'অজানা সমস্যা');
+    msg.className = 'msg err';
+    msg.textContent = 'এখন তথ্য আনা যাচ্ছে না: ' + ((err && (err.code || err.message)) || 'অজানা সমস্যা');
   }
 });
 </script>
