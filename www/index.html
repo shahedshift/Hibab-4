@@ -2623,14 +2623,22 @@ async function fbFetchDonor() {
 }
 
 // ---- সার্ভারে লেখা: শুধু বদলানো এন্ট্রি ----
-async function fbWriteList(name, items, keyOf = it => it.id) {
+const defaultKeyOf = it => it.id;
+async function fbWriteList(name, items, keyOf = defaultKeyOf) {
   const prev = lastSnap[name] || {};
   const next = {};
+  let repaired = false;
   items.forEach(it => {
+    // পুরোনো বা ভুল এন্ট্রিতে id না থাকলে এখনই একটি id দেওয়া হবে, যাতে সিঙ্ক আটকে না যায়
+    if (!keyOf(it) && keyOf === defaultKeyOf) {
+      it.id = name.slice(0, 3) + '_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
+      repaired = true;
+    }
     const k = keyOf(it);
     if (!k) throw new Error(name + ': এন্ট্রিতে id নেই');
     next[k] = JSON.stringify(it);
   });
+  if (repaired) { try { localStorage.setItem(STORE_KEY, JSON.stringify(db)); } catch (e) {} }
   const ops = [];
   Object.keys(next).forEach(k => { if (prev[k] !== next[k]) ops.push({ k, data: JSON.parse(next[k]) }); });
   Object.keys(prev).forEach(k => { if (!(k in next)) ops.push({ k, del: true }); });
