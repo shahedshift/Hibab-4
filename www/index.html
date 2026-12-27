@@ -9825,18 +9825,35 @@ function pubLoadQrLib() {
         document.head.appendChild(sc);
     });
 }
+// পাবলিক স্টেটমেন্টে যাবে না এমন কলাম (শিরোনাম অনুযায়ী)
+const PUB_HIDE_COL = /নাম|বাড়ি|ঠিকানা|ফোন|মোবাইল|দাতা|বিবরণ|মন্তব্য|বিস্তারিত/;
+
+function pubSafeTable(t) {
+    const header = t.header || [];
+    const keep = header.map((h, i) => i).filter(i => !PUB_HIDE_COL.test(String(header[i])));
+    return {
+        header: keep.map(i => header[i]),
+        aligns: keep.map(i => (t.aligns ? t.aligns[i] : 'left')),
+        rows: (t.rows || []).map(r => keep.map(i => r[i]))
+    };
+}
+
 function pubPayload() {
     const { y, m } = stSelMonth();
     const savedMode = stMode;
     stMode = 'entry';
     let d;
     try { d = stStatementData(); } finally { stMode = savedMode; }
-    const entry = d.tables[0], fund = d.tables[1];
+    const entry = pubSafeTable(d.tables[0]);
     return {
-        title: d.title, org: PUB_ORG.name, address: PUB_ORG.address,
-        month: y + '-' + pad2(m), generatedAt: new Date().toISOString(),
-        header: entry.header, aligns: entry.aligns, rows: entry.rows,
-        fundHeader: fund.header, fundAligns: fund.aligns, fundRows: fund.rows, fundTotal: fund.total || null
+        title: d.title,
+        org: PUB_ORG.name,
+        address: PUB_ORG.address,
+        month: y + '-' + pad2(m),
+        generatedAt: new Date().toISOString(),
+        header: entry.header,
+        aligns: entry.aligns,
+        rows: entry.rows
     };
 }
 async function pubStatementSave(y, m) {
