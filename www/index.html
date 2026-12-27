@@ -6005,7 +6005,11 @@ input[type=checkbox]{accent-color:#059669}
   const NUDGE = 20;
 
   /* ================= state ================= */
-  const defaultState = () => ({
+  const DONOR_LINK = 'bnjm.web.app/donor';
+const DONOR_DEFAULT = { on: true, text: 'অনুদান ও বকেয়া দেখতে স্ক্যান করুন' };
+function donorPref() { try { return Object.assign({}, DONOR_DEFAULT, JSON.parse(localStorage.getItem('bn_donor_qr') || '{}')); } catch (e) { return Object.assign({}, DONOR_DEFAULT); } }
+let donorQrSrc = '';
+const defaultState = () => ({
     page: { size:'a4', orient:'portrait', unit:'in', link:true, m:{top:.5,bottom:.5,left:.5,right:.5}, extra:0 },
     header: { enabled:true, logo:'', logoCorner:'left', logoSize:80,
       showOrg:true, org:'বায়তুন নাজাত জামে মসজিদ',
@@ -6017,7 +6021,7 @@ input[type=checkbox]{accent-color:#059669}
     qrDb: { src:'', url:'', w:1.3, dx:0, dy:0, caption:'বিস্তারিত দেখতে স্ক্যান করুন' },
     footer: { watermark:'', sigs:false, sigCount:1, sigAlign:'left', sigGap:40,
       sigList:[{name:'',role:'সেক্রেটারি'},{name:'',role:'সভাপতি'},{name:'',role:'কোষাধ্যক্ষ'}],
-      pageNum:false, note:'' },
+      pageNum:false, note:'', donor: donorPref().on, donorText: donorPref().text },
     text: { font:'sans', base:13, color:'#000000', theme:'slate', bg:'' },
     blocks: [ { type:'text', html:'', align:'left' } ]
   });
@@ -6199,7 +6203,26 @@ input[type=checkbox]{accent-color:#059669}
     if (!a && !b) return '';
     return `<div style="display:flex;gap:12px;flex:0 0 auto;align-items:flex-end;">${a}${b}</div>`;
   }
-  function footerHTML() {
+  // দাতার লিংক ও কিউআর: ফুটারের বাম পাশে
+function donorBlockHTML() {
+  const f = S.footer;
+  try { localStorage.setItem('bn_donor_qr', JSON.stringify({ on: !!f.donor, text: f.donorText })); } catch (e) {}
+  if (!f.donor) return '';
+  const img = donorQrSrc ? `<img src="${donorQrSrc}" alt="QR" style="width:72px;height:72px;display:block">` : '';
+  return `<div style="display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;font-size:11px;line-height:1.4">${img}<div>${esc(f.donorText)}</div><div style="font-weight:700">${DONOR_LINK}</div></div>`;
+}
+async function loadDonorQr() {
+  try {
+    await qrLoadLib();
+    const tmp = document.createElement('div');
+    new QRCode(tmp, { text: 'https://' + DONOR_LINK, width: 360, height: 360, correctLevel: QRCode.CorrectLevel.M });
+    const cv = tmp.querySelector('canvas');
+    donorQrSrc = cv ? cv.toDataURL('image/png') : '';
+    renderPaper();
+  } catch (e) {}
+}
+
+function footerHTML() {
     const f = S.footer;
     const note = f.note ? `<div class="ftr-note">${esc(f.note)}</div>` : '';
     let sig = '';
@@ -6210,8 +6233,9 @@ input[type=checkbox]{accent-color:#059669}
         `<div class="sig" style="margin-top:${f.sigGap}px"><div class="name">${esc(it.name)}</div><div class="line">${esc(it.role)}</div></div>`).join('')}</div>`;
     }
     const qr = qrBlockHTML();
-    if (!note && !sig && !qr) return '';
-    return `<div class="ftr">${qr ? `<div style="display:flex;justify-content:flex-end;margin-bottom:14px;">${qr}</div>` : ''}<div class="ftr-row"><div class="ftr-main">${note}${sig}</div></div></div>`;
+    const donor = donorBlockHTML();
+  if (!note && !sig && !qr && !donor) return '';
+    return `<div class="ftr">${(donor || qr) ? `<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:14px;page-break-inside:avoid">${donor || '<span></span>'}${qr || ''}</div>` : ''}<div class="ftr-row"><div class="ftr-main">${note}${sig}</div></div></div>`;
   }
 
   function rulerHTML(w, h, unit) {
@@ -6593,7 +6617,9 @@ input[type=checkbox]{accent-color:#059669}
             <input type="text" value="${esc(it.role)}" data-bind="footer.sigList.${i}.role" placeholder="পদবি"></div>`).join('')}
           <div class="row"><span class="small">স্বাক্ষরের ফাঁকা (px)</span><input type="number" min="0" max="200" value="${f.sigGap}" data-bind="footer.sigGap" class="num"></div>`)
         + sec('note', 'নিচের নোট', `<textarea rows="3" data-bind="footer.note">${esc(f.note)}</textarea>
-          <label class="chk" style="margin-top:8px"><input type="checkbox" data-bind="footer.pageNum" ${f.pageNum?'checked':''}> PDF-এ পৃষ্ঠা নম্বর (1 / n)</label>`)
+          <label class="chk" style="margin-top:8px"><input type="checkbox" data-bind="footer.pageNum" ${f.pageNum?'checked':''}> PDF-এ পৃষ্ঠা নম্বর (1 / n)</label>
+    <label class="chk" style="margin-top:8px"><input type="checkbox" data-bind="footer.donor" ${f.donor?'checked':''}> দাতার QR ও লিংক</label>
+    <div class="row"><input type="text" class="grow" value="${esc(f.donorText)}" data-bind="footer.donorText" placeholder="লিংকের উপরের লেখা"></div>`)
     } else {
       body = qrTabHTML();
     }
@@ -7238,6 +7264,7 @@ function renderAll() {
     if (!d) return;
     if (d.type === 'download') { downloadPDF(); return; }
     if (d.type !== 'statement') return;
+  if (!donorQrSrc) loadDonorQr();
     S.qrAuto = d.qrAuto !== false;
     const built = (d.tables || []).map(sp => {
       if (sp.text) return { type: 'text', html: `<div style="margin:10px 0 14px;font-size:13px;font-weight:700;">${esc(sp.text)}</div>`, align: 'left' };
@@ -7262,6 +7289,7 @@ function renderAll() {
   /* ================= boot ================= */
   applyAutoFit();
   renderAll();
+  loadDonorQr();
 })();
 <\/script>
 <script>
@@ -7371,7 +7399,8 @@ function stStatementData() {
             const mon = tx.payMonth ? `মাস: ${BN_MONTHS[parseInt(tx.payMonth.slice(5, 7), 10) - 1]} ${toBn(tx.payMonth.slice(0, 4))}` : '';
             const who = [(tx.donorName || '').trim(), (tx.donorAddress || '').trim()].filter(Boolean).join(', ');
             const how = [fundNameOf(tx.mode, tx.accountId), tx.isAdvance ? 'অগ্রিম' : ''].filter(Boolean).join(' · ');
-            desc = [c ? c.name : (tx.catText || ''), (tx.note || '').trim(), who, mon, how].filter(Boolean).join('\n');
+            const hide = window.stHideDonor && tx.type === 'income' && (tx.donorRef || tx.donorName || tx.donorAddress);
+            desc = [c ? c.name : (tx.catText || ''), ...(hide ? [] : [(tx.note || '').trim(), who, mon]), how].filter(Boolean).join('\n');
         }
         if (single) {
             const sg = tx.type === 'income' ? 1 : tx.type === 'expense' ? -1 : 0;
@@ -9874,7 +9903,8 @@ function pubPayload() {
     const savedMode = stMode;
     stMode = 'entry';
     let d;
-    try { d = stStatementData(); } finally { stMode = savedMode; }
+    window.stHideDonor = true;
+  try { d = stStatementData(); } finally { stMode = savedMode; window.stHideDonor = false; }
     const entry = d.tables[0], fund = d.tables[1];
     return {
         title: d.title, org: PUB_ORG.name, address: PUB_ORG.address,
