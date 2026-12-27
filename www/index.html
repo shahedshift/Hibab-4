@@ -8920,7 +8920,11 @@ function openCombo(listId, query, inputId) {
         return { ...m, months: updatedMonths };
       });
 
+      const before = getActiveMembers();
       setActiveMembers(members);
+      // যাদের ঘর বদলেছে তাদের তথ্য সাথে সাথে দাতার সাইটে পাঠানো
+      members.filter(m => JSON.stringify(m.months) !== JSON.stringify((before.find(b => b.id === m.id) || {}).months))
+        .forEach(m => dlSyncMember(currentBookKey, m.id, getBookState().activeYear));
       isReceiptlessMode = false;
       receiptlessDraft = {};
       document.getElementById('receiptlessBar').classList.remove('open');
@@ -10356,8 +10360,8 @@ async function dlSyncMember(bookKey, memberId, year) {
     const history = Object.keys(bucket.lists || {}).map(k => {
       const x = (bucket.lists[k] || []).find(p => dlNorm(p.name) === dlNorm(m.name) && dlNorm(p.house) === dlNorm(m.house));
       const yn = Number(fromBn(k));
-      if (!x || !(yn <= now.getFullYear())) return null;
-      const upto = yn < now.getFullYear() ? 12 : now.getMonth() + 1;
+      if (!x || (yn > now.getFullYear() && !(x.months || []).some(c => c && Number(c.amount) > 0))) return null;
+      const upto = yn < now.getFullYear() ? 12 : yn === now.getFullYear() ? now.getMonth() + 1 : 0;
       let paid = 0, due = 0; const dueMonths = [];
       (x.months || []).forEach((c, i) => {
         const a = Number(c && c.amount) || 0;
@@ -10365,7 +10369,17 @@ async function dlSyncMember(bookKey, memberId, year) {
         const d = i < upto ? Math.max(0, (Number(x.fixed) || 0) - a) : 0;
         if (d > 0) { due += d; dueMonths.push(DN_MONTH_NAMES[i]); }
       });
-      return { year: String(yn), paid, due, dueMonths };
+      // প্রতি মাসের অবস্থা: full / part / due / none, রসিদ নম্বরসহ
+      const grid = Array.from({ length: 12 }, (_, i) => {
+        const c = (x.months || [])[i];
+        const a = Number(c && c.amount) || 0;
+        const fixed = Number(x.fixed) || 0;
+        const nos = (db.transactions || []).filter(t => t.donorRef && t.donorRef.bookKey === bookKey && t.donorRef.memberId === x.id
+          && Number(fromBn(t.donorRef.year)) === yn && (t.donorRef.months || []).includes(i) && t.pageNo).map(t => String(t.pageNo));
+        const st = a > 0 ? (a >= fixed ? 'full' : 'part') : (i < upto && fixed > 0 ? 'due' : 'none');
+        return { st, old: !!(c && c.receipt === false && a > 0), nos };
+      });
+      return { year: String(yn), paid, due, dueMonths, grid };
     }).filter(Boolean).sort((a, b) => b.year - a.year);
     const receipts = [...new Set(txs.map(t => String(t.pageNo)).filter(x => x && x !== 'null' && x !== 'NaN'))];
     const ids = [];
