@@ -1,10 +1,14 @@
-/* ফন্ট ফাইল: fonts ফোল্ডারে এই নামে রাখতে হবে */
+/* SutonnyOMJ */
 @font-face { font-family:'SutonnyOMJ'; src:url('SutonnyOMJ-1.ttf') format('truetype'); font-weight:400; font-style:normal; font-display:swap; }
 @font-face { font-family:'SutonnyOMJ'; src:url('SutonnyOMJ-2.ttf') format('truetype'); font-weight:400; font-style:italic; font-display:swap; }
-@font-face { font-family:'Hind Siliguri'; src:url('HindSiliguri-Regular.ttf') format('truetype'); font-weight:400; font-display:swap; }
-@font-face { font-family:'Hind Siliguri'; src:url('HindSiliguri-Medium.ttf') format('truetype'); font-weight:500; font-display:swap; }
-@font-face { font-family:'Hind Siliguri'; src:url('HindSiliguri-SemiBold.ttf') format('truetype'); font-weight:600; font-display:swap; }
-@font-face { font-family:'Hind Siliguri'; src:url('HindSiliguri-Bold.ttf') format('truetype'); font-weight:700; font-display:swap; }
-@font-face { font-family:'Poppins'; src:url('Poppins-Regular.ttf') format('truetype'); font-weight:400; font-display:swap; }
-@font-face { font-family:'Poppins'; src:url('Poppins-SemiBold.ttf') format('truetype'); font-weight:600; font-display:swap; }
-@font-face { font-family:'Poppins'; src:url('Poppins-Bold.ttf') format('truetype'); font-weight:700; font-display:swap; }
+
+/* Hind Siliguri (ফোল্ডার: Hind-Siliguri-Updated) */
+@font-face { font-family:'Hind Siliguri'; src:url('Hind-Siliguri-Updated/Hind Siliguri Regular.ttf') format('truetype'); font-weight:400; font-display:swap; }
+@font-face { font-family:'Hind Siliguri'; src:url('Hind-Siliguri-Updated/Hind Siliguri Medium.ttf') format('truetype'); font-weight:500; font-display:swap; }
+@font-face { font-family:'Hind Siliguri'; src:url('Hind-Siliguri-Updated/Hind Siliguri Medium.ttf') format('truetype'); font-weight:600; font-display:swap; }
+@font-face { font-family:'Hind Siliguri'; src:url('Hind-Siliguri-Updated/Hind Siliguri Bold.ttf') format('truetype'); font-weight:700; font-display:swap; }
+
+/* Poppins (ফোল্ডার: poppins) */
+@font-face { font-family:'Poppins'; src:url('poppins/Poppins-Regular.ttf') format('truetype'); font-weight:400; font-display:swap; }
+@font-face { font-family:'Poppins'; src:url('poppins/Poppins-SemiBold.ttf') format('truetype'); font-weight:600; font-display:swap; }
+@font-face { font-family:'Poppins'; src:url('poppins/Poppins-Bold.ttf') format('truetype'); font-weight:700; font-display:swap; }
