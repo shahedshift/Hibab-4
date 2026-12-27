@@ -10374,10 +10374,12 @@ async function dlSyncMember(bookKey, memberId, year) {
         const c = (x.months || [])[i];
         const a = Number(c && c.amount) || 0;
         const fixed = Number(x.fixed) || 0;
-        const nos = (db.transactions || []).filter(t => t.donorRef && t.donorRef.bookKey === bookKey && t.donorRef.memberId === x.id
-          && Number(fromBn(t.donorRef.year)) === yn && (t.donorRef.months || []).includes(i) && t.pageNo).map(t => String(t.pageNo));
+        const hits = (db.transactions || []).filter(t => t.donorRef && t.donorRef.bookKey === bookKey && t.donorRef.memberId === x.id
+          && Number(fromBn(t.donorRef.year)) === yn && (t.donorRef.months || []).includes(i) && t.pageNo);
+        const nos = hits.map(t => String(t.pageNo));
         const st = a > 0 ? (a >= fixed ? 'full' : 'part') : (i < upto && fixed > 0 ? 'due' : 'none');
-        return { st, old: !!(c && c.receipt === false && a > 0), nos };
+        return { st, old: !!(c && c.receipt === false && a > 0), nos, amt: a,
+          dates: hits.map(t => t.date || ''), modes: hits.map(t => t.mode || 'cash') };
       });
       return { year: String(yn), paid, due, dueMonths, grid };
     }).filter(Boolean).sort((a, b) => b.year - a.year);
