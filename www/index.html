@@ -577,7 +577,10 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 #lg-donors-khatib .ledger-view.theme-khatib table.ledger-table th {
       background: var(--header-purple);
     }
-
+#lg-donors-khatib .ledger-view.theme-khatib .col-comment {
+      background: var(--header-purple) !important;
+      color: #fff !important;
+    }
 #lg-donors-khatib .ledger-view.theme-khatib .total-footer-bar {
       background: var(--purple-soft);
       border-color: var(--purple-border);
@@ -592,10 +595,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     #dn-panel.dn-khatib #dn-title, #dn-panel.dn-khatib #dn-sum, #dn-panel.dn-khatib .text-emerald-700 { color: var(--header-purple) !important; }
     #dn-panel.dn-khatib .border-emerald-400 { border-color: var(--header-purple) !important; }
     #dn-panel.dn-khatib .text-emerald-800 { color: var(--header-purple) !important; }
-#lg-donors-khatib .ledger-view.theme-khatib .year-trigger-btn { background: var(--purple-soft) !important; color: var(--header-purple) !important; border-color: var(--purple-border) !important; }
-    .receipt-no-btn { width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; border-radius:9px; border:1px solid #fde68a; background:#fffbeb; color:#b45309; cursor:pointer; }
-    .receipt-no-btn.active { background:#fde68a; border-color:#f59e0b; }
-    #lg-donors-khatib /* Top Bar */
+#lg-donors-khatib /* Top Bar */
     .top-bar {
       display: flex;
       align-items: center;
@@ -1065,6 +1065,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 #lg-donors-khatib .col-comment {
       min-width: 58px;
       font-weight: 700;
+      background: #059669 !important;
+      color: #fff !important;
     }
 #lg-donors-khatib .amt-receipt {
       color: #065f46;
@@ -2475,7 +2477,7 @@ function fbMsg(text, isErr) {
 }
 // ফায়ারবেসে লগইন আছে এবং সিঙ্ক সফল হয়েছে, তখনই সবুজ
 function fbLive() {
-  return !!(navigator.onLine && window.fbOnline && typeof fauth !== 'undefined' && fauth && fauth.currentUser && isAllowedEmail(fauth.currentUser.email));
+  return !!(window.fbOnline && typeof fauth !== 'undefined' && fauth && fauth.currentUser && isAllowedEmail(fauth.currentUser.email));
 }
 const ICON_LOGIN = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>';
 const ICON_LOGOUT = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>';
@@ -2498,16 +2500,10 @@ function fbStatusRender() {
       nb.title = 'লগইন';
     } else {
       const initial = String(user.email || '?').charAt(0).toUpperCase();
-      const NO_NET = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.8a15 15 0 0 1 20 0"/><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1" fill="#fff"/><line x1="3" y1="3" x2="21" y2="21"/></svg>';
-      const inner = live
-        ? '<span style="font-weight:800;font-size:14px;">' + initial + '</span>'
-        : NO_NET;
-      const bg = live ? '#fff' : '#dc2626';
-      const fg = live ? '#0a6b3a' : '#fff';
       const badge = live
         ? '<span style="position:absolute;right:-2px;bottom:-2px;width:12px;height:12px;border-radius:50%;background:#22c55e;border:2px solid #0a6b3a;"></span>'
-        : '';
-      nb.innerHTML = '<span style="position:relative;display:inline-flex;width:32px;height:32px;border-radius:50%;background:' + bg + ';color:' + fg + ';align-items:center;justify-content:center;">' + inner + badge + '</span>';
+        : '<span style="position:absolute;right:-3px;bottom:-3px;width:15px;height:15px;border-radius:50%;background:#dc2626;border:2px solid #0a6b3a;color:#fff;font-size:10px;line-height:11px;text-align:center;font-weight:800;">✕</span>';
+      nb.innerHTML = '<span style="position:relative;display:inline-flex;width:30px;height:30px;border-radius:50%;background:#fff;color:#0a6b3a;align-items:center;justify-content:center;font-weight:800;font-size:14px;">' + initial + badge + '</span>';
       nb.title = live ? 'অনলাইনে সংযুক্ত' : 'অফলাইন / সংযোগ নেই';
     }
   }
@@ -2651,34 +2647,26 @@ function openApkDownload() {
 // ---- সার্ভার থেকে পড়া ----
 async function fbFetchMain() {
   const data = emptyDB(); const snap = {};
-  const [lists, cfgs] = await Promise.all([
-    Promise.all(LIST_KEYS.map(k => MOSQUE.collection(k).get())),
-    Promise.all(CONFIG_KEYS.map(k => MOSQUE.collection('config').doc(k).get()))
-  ]);
-  LIST_KEYS.forEach((k, i) => {
-    const s = lists[i];
+  for (const k of LIST_KEYS) {
+    const s = await MOSQUE.collection(k).get();
     snap[k] = {};
     data[k] = s.docs.map(d => { const v = d.data(); snap[k][d.id] = JSON.stringify(v); return v; });
-  });
-  CONFIG_KEYS.forEach((k, i) => {
-    const s = cfgs[i];
+  }
+  for (const k of CONFIG_KEYS) {
+    const s = await MOSQUE.collection('config').doc(k).get();
     if (s.exists) { data[k] = JSON.parse(s.data().data); snap['cfg_' + k] = s.data().data; }
-  });
+  }
   return { data, snap };
 }
 async function fbFetchDonor() {
   const items = {}; const snap = {};
-  const [ds, cs] = await Promise.all([
-    Promise.all(DONOR_KEYS.map(key => MOSQUE.collection('donor_' + key).get())),
-    Promise.all(DONOR_KEYS.map(key => MOSQUE.collection('config').doc('donor_' + key).get()))
-  ]);
-  DONOR_KEYS.forEach((key, i) => {
-    const s = ds[i];
+  for (const key of DONOR_KEYS) {
+    const s = await MOSQUE.collection('donor_' + key).get();
     snap['donor_' + key] = {};
     items[key] = s.docs.map(d => { const v = d.data(); snap['donor_' + key][d.id] = JSON.stringify(v); return v; });
-    const c = cs[i];
+    const c = await MOSQUE.collection('config').doc('donor_' + key).get();
     if (c.exists) snap['cfg_donor_' + key] = c.data().data;
-  });
+  }
   return { items, snap };
 }
 
@@ -2788,10 +2776,6 @@ async function fbSyncNow(user) {
     localStorage.setItem(DONOR_STORAGE_KEY, JSON.stringify(ds));
 
     window.fbOnline = true;
-    // ডেটা এখনই দেখাও, লেখার কাজ পরে পেছনে চলবে
-    if (typeof homeRender === 'function') homeRender();
-    donorApi.reload();
-    fbStatusRender();
     await fbPushAll();
     await dlSyncAll();
     fbSetBase(fbAllIds());
@@ -2808,13 +2792,13 @@ async function fbSyncNow(user) {
   fbStatusRender();
 }
 async function fbPushAll() {
+  for (const k of LIST_KEYS) await fbWriteList(k, db[k] || []);
+  for (const k of CONFIG_KEYS) await fbWriteConfig(k, db[k]);
   const s = donorApi.store();
-  await Promise.all([
-    ...LIST_KEYS.map(k => fbWriteList(k, db[k] || [])),
-    ...CONFIG_KEYS.map(k => fbWriteConfig(k, db[k])),
-    ...DONOR_KEYS.map(key => fbWriteList('donor_' + key, donorFlat(s, key), donorKey)),
-    ...DONOR_KEYS.map(key => fbWriteConfig('donor_' + key, { activeYear: s[key].activeYear }))
-  ]);
+  for (const key of DONOR_KEYS) {
+    await fbWriteList('donor_' + key, donorFlat(s, key), donorKey);
+    await fbWriteConfig('donor_' + key, { activeYear: s[key].activeYear });
+  }
 }
 
 // ---- অফলাইন সেভ (সবসময়) + অনলাইন থাকলে সার্ভারেও ----
@@ -6005,11 +5989,7 @@ input[type=checkbox]{accent-color:#059669}
   const NUDGE = 20;
 
   /* ================= state ================= */
-  const DONOR_LINK = 'bnjm.web.app/donor';
-const DONOR_DEFAULT = { on: true, text: 'অনুদান ও বকেয়া দেখতে স্ক্যান করুন' };
-function donorPref() { try { return Object.assign({}, DONOR_DEFAULT, JSON.parse(localStorage.getItem('bn_donor_qr') || '{}')); } catch (e) { return Object.assign({}, DONOR_DEFAULT); } }
-let donorQrSrc = '';
-const defaultState = () => ({
+  const defaultState = () => ({
     page: { size:'a4', orient:'portrait', unit:'in', link:true, m:{top:.5,bottom:.5,left:.5,right:.5}, extra:0 },
     header: { enabled:true, logo:'', logoCorner:'left', logoSize:80,
       showOrg:true, org:'বায়তুন নাজাত জামে মসজিদ',
@@ -6021,7 +6001,7 @@ const defaultState = () => ({
     qrDb: { src:'', url:'', w:1.3, dx:0, dy:0, caption:'বিস্তারিত দেখতে স্ক্যান করুন' },
     footer: { watermark:'', sigs:false, sigCount:1, sigAlign:'left', sigGap:40,
       sigList:[{name:'',role:'সেক্রেটারি'},{name:'',role:'সভাপতি'},{name:'',role:'কোষাধ্যক্ষ'}],
-      pageNum:false, note:'', donor: donorPref().on, donorText: donorPref().text },
+      pageNum:false, note:'' },
     text: { font:'sans', base:13, color:'#000000', theme:'slate', bg:'' },
     blocks: [ { type:'text', html:'', align:'left' } ]
   });
@@ -6203,26 +6183,7 @@ const defaultState = () => ({
     if (!a && !b) return '';
     return `<div style="display:flex;gap:12px;flex:0 0 auto;align-items:flex-end;">${a}${b}</div>`;
   }
-  // দাতার লিংক ও কিউআর: ফুটারের বাম পাশে
-function donorBlockHTML() {
-  const f = S.footer;
-  try { localStorage.setItem('bn_donor_qr', JSON.stringify({ on: !!f.donor, text: f.donorText })); } catch (e) {}
-  if (!f.donor) return '';
-  const img = donorQrSrc ? `<img src="${donorQrSrc}" alt="QR" style="width:72px;height:72px;display:block">` : '';
-  return `<div style="display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;font-size:11px;line-height:1.4">${img}<div>${esc(f.donorText)}</div><div style="font-weight:700">${DONOR_LINK}</div></div>`;
-}
-async function loadDonorQr() {
-  try {
-    await qrLoadLib();
-    const tmp = document.createElement('div');
-    new QRCode(tmp, { text: 'https://' + DONOR_LINK, width: 360, height: 360, correctLevel: QRCode.CorrectLevel.M });
-    const cv = tmp.querySelector('canvas');
-    donorQrSrc = cv ? cv.toDataURL('image/png') : '';
-    renderPaper();
-  } catch (e) {}
-}
-
-function footerHTML() {
+  function footerHTML() {
     const f = S.footer;
     const note = f.note ? `<div class="ftr-note">${esc(f.note)}</div>` : '';
     let sig = '';
@@ -6233,9 +6194,8 @@ function footerHTML() {
         `<div class="sig" style="margin-top:${f.sigGap}px"><div class="name">${esc(it.name)}</div><div class="line">${esc(it.role)}</div></div>`).join('')}</div>`;
     }
     const qr = qrBlockHTML();
-    const donor = donorBlockHTML();
-  if (!note && !sig && !qr && !donor) return '';
-    return `<div class="ftr">${(donor || qr) ? `<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:14px;page-break-inside:avoid">${donor || '<span></span>'}${qr || ''}</div>` : ''}<div class="ftr-row"><div class="ftr-main">${note}${sig}</div></div></div>`;
+    if (!note && !sig && !qr) return '';
+    return `<div class="ftr">${qr ? `<div style="display:flex;justify-content:flex-end;margin-bottom:14px;">${qr}</div>` : ''}<div class="ftr-row"><div class="ftr-main">${note}${sig}</div></div></div>`;
   }
 
   function rulerHTML(w, h, unit) {
@@ -6617,9 +6577,7 @@ function footerHTML() {
             <input type="text" value="${esc(it.role)}" data-bind="footer.sigList.${i}.role" placeholder="পদবি"></div>`).join('')}
           <div class="row"><span class="small">স্বাক্ষরের ফাঁকা (px)</span><input type="number" min="0" max="200" value="${f.sigGap}" data-bind="footer.sigGap" class="num"></div>`)
         + sec('note', 'নিচের নোট', `<textarea rows="3" data-bind="footer.note">${esc(f.note)}</textarea>
-          <label class="chk" style="margin-top:8px"><input type="checkbox" data-bind="footer.pageNum" ${f.pageNum?'checked':''}> PDF-এ পৃষ্ঠা নম্বর (1 / n)</label>
-    <label class="chk" style="margin-top:8px"><input type="checkbox" data-bind="footer.donor" ${f.donor?'checked':''}> দাতার QR ও লিংক</label>
-    <div class="row"><input type="text" class="grow" value="${esc(f.donorText)}" data-bind="footer.donorText" placeholder="লিংকের উপরের লেখা"></div>`)
+          <label class="chk" style="margin-top:8px"><input type="checkbox" data-bind="footer.pageNum" ${f.pageNum?'checked':''}> PDF-এ পৃষ্ঠা নম্বর (1 / n)</label>`)
     } else {
       body = qrTabHTML();
     }
@@ -7264,7 +7222,6 @@ function renderAll() {
     if (!d) return;
     if (d.type === 'download') { downloadPDF(); return; }
     if (d.type !== 'statement') return;
-  if (!donorQrSrc) loadDonorQr();
     S.qrAuto = d.qrAuto !== false;
     const built = (d.tables || []).map(sp => {
       if (sp.text) return { type: 'text', html: `<div style="margin:10px 0 14px;font-size:13px;font-weight:700;">${esc(sp.text)}</div>`, align: 'left' };
@@ -7289,7 +7246,6 @@ function renderAll() {
   /* ================= boot ================= */
   applyAutoFit();
   renderAll();
-  loadDonorQr();
 })();
 <\/script>
 <script>
@@ -7399,8 +7355,7 @@ function stStatementData() {
             const mon = tx.payMonth ? `মাস: ${BN_MONTHS[parseInt(tx.payMonth.slice(5, 7), 10) - 1]} ${toBn(tx.payMonth.slice(0, 4))}` : '';
             const who = [(tx.donorName || '').trim(), (tx.donorAddress || '').trim()].filter(Boolean).join(', ');
             const how = [fundNameOf(tx.mode, tx.accountId), tx.isAdvance ? 'অগ্রিম' : ''].filter(Boolean).join(' · ');
-            const hide = window.stHideDonor && tx.type === 'income' && (tx.donorRef || tx.donorName || tx.donorAddress);
-            desc = [c ? c.name : (tx.catText || ''), ...(hide ? [] : [(tx.note || '').trim(), who, mon]), how].filter(Boolean).join('\n');
+            desc = [c ? c.name : (tx.catText || ''), (tx.note || '').trim(), who, mon, how].filter(Boolean).join('\n');
         }
         if (single) {
             const sg = tx.type === 'income' ? 1 : tx.type === 'expense' ? -1 : 0;
@@ -8949,11 +8904,7 @@ function openCombo(listId, query, inputId) {
         return { ...m, months: updatedMonths };
       });
 
-      const before = getActiveMembers();
       setActiveMembers(members);
-      // যাদের ঘর বদলেছে তাদের তথ্য সাথে সাথে দাতার সাইটে পাঠানো
-      members.filter(m => JSON.stringify(m.months) !== JSON.stringify((before.find(b => b.id === m.id) || {}).months))
-        .forEach(m => dlSyncMember(currentBookKey, m.id, getBookState().activeYear));
       isReceiptlessMode = false;
       receiptlessDraft = {};
       document.getElementById('receiptlessBar').classList.remove('open');
@@ -9145,31 +9096,7 @@ function openCombo(listId, query, inputId) {
     }
 
     // Render Table (No hover/click on month headers)
-    function receiptNosHtml(m, idx) {
-      if (!showReceiptNos) return '';
-      const yr = toEnglishDigits(String(getBookState().activeYear));
-      const nos = (db.transactions || []).filter(t => t.donorRef && t.donorRef.bookKey === currentBookKey
-        && t.donorRef.memberId === m.id && toEnglishDigits(String(t.donorRef.year)) === yr
-        && (t.donorRef.months || []).includes(idx) && t.pageNo).map(t => toBengaliDigits(t.pageNo));
-      return nos.length ? `<span style="display:block;font-size:10px;color:#64748b">র: ${nos.join(', ')}</span>` : '';
-    }
-
-    function ensureReceiptToggle() {
-      if (document.getElementById('receiptNoBtn')) return;
-      const search = document.getElementById('searchToggleBtn');
-      const wrap = document.createElement('div');
-      wrap.style.cssText = 'display:flex;align-items:center;gap:6px';
-      search.before(wrap);
-      const btn = document.createElement('button');
-      btn.type = 'button'; btn.id = 'receiptNoBtn'; btn.className = 'receipt-no-btn'; btn.title = 'রসিদ নম্বর দেখান / লুকান';
-      btn.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>';
-      btn.onclick = () => { showReceiptNos = !showReceiptNos; btn.classList.toggle('active', showReceiptNos); renderTable(); };
-      wrap.append(search, btn);
-    }
-    var showReceiptNos = false;
-
     function renderTable() {
-      ensureReceiptToggle();
       const allMembers = getActiveMembers();
 
       const qSerial = isSearchOpen ? toEnglishDigits(document.getElementById('searchSerialInput').value.trim()).toLowerCase() : '';
@@ -9219,7 +9146,7 @@ function openCombo(listId, query, inputId) {
 
           if (isReceiptlessMode) {
             if (cell.amount > 0 && cell.receipt !== false) {
-              return `<td class="col-month"><span class="amt-receipt">${toBengaliDigits(cell.amount)}</span>${receiptNosHtml(m, idx)}</td>`;
+              return `<td class="col-month"><span class="amt-receipt">${toBengaliDigits(cell.amount)}</span></td>`;
             }
             const isChecked = receiptlessDraft[m.id] && receiptlessDraft[m.id][idx];
             return `
@@ -9245,7 +9172,7 @@ function openCombo(listId, query, inputId) {
 
           return `
             <td class="col-month">
-              <span class="amt-receipt">${toBengaliDigits(cell.amount)}</span>${receiptNosHtml(m, idx)}
+              <span class="amt-receipt">${toBengaliDigits(cell.amount)}</span>
             </td>
           `;
         }).join('');
@@ -9880,7 +9807,7 @@ function appAnimHide() {
     if (overlay) overlay.classList.remove('show');
 }
 // ===== পাবলিক স্টেটমেন্ট: মাসের এন্ট্রি ফায়ারস্টোরে রেখে QR দিয়ে যে কেউ দেখতে পারবে =====
-const PUB_STATEMENT_BASE = 'https://baitun-najat-masjid.web.app/statement.html'; // Firebase Hosting-এ statement.html deploy করার পর এই ঠিকানা বসাবেন
+const PUB_STATEMENT_BASE = 'https://bnjm.web.app/statement';
 const PUB_QR_LIB = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
 const PUB_ORG = { name: 'বায়তুন নাজাত জামে মসজিদ', address: 'মধ্যম মীরের খীল (মাইজ পাড়া), মীরের হাট, হাটহাজারী পৌরসভা, চট্টগ্রাম।' };
 function pubRandomId() {
@@ -9903,8 +9830,7 @@ function pubPayload() {
     const savedMode = stMode;
     stMode = 'entry';
     let d;
-    window.stHideDonor = true;
-  try { d = stStatementData(); } finally { stMode = savedMode; window.stHideDonor = false; }
+    try { d = stStatementData(); } finally { stMode = savedMode; }
     const entry = d.tables[0], fund = d.tables[1];
     return {
         title: d.title, org: PUB_ORG.name, address: PUB_ORG.address,
@@ -9921,14 +9847,15 @@ async function pubStatementSave(y, m) {
     let payload;
     try { yEl.value = String(y); mEl.value = String(m); payload = pubPayload(); }
     finally { yEl.value = prevY; mEl.value = prevM; }
-    const id = pubRandomId();
+    const id = `${y}-${String(m).padStart(2, '0')}`;
     await MOSQUE.collection('public_statements').doc(id).set({
         month: payload.month,
         json: JSON.stringify(payload),
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
     });
-    return PUB_STATEMENT_BASE + '?s=' + id;
+    return PUB_STATEMENT_BASE + '/' + id;
 }
+
 async function pubQrForMonth(y, m) {
     const url = await pubStatementSave(y, m);
     await pubLoadQrLib();
@@ -10335,84 +10262,20 @@ async function dlSyncAll() {
     }
   }
 }
-// সালের দাতা-তালিকা (শুধু নাম ও বাড়ি, টাকা নয়): খোঁজার পাতার ড্রপডাউনের জন্য
-async function dlWriteDirectory(year) {
-  try {
-    if (!fdb || !MOSQUE) return;
-    const y = fromBn(String(year)).trim();
-    const st = donorApi.store();
-    const seen = new Set(), people = [];
-    Object.keys(st).forEach(key => {
-      const lists = (st[key] && st[key].lists) || {};
-      Object.keys(lists).forEach(k => {
-        if (fromBn(k) !== y) return;
-        (lists[k] || []).forEach(m => {
-          const name = String(m.name || '').trim();
-          if (!name) return;
-          const house = String(m.house || '').trim();
-          const id = name + '|' + house;
-          if (seen.has(id)) return;
-          seen.add(id);
-          people.push({ name: name, house: house });
-        });
-      });
-    });
-    await MOSQUE.collection('donor_directory').doc(y).set({
-      json: JSON.stringify(people),
-      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-    });
-  } catch (e) { console.warn('donor directory', e); }
-}
 // একজন দাতার এই বছরের সব পেমেন্ট ক্লাউডে লেখা; আগের যে রসিদ আর নেই সেটির ডকুমেন্ট মুছে যায়
 async function dlSyncMember(bookKey, memberId, year) {
   try {
     if (!fdb || !MOSQUE) throw new Error('ক্লাউড সংযোগ নেই (লগইন করুন)');
-    year = fromBn(String(year)).trim();
     const bucket = donorApi.store()[bookKey];
-    const yk = bucket ? Object.keys(bucket.lists || {}).find(k => fromBn(k) === year) : undefined;
-    const m = bucket && yk !== undefined ? (bucket.lists[yk] || []).find(x => x.id === memberId) : null;
+    const m = bucket && (bucket.lists[year] || []).find(x => x.id === memberId);
     if (!m) return;
     const txs = (db.transactions || []).filter(t => t.donorRef && t.donorRef.bookKey === bookKey
-      && t.donorRef.memberId === memberId && fromBn(String(t.donorRef.year)) === year);
+      && t.donorRef.memberId === memberId && String(t.donorRef.year) === String(year));
     const payments = txs.map(t => ({
       date: t.date || '', months: (t.donorRef.months || []).map(i => DN_MONTH_NAMES[i]),
       amount: Number(t.amount) || 0, mode: t.mode || 'cash',
       receipt: String(t.pageNo || ''), book: String(t.bookNo || '')
     }));
-    // রসিদ ছাড়া তালিকায় যোগ করা পেমেন্টও দেখানো হবে
-    const manual = (m.months || []).map((c, i) => ({ c, i })).filter(x => x.c && x.c.receipt === false && Number(x.c.amount) > 0);
-    if (manual.length) payments.push({
-      date: '', months: manual.map(x => DN_MONTH_NAMES[x.i]),
-      amount: manual.reduce((n, x) => n + Number(x.c.amount), 0), mode: 'none', receipt: '', book: ''
-    });
-    // সব বছরের হিসাব (নাম ও বাড়ি মিলিয়ে): কোন মাসে কত বাকি
-    const now = new Date();
-    const history = Object.keys(bucket.lists || {}).map(k => {
-      const x = (bucket.lists[k] || []).find(p => dlNorm(p.name) === dlNorm(m.name) && dlNorm(p.house) === dlNorm(m.house));
-      const yn = Number(fromBn(k));
-      if (!x || (yn > now.getFullYear() && !(x.months || []).some(c => c && Number(c.amount) > 0))) return null;
-      const upto = yn < now.getFullYear() ? 12 : yn === now.getFullYear() ? now.getMonth() + 1 : 0;
-      let paid = 0, due = 0; const dueMonths = [];
-      (x.months || []).forEach((c, i) => {
-        const a = Number(c && c.amount) || 0;
-        paid += a;
-        const d = i < upto ? Math.max(0, (Number(x.fixed) || 0) - a) : 0;
-        if (d > 0) { due += d; dueMonths.push(DN_MONTH_NAMES[i]); }
-      });
-      // প্রতি মাসের অবস্থা: full / part / due / none, রসিদ নম্বরসহ
-      const grid = Array.from({ length: 12 }, (_, i) => {
-        const c = (x.months || [])[i];
-        const a = Number(c && c.amount) || 0;
-        const fixed = Number(x.fixed) || 0;
-        const hits = (db.transactions || []).filter(t => t.donorRef && t.donorRef.bookKey === bookKey && t.donorRef.memberId === x.id
-          && Number(fromBn(t.donorRef.year)) === yn && (t.donorRef.months || []).includes(i) && t.pageNo);
-        const nos = hits.map(t => String(t.pageNo));
-        const st = a > 0 ? (a >= fixed ? 'full' : 'part') : (i < upto && fixed > 0 ? 'due' : 'none');
-        return { st, old: !!(c && c.receipt === false && a > 0), nos, amt: a,
-          dates: hits.map(t => t.date || ''), modes: hits.map(t => t.mode || 'cash') };
-      });
-      return { year: String(yn), paid, due, dueMonths, grid };
-    }).filter(Boolean).sort((a, b) => b.year - a.year);
     const receipts = [...new Set(txs.map(t => String(t.pageNo)).filter(x => x && x !== 'null' && x !== 'NaN'))];
     const ids = [];
     for (const rc of receipts) {
@@ -10420,14 +10283,13 @@ async function dlSyncMember(bookKey, memberId, year) {
       ids.push(id);
       await MOSQUE.collection(DL_COLL).doc(id).set({
         year: String(year),
-        json: JSON.stringify({ name: m.name || '', house: m.house || '', year: String(year), payments, history }),
+        json: JSON.stringify({ name: m.name || '', house: m.house || '', year: String(year), payments }),
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       });
     }
     (m.lookupIds || []).filter(id => !ids.includes(id)).forEach(id => { MOSQUE.collection(DL_COLL).doc(id).delete().catch(() => {}); });
     m.lookupIds = ids;
     donorApi.saveStore();
-    await dlWriteDirectory(year);
   } catch (e) { console.warn('donor lookup sync', e); if (typeof txShowMsg === 'function') txShowMsg('অনলাইনে দাতার তথ্য যায়নি: ' + (e && e.message ? e.message : 'সমস্যা হয়েছে'), true); }
 }
 </script>
@@ -10516,11 +10378,6 @@ document.addEventListener('touchend', function (e) {
   if (!el || el.disabled || el.readOnly || el.type === 'checkbox' || el.type === 'radio' || el.type === 'button') return;
   if (document.activeElement !== el) { e.preventDefault(); el.focus(); }
 }, { passive: false });
-</script>
-<script>
-// নেট বন্ধ হলে বা ফিরলে বাতি তখনই বদলাবে
-window.addEventListener('offline', () => { if (typeof fbStatusRender === 'function') fbStatusRender(); });
-window.addEventListener('online', () => { if (typeof fbStatusRender === 'function') fbStatusRender(); if (typeof fbAutoSyncTick === 'function') fbAutoSyncTick(); });
 </script>
 </body>
 </html>
