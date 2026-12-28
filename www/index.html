@@ -5113,17 +5113,20 @@ function attKind(a) {
     if (t.startsWith('image')) return 'image';
     return 'file';
 }
-function attCardHTML(a, ownerId) {
+function attCardHTML(a, ownerId, inside) {
     const kind = attKind(a), id = attEsc(a.id), name = attEsc(a.name || 'সংযুক্তি');
     const own = attEsc(ownerId || '');
     const del = ownerId ? `attRemoveSaved('${own}','${id}')` : `noteRemoveDraftAttachment('${id}')`;
     const ren = `attRename('${own}','${id}')`;
     const trash = `<button type="button" onclick="${del}" aria-label="মুছুন" class="shrink-0 w-8 h-8 rounded-lg text-rose-700 hover:bg-rose-100 flex items-center justify-center">${ATT_ICON.trash}</button>`;
     if (kind === 'voice') {
-        return `<div class="flex items-center gap-2.5 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
+        const box = inside ? 'bg-white/80 border border-rose-200' : 'bg-rose-50 border border-rose-200';
+        return `<div data-vn-card="${id}" class="flex items-center gap-2 ${box} rounded-xl px-2.5 py-2">
             <button type="button" onclick="vnTogglePlay('${id}', this)" aria-label="চালু / বন্ধ" class="w-8 h-8 shrink-0 rounded-full bg-white text-slate-800 shadow-sm flex items-center justify-center">${ATT_ICON.play}</button>
-            <span data-vn-time="${id}" class="text-sm font-bold text-slate-800 tabular-nums">০:০০</span>
-            <span class="flex-1"></span>${trash}
+            <span data-vn-time="${id}" class="text-sm font-bold text-slate-800 tabular-nums shrink-0">০:০০</span>
+            <div data-vn-wave="${id}" class="note-wave paused flex-1 min-w-0"><i style="animation-delay:0.00s"></i><i style="animation-delay:0.15s"></i><i style="animation-delay:0.30s"></i><i style="animation-delay:0.10s"></i><i style="animation-delay:0.25s"></i><i style="animation-delay:0.05s"></i><i style="animation-delay:0.20s"></i><i style="animation-delay:0.35s"></i><i style="animation-delay:0.12s"></i><i style="animation-delay:0.28s"></i><i style="animation-delay:0.18s"></i><i style="animation-delay:0.08s"></i><i style="animation-delay:0.22s"></i><i style="animation-delay:0.02s"></i><i style="animation-delay:0.32s"></i><i style="animation-delay:0.14s"></i></div>
+            <button type="button" onclick="${ren}" aria-label="নাম বদলান" class="shrink-0 w-8 h-8 rounded-lg text-slate-700 hover:bg-white flex items-center justify-center">${ATT_ICON.edit}</button>
+            ${trash}
         </div>`;
     }
     if (kind === 'image') {
@@ -5182,9 +5185,13 @@ async function attPreview(attId) {
     ov.style.display = 'flex';
 }
 const vnPlayers = {};
+function vnWave(id, playing) {
+    const w = document.querySelector(`[data-vn-wave="${id}"]`);
+    if (w) w.classList.toggle('paused', !playing);
+}
 async function vnTogglePlay(id, btn) {
     let p = vnPlayers[id];
-    if (p && !p.paused) { p.pause(); if (btn) btn.innerHTML = ATT_ICON.play; return; }
+    if (p && !p.paused) { p.pause(); if (btn) btn.innerHTML = ATT_ICON.play; vnWave(id, false); return; }
     if (!p) {
         const blob = await vnGet(id);
         if (!blob) { noteMsg('এই রেকর্ডটি এই ফোনে পাওয়া যায়নি।', true); return; }
@@ -5194,10 +5201,11 @@ async function vnTogglePlay(id, btn) {
         const fmt = sec => { sec = Math.max(0, Math.floor(sec || 0)); return toBn(Math.floor(sec / 60)) + ':' + toBn(String(sec % 60).padStart(2, '0')); };
         p.addEventListener('timeupdate', () => { const t = tEl(); if (t) t.textContent = fmt(p.currentTime); });
         p.addEventListener('loadedmetadata', () => { const t = tEl(); if (t && p.paused) t.textContent = fmt(p.duration); });
-        p.addEventListener('ended', () => { p.currentTime = 0; const t = tEl(); if (t) t.textContent = fmt(p.duration); if (btn) btn.innerHTML = ATT_ICON.play; });
+        p.addEventListener('ended', () => { p.currentTime = 0; const t = tEl(); if (t) t.textContent = fmt(p.duration); if (btn) btn.innerHTML = ATT_ICON.play; vnWave(id, false); });
     }
     await p.play();
     if (btn) btn.innerHTML = ATT_ICON.pause;
+    vnWave(id, true);
 }
 function attRename(ownerId, attId) {
     const a = findAttachment(attId);
@@ -5210,7 +5218,10 @@ function attRename(ownerId, attId) {
 function attRemoveSaved(noteId, attId) {
     if (!confirm('এই সংযুক্তি মুছবেন?')) return;
     const n = (db.roughNotes || []).find(x => x.id === noteId);
-    if (n) n.attachments = (n.attachments || []).filter(x => x.id !== attId);
+    if (n) {
+        n.attachments = (n.attachments || []).filter(x => x.id !== attId);
+        if (!n.attachments.length && !String(n.text || '').trim()) db.roughNotes = db.roughNotes.filter(x => x.id !== noteId);
+    }
     saveDB(); noteRender();
 }
 function noteRenderDraftAttachments() {
@@ -5398,13 +5409,20 @@ function noteRender() {
     box.innerHTML = list.map(n => {
         const atts = Array.isArray(n.attachments) ? n.attachments : [];
         const id = attEsc(n.id);
-        return `<div class="border border-slate-200 rounded-xl p-3 space-y-2 bg-white">
+        const text = String(n.text || '').trim();
+        const hasVoice = atts.some(a => attKind(a) === 'voice');
+        if (!text) {
+            // শুধু ভয়েস / সংযুক্তি: কোনো বক্স ছাড়া শুধু কার্ড
+            return `<div class="space-y-1.5">${atts.map(a => attCardHTML(a, n.id, false)).join('')}</div>`;
+        }
+        const wrap = hasVoice ? 'bg-rose-50 border-rose-200' : 'bg-white border-slate-200';
+        return `<div class="border ${wrap} rounded-xl p-3 space-y-2">
             <div class="flex items-start gap-2">
-                <div class="flex-1 min-w-0 text-[13px] whitespace-pre-wrap text-slate-800 leading-relaxed">${attEsc(n.text || '')}</div>
+                <div class="flex-1 min-w-0 text-[13px] whitespace-pre-wrap text-slate-800 leading-relaxed">${attEsc(text)}</div>
                 <button type="button" onclick="noteEdit('${id}')" aria-label="এডিট" class="shrink-0 w-8 h-8 rounded-lg text-orange-700 hover:bg-orange-50 flex items-center justify-center">${ATT_ICON.edit}</button>
                 <button type="button" onclick="noteDelete('${id}')" aria-label="নোট মুছুন" class="shrink-0 w-8 h-8 rounded-lg text-rose-700 hover:bg-rose-50 flex items-center justify-center">${ATT_ICON.trash}</button>
             </div>
-            ${atts.length ? `<div class="space-y-1.5">${atts.map(a => attCardHTML(a, n.id)).join('')}</div>` : ''}
+            ${atts.length ? `<div class="space-y-1.5">${atts.map(a => attCardHTML(a, n.id, hasVoice)).join('')}</div>` : ''}
         </div>`;
     }).join('');
     attFillThumbs(box);
