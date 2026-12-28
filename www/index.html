@@ -1122,6 +1122,7 @@
 /* মাসিক লেনদেন স্টেটমেন্ট: উপরের শিরোনাম স্ক্রল করার সময়ও স্থির থাকবে */
 #st-thead th, #st-thead td { position: sticky; top: 0; z-index: 5; background: #f1f5f9; box-shadow: 0 1px 0 #cbd5e1; }
 </style>
+<link rel="stylesheet" href="fonts/fonts.css">
 </head>
 <body class="text-gray-800">
     <!-- Top Header -->
@@ -2509,33 +2510,6 @@ async function fbGoOnline() {
 // ---- APK ডাউনলোড: GitHub Release-এর লিংক (অ্যাপের ভেতর থেকে ব্রাউজারে খোলে) ----
 const APK_URL = 'https://github.com/shahedshift/Hibab-4/releases/download/latest-debug/app-release.apk';
 const APK_API = 'https://api.github.com/repos/shahedshift/Hibab-4/releases/tags/latest-debug';
-async function apkCheck() {
-  const st = document.getElementById('apk-status');
-  const btn = document.getElementById('apk-dl-btn');
-  if (!st || !btn) return;
-  st.textContent = 'যাচাই হচ্ছে…';
-  try {
-    const r = await fetch(APK_API, { headers: { Accept: 'application/vnd.github+json' } });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const rel = await r.json();
-    const apk = (rel.assets || []).find(a => a.name === 'app-release.apk');
-    if (!apk) {
-      st.textContent = 'APK এখনো তৈরি হয়নি। Build শেষ হলে আবার দেখুন।';
-      btn.disabled = true;
-      return;
-    }
-    st.textContent = 'APK প্রস্তুত। সর্বশেষ তৈরি: ' + new Date(apk.updated_at).toLocaleString('bn-BD');
-    btn.disabled = false;
-  } catch (e) {
-    st.textContent = 'APK আছে কিনা যাচাই করা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।';
-    btn.disabled = false;
-  }
-}
-function openApkDownload() {
-  const B = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Browser;
-  if (B) B.open({ url: APK_URL });
-  else window.open(APK_URL, '_blank');
-}
 
 
 // ---- সার্ভার থেকে পড়া ----
@@ -3161,17 +3135,6 @@ function bkCreateSingle() {
  
 }
 
-function getReceiptCategoriesList() {
-  if (typeof db !== 'undefined' && db) {
-    if (Array.isArray(db.cats) && db.cats.length) return db.cats;
-    if (Array.isArray(db.categories) && db.categories.length) return db.categories;
-    if (Array.isArray(db.khata) && db.khata.length) return db.khata;
-    if (Array.isArray(db.khats) && db.khats.length) return db.khats;
-    if (db.settings && Array.isArray(db.settings.cats)) return db.settings.cats;
-    if (db.settings && Array.isArray(db.settings.categories)) return db.settings.categories;
-  }
-  return [];
-}
 
 
 // ---- khat (categories of this book type) ----
@@ -3333,22 +3296,7 @@ function bkEntrySave() {
 }
 
 
-  function findKhatArray(obj) {
-  if (!obj || typeof obj !== 'object') return null;
-  const keys = ['cats', 'categories', 'khata', 'khats', 'bookCats', 'receiptCats', 'txCats'];
-  for (const k of keys) {
-    if (Array.isArray(obj[k])) return obj[k];
-  }
-  for (const val of Object.values(obj)) {
-    if (val && typeof val === 'object' && !Array.isArray(val)) {
-      for (const k of keys) {
-        if (Array.isArray(val[k])) return val[k];
-      }
-    }
-  }
-  return null;
-}
-
+  
 function seedDefaultReceiptKhats() {
   if (typeof db === 'undefined' || !db || !Array.isArray(db.categories)) return;
   if (typeof bkKind !== 'function') return;
@@ -3511,11 +3459,6 @@ function bkDeleteBook() {
 }
 
 // ---- edit an existing entry from the statement / book (used by the entry form's edit banner) ----
-function bkEditEntry(txId) {
-  const t = (db.transactions || []).find(x => x.id === txId);
-  if (!t) { alert('এন্ট্রিটি পাওয়া যায়নি।'); return; }
-  txEditStart(txId, { bookId: t.bookId, mode: t.type === 'expense' ? 'voucher' : 'receipt' });
-}
 
 function txEditStart(txId, ret) {
     const t = (db.transactions || []).find(x => x.id === txId);
@@ -4470,11 +4413,6 @@ function stRenderRowCells(dateText, bookText, descHtml, inc, amount, bal, sel, e
 }
 
 // তহবিলের নাম: ক্যাশ, অথবা অ্যাকাউন্টের নাম (ব্যাংক/MFS)
-function stFundLabel(mode, accId) {
-    if (mode === 'cash' || !mode) return 'ক্যাশ';
-    const a = (db.accounts || []).find(x => x.id === accId);
-    return a ? a.name : (mode === 'mfs' ? 'MFS' : 'ব্যাংক');
-}
 // খাতভিত্তিক হিসাব: সব মাধ্যম মিলিয়ে প্রতি খাতের জমা ও খরচ (স্থানান্তর বাদ)
 function stKhatTotals(from, to, keep) {
     const inc = new Map(), exp = new Map();
@@ -4947,20 +4885,6 @@ function voiceType(targetId, btn) {
     try { r.start(); } catch (_) { vtStop(); }
 }
 function aiVoice() { voiceType('note-text', null); }
-function vtAttachMic() {
-    const el = document.getElementById('tx-note');
-    if (!el || el.dataset.vt === '1') return;
-    el.dataset.vt = '1';
-    const wrap = document.createElement('div');
-    wrap.style.position = 'relative';
-    el.parentNode.insertBefore(wrap, el);
-    wrap.appendChild(el);
-    el.style.paddingRight = '92px';
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'vt-mic'; b.textContent = '🎙 ভয়েস';
-    b.onclick = () => voiceType('tx-note', b);
-    wrap.appendChild(b);
-}
 const AI_SYSTEM = `তুমি একটি মসজিদের হিসাব সহকারী। ব্যবহারকারীর বাংলা বাক্য থেকে শুধুমাত্র একটি বৈধ JSON অবজেক্ট দাও, অন্য কোনো অতিরিক্ত লেখা বা মার্কডাউন দিও না।
 JSON ফিল্ড: kind ("income" | "expense"), date (YYYY-MM-DD বা খালি), amount (সংখ্যা), categoryName, bookNo, pageNo (সংখ্যা), donorName, donorAddress, note, crossBook (true/false), isAdvance (true/false), mode ("cash" | "bank" | "mfs"), accountName.
 জমা = income, খরচ = expense। অজানা ফিল্ড বাদ দাও।`;
@@ -5562,12 +5486,6 @@ function homeRender() {
     document.getElementById('hm-st-sub').textContent = `${BN_MONTHS[m - 1]} ${toBn(y)} · মোট এন্ট্রি: ${toBn((db.transactions || []).filter(t => t.type !== 'transfer' && (t.date || '').startsWith(`${y}-${pad2(m)}`)).length)} টি`;
     balRender();
 }
-function stClose() {
-    document.getElementById('st-view')?.classList.add('hidden');
-    AppNav.unregister('st-view');
-    document.getElementById('home-view').classList.remove('hidden');
-    homeRender();
-}
 const balOldSave2 = saveDB;
 saveDB = function () { balOldSave2(); if (typeof homeRender === 'function') homeRender(); };
 document.addEventListener('DOMContentLoaded', () => { hmInit(); homeRender(); });
@@ -5724,7 +5642,6 @@ function mcData() {
     });
     return db.manualCash;
 }
-function mcToday() { const d = new Date(); return `${d.getFullYear()}-${mcPad(d.getMonth() + 1)}-${mcPad(d.getDate())}`; }
 const mcF = f => document.getElementById('mcf-' + f);
 function mcMsg(text, bad) { const el = mcF('msg'); el.textContent = text; el.className = 'text-[12px] ' + (bad ? 'text-red-700' : 'text-emerald-700'); el.classList.remove('hidden'); }
 function mcOpen() {
@@ -5740,7 +5657,6 @@ function mcFillPeriod() {
 }
 function mcPeriod() { mcM = parseInt(document.getElementById('mc-month').value, 10); mcY = parseInt(document.getElementById('mc-year').value, 10); mcRender(); }
 function mcToggleEdit() { mcEditMode = !mcEditMode; document.getElementById('mc-edit-btn').textContent = mcEditMode ? '✓ সম্পন্ন' : '✎ এডিট'; mcRender(); }
-function mcZoomBy(d) { mcZoomPct = Math.min(150, Math.max(60, mcZoomPct + d)); mcRender(); }
 
 // ---- the one entry form ----
 function mcFormKindSet(kind) {
@@ -6238,9 +6154,6 @@ function txCancelEdit(silent) {
 }
 
 /* ব্র্যাকেটের মতো (<) চিকন ও পরিচ্ছন্ন ব্যাক আইকন */
-function appBackIcon() {
-    return `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>`;
-}
 
 /* পুরো অ্যাপের ব্যাক স্ট্যাক ও মোবাইল ব্যাক/স্লাইড ব্যাক কন্ট্রোলার */
 const AppNav = (function () {
