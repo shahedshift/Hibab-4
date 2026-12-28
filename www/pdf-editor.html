@@ -1784,9 +1784,9 @@ function renderAll() {
         }
       }
       const pdfBlob = pdf.output('blob');
-      let native = false;
-      try { native = !!(window.parent && window.parent.Capacitor && window.parent.Capacitor.Plugins && window.parent.Capacitor.Plugins.Filesystem); } catch (e) { native = false; }
-      if (native) {
+      // অ্যাপের ভেতরে (iframe) চললে ফাইলটি অ্যাপের কাছে পাঠানো হয়, অ্যাপ নিজে সেভ/শেয়ার করবে
+      const inApp = window.parent && window.parent !== window;
+      if (inApp) {
         const reader = new FileReader();
         reader.onload = () => window.parent.postMessage({ type: 'pdf-open', name: filename, dataUrl: reader.result }, '*');
         reader.readAsDataURL(pdfBlob);
