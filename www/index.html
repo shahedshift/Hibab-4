@@ -2838,7 +2838,7 @@ function bkFillCategories() {
   });
   const rc = bkMode === 'receipt';
   const opt = cats.map(c => `<option value="${bkEsc(c.id)}">${bkEsc(c.name)}</option>`).join('');
-  const none = rc ? '' : '<option value="">খাত ছাড়া</option>';
+  const none = '<option value="">খাত ছাড়া</option>';
   ['bk-r-cat', 'bk-s-cat'].forEach(id => {
     const el = bkG(id);
     if (!el) return;
@@ -3242,7 +3242,7 @@ function bkToggleTick(p) {
 function bkEntryHtml(b) {
   const s = bkStats(b);
   const cats = bkCats();
-  const catOpts = (bkMode === 'voucher' ? '<option value="">খাত ছাড়া</option>' : '') + cats.map(c => `<option value="${bkEsc(c.id)}" ${c.id === b.categoryId ? 'selected' : ''}>${bkEsc(c.name)}</option>`).join('');
+  const catOpts = '<option value="">খাত ছাড়া</option>' + cats.map(c => `<option value="${bkEsc(c.id)}" ${c.id === b.categoryId ? 'selected' : ''}>${bkEsc(c.name)}</option>`).join('');
   const rows = s.pages.map(p => {
     const e = s.used.get(p);
     if (e) return `<div class="bk-pg fill"><span><b>পাতা #${toBn(p)}</b> <span class="d">(${bkDateBn(e.date)})</span></span><span class="amt">${bkMoney(e.amount)}</span></div>`;
@@ -3360,7 +3360,7 @@ function bkEditHtml(b) {
   if (!bkStage) bkStartStage(b);
   const st = bkStats(b), s = bkStage;
   const cats = bkCats();
-  const catOpts = (bkMode === 'voucher' ? '<option value="">খাত ছাড়া</option>' : '') + cats.map(c => `<option value="${bkEsc(c.id)}" ${c.id === s.cat ? 'selected' : ''}>${bkEsc(c.name)}</option>`).join('');
+  const catOpts = '<option value="">খাত ছাড়া</option>' + cats.map(c => `<option value="${bkEsc(c.id)}" ${c.id === s.cat ? 'selected' : ''}>${bkEsc(c.name)}</option>`).join('');
   const rows = bkEffPages(b).map(p => {
     const e = st.used.get(p), entryGone = s.entryDel.has(p), pageGone = s.pageDel.has(p), added = s.pageAdd.includes(p);
     let info, actions = '';
@@ -7824,7 +7824,21 @@ function pubPayload() {
     stMode = 'entry';
     let d;
     window.stHideDonor = true;
-  try { d = stStatementData(); } finally { stMode = savedMode; window.stHideDonor = false; }
+    // স্টেটমেন্ট পেজের ফিল্টার (তারিখ ও মাধ্যম) সাময়িকভাবে পুরো মাসে ও সব মাধ্যমে সেট করা
+    const fromEl = document.getElementById('st-from'), toEl = document.getElementById('st-to');
+    const fIds = ['st-f-cash', 'st-f-bank', 'st-f-mfs'];
+    const prevFrom = fromEl ? fromEl.value : '', prevTo = toEl ? toEl.value : '';
+    const prevChk = fIds.map(id => { const el = document.getElementById(id); return el ? el.checked : null; });
+    if (fromEl) fromEl.value = `${y}-${pad2(m)}-01`;
+    if (toEl) toEl.value = `${y}-${pad2(m)}-${pad2(lastDay(y, m))}`;
+    fIds.forEach(id => { const el = document.getElementById(id); if (el) el.checked = true; });
+  try { d = stStatementData(); }
+  finally {
+    stMode = savedMode; window.stHideDonor = false;
+    if (fromEl) fromEl.value = prevFrom;
+    if (toEl) toEl.value = prevTo;
+    fIds.forEach((id, i) => { const el = document.getElementById(id); if (el && prevChk[i] !== null) el.checked = prevChk[i]; });
+  }
     const entry = d.tables[0], fund = d.tables[1];
     return {
         title: d.title, org: PUB_ORG.name, address: PUB_ORG.address,
