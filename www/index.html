@@ -8444,5 +8444,6 @@ document.addEventListener('touchend', function (e) {
 window.addEventListener('offline', () => { if (typeof fbStatusRender === 'function') fbStatusRender(); });
 window.addEventListener('online', () => { if (typeof fbStatusRender === 'function') fbStatusRender(); if (typeof fbAutoSyncTick === 'function') fbAutoSyncTick(); });
 </script>
+<script>if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }</script>
 </body>
 </html>
