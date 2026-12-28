@@ -1238,7 +1238,8 @@
                         <label id="st-f-bank-box" class="flex items-center justify-between border border-gray-200 rounded-xl px-3 py-2"><span>ব্যাংক</span><input id="st-f-bank" type="checkbox" checked onchange="stRender()"></label>
                        <label id="st-f-mfs-box" class="flex items-center justify-between border border-gray-200 rounded-xl px-3 py-2"><span>MFS</span><input id="st-f-mfs" type="checkbox" checked onchange="stRender()"></label>
                 </div>
-                <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+                <div id="st-groups" class="hidden space-y-3"></div>
+                <div id="st-card" class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
                     <div class="overflow-auto max-h-[60vh]">
                        <table id="st-table" class="w-full border-collapse" style="font-size:11px">
                          <thead id="st-thead" class="bg-slate-100 border-b border-gray-300 font-bold text-slate-800"></thead>
@@ -4231,6 +4232,8 @@ function stFmtAmt(val, inc) {
 
 function stRender() {
     stBtnStyle();
+    document.getElementById('st-card').classList.toggle('hidden', stMode === 'group');
+    document.getElementById('st-groups').classList.toggle('hidden', stMode !== 'group');
     if (stMode !== 'group') { const d0 = document.getElementById('st-detail'); if (d0) { d0.classList.add('hidden'); d0.innerHTML = ''; } const b0 = document.getElementById('st-bar'); if (b0) b0.classList.remove('hidden'); }
     if (typeof stSyncMfsBox === 'function') stSyncMfsBox();
 
@@ -4438,9 +4441,11 @@ function stRenderKhat(sel, from, to) {
         + (list.length ? list.map(([n, v]) => line(safe(n), v)).join('') : line('কোনো এন্ট্রি নেই', 0, 'text-slate-500'))
         + line('মোট', total, 'font-bold ' + totalCls);
     thead.innerHTML = '';
-    body.innerHTML = section('জমার খাত', 'bg-emerald-200 text-emerald-900', k.inc, k.incTotal, 'bg-emerald-100 text-emerald-900')
-        + '<tr aria-hidden="true"><td colspan="4" style="height:14px"></td></tr>'
-        + section('খরচের খাত', 'bg-rose-200 text-rose-900', k.exp, k.expTotal, 'bg-rose-100 text-rose-900');
+    const box = html => `<div class="bg-white rounded-2xl shadow-sm border border-gray-300 overflow-hidden"><table class="w-full border-collapse" style="font-size:11px">${html}</table></div>`;
+    document.getElementById('st-groups').innerHTML = box(section('জমার খাত', 'bg-emerald-200 text-emerald-900', k.inc, k.incTotal, 'bg-emerald-100 text-emerald-900'))
+        + box(section('খরচের খাত', 'bg-rose-200 text-rose-900', k.exp, k.expTotal, 'bg-rose-100 text-rose-900'))
+        + '<div><button type="button" onclick="stToggleDetail()" class="px-3 py-2 rounded-lg bg-white border border-gray-300 text-xs font-bold text-slate-800">▼ বিস্তারিত</button></div>';
+    body.innerHTML = '';
 
     // বিস্তারিত: জমা, খরচ, অগ্রিম, ট্রান্সফার (আলাদা কার্ড)
     const rows = stEntries();
@@ -5203,7 +5208,7 @@ async function vnTogglePlay(id, btn) {
         vnPlayers[id] = p;
         const tEl = () => document.querySelector(`[data-vn-time="${id}"]`);
         const fmt = sec => { sec = Math.max(0, Math.floor(sec || 0)); return toBn(Math.floor(sec / 60)) + ':' + toBn(String(sec % 60).padStart(2, '0')); };
-        const showTime = () => { const t = tEl(); if (!t) return; const tot = vnDur(p); t.textContent = p.paused && !p.currentTime ? fmt(tot) : fmt(p.currentTime) + ' / ' + fmt(tot); };
+        const showTime = () => { const t = tEl(); if (!t) return; const tot = vnDur(p); const cur = p.currentTime || 0; t.textContent = cur > 0 ? '-' + fmt(Math.max(0, tot - cur)) : fmt(tot); };
         p.addEventListener('timeupdate', showTime);
         p.addEventListener('durationchange', showTime);
         p.addEventListener('loadedmetadata', showTime);
