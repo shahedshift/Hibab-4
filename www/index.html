@@ -1246,12 +1246,12 @@
                       </table>
                     </div>
 
-                    <div class="bg-slate-100 px-3 py-2.5 flex items-center justify-between gap-2 flex-wrap text-xs font-bold">
+                    <div id="st-bar" class="bg-slate-100 px-3 py-2.5 flex items-center justify-between gap-2 flex-wrap text-xs font-bold">
                         <span id="st-totals" class="text-slate-800"></span>
                         <button type="button" onclick="stToggleDetail()" class="px-2.5 py-1 rounded-lg bg-white border border-gray-200">▼ বিস্তারিত</button>
                     </div>
-                    <div id="st-detail" class="hidden px-3 pb-3 text-xs text-slate-700 bg-slate-100"></div>
                 </div>
+                <div id="st-detail" class="hidden bg-white rounded-2xl shadow-sm border border-gray-200 p-4 text-xs text-slate-700 space-y-3"></div>
                 <div id="st-edit" class="hidden bg-white p-4 rounded-2xl shadow-sm border border-gray-200 space-y-2"></div>
             </div>
         </section>
@@ -2231,16 +2231,6 @@
                 <div id="trash-list" class="space-y-2"></div>
             </div>
             <div class="bg-white p-4 md:p-5 rounded-2xl shadow-sm border border-gray-200 space-y-3" data-se="general">
-                <div class="text-sm font-bold text-slate-900">মসজিদের তথ্য</div>
-                <input id="se-mosque" type="text" placeholder="মসজিদের নাম" class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm bg-gray-50 focus:bg-white outline-none focus:border-emerald-600">
-                <input id="se-address" type="text" placeholder="ঠিকানা" class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm bg-gray-50 focus:bg-white outline-none focus:border-emerald-600">
-                <input id="se-mobile" type="tel" placeholder="মোবাইল নম্বর" class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm bg-gray-50 focus:bg-white outline-none focus:border-emerald-600">
-                <div class="grid grid-cols-2 gap-2">
-                    <div>
-                        <div class="text-[11px] text-slate-500 mb-1">কাট অফ তারিখ (খালি = কোনো কাট অফ নেই)</div>
-                        <input id="se-cutoff" type="date" class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm bg-gray-50 focus:bg-white outline-none focus:border-emerald-600">
-                    </div>
-                </div>
                 <button type="button" onclick="seSave()" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white py-2.5 rounded-xl text-sm font-bold">সেটিংস সেভ</button>
                 <div class="border border-gray-200 rounded-lg p-3 space-y-2">
                     <div class="text-[12px] font-bold text-slate-800">এআই (Gemini) API key</div>
@@ -4241,6 +4231,7 @@ function stFmtAmt(val, inc) {
 
 function stRender() {
     stBtnStyle();
+    if (stMode !== 'group') { const d0 = document.getElementById('st-detail'); if (d0) { d0.classList.add('hidden'); d0.innerHTML = ''; } const b0 = document.getElementById('st-bar'); if (b0) b0.classList.remove('hidden'); }
     if (typeof stSyncMfsBox === 'function') stSyncMfsBox();
 
     const rows = stEntries();
@@ -4443,32 +4434,53 @@ function stRenderKhat(sel, from, to) {
     const money = v => (v < 0 ? '-' : '') + toBn(Math.abs(v));
     const head = (title, cls) => `<tr class="${cls} font-bold"><td class="p-2" colspan="3">${title}</td><td class="p-2 text-right">টাকা</td></tr>`;
     const line = (label, v, cls) => `<tr class="border-b border-gray-200 ${cls || ''}"><td class="p-2" colspan="3">${label}</td><td class="p-2 text-right">${money(v)}</td></tr>`;
-    const section = (title, cls, list, total) => head(title, cls)
+    const section = (title, cls, list, total, totalCls) => head(title, cls)
         + (list.length ? list.map(([n, v]) => line(safe(n), v)).join('') : line('কোনো এন্ট্রি নেই', 0, 'text-slate-500'))
-        + line('মোট', total, 'font-bold bg-slate-100');
-    // তহবিল সংক্ষেপ: নির্বাচিত মাধ্যমগুলোর আগের স্থিতি, পরিবর্তন, মোট স্থিতি
+        + line('মোট', total, 'font-bold ' + totalCls);
+    thead.innerHTML = '';
+    body.innerHTML = section('জমার খাত', 'bg-emerald-50 text-emerald-800', k.inc, k.incTotal, 'bg-emerald-100 text-emerald-900')
+        + '<tr aria-hidden="true"><td colspan="4" style="height:14px"></td></tr>'
+        + section('খরচের খাত', 'bg-rose-50 text-rose-800', k.exp, k.expTotal, 'bg-rose-100 text-rose-900');
+    document.getElementById('st-bar').classList.add('hidden');
+
+    // বিস্তারিত: জমা, খরচ, অগ্রিম, ট্রান্সফার (আলাদা কার্ড)
+    const rows = stEntries();
+    let inc = 0, exp = 0, adv = 0, trf = 0;
+    rows.forEach(t => {
+        if (t.isTr) return;
+        if (t.type === 'income') inc += Number(t.amount || 0);
+        else { exp += Number(t.amount || 0); if (t.isAdvance) adv += Number(t.amount || 0); }
+    });
+    (db.transactions || []).filter(t => t.type === 'transfer' && stIn(from, to, t.date)).forEach(t => trf += Number(t.amount || 0));
+    const det = document.getElementById('st-detail');
+    // তহবিল সারসংক্ষেপ
     const prev = balCompute(from.slice(0, 8) + '00'), cur = balCompute(to);
     const fundOf = (b, type) => type === 'cash' ? b.cash : b.accounts.filter(a => a.type === type).reduce((x, a) => x + a.bal, 0);
     const funds = [['ক্যাশ', 'cash', sel.cash], ['ব্যাংক', 'bank', sel.bank], ['MFS', 'mfs', sel.mfs]]
         .filter(([, type, on]) => on && (type === 'cash' || (db.accounts || []).some(a => a.type === type)));
     let open = 0, close = 0;
-    const row = (label, o, c, cls) => `<tr class="border-b border-gray-200 ${cls || ''}"><td class="p-2">${label}</td><td class="p-2 text-right">${c - o >= 0 ? '+ ' : '- '}${toBn(Math.abs(c - o))}</td><td class="p-2 text-right">${money(o)}</td><td class="p-2 text-right font-bold">${money(c)}</td></tr>`;
+    const frow = (label, o, c, cls) => `<tr class="border-b border-gray-200 ${cls || ''}"><td class="p-2">${label}</td><td class="p-2 text-right">${c - o >= 0 ? '+ ' : '- '}${toBn(Math.abs(c - o))}</td><td class="p-2 text-right">${money(o)}</td><td class="p-2 text-right font-bold">${money(c)}</td></tr>`;
     const fundRows = funds.map(([label, type]) => {
         const o = fundOf(prev, type), c = fundOf(cur, type);
         open += o; close += c;
-        return row(label, o, c);
+        return frow(label, o, c);
     }).join('');
-    thead.innerHTML = '';
-    body.innerHTML = section('জমার খাত', 'bg-emerald-50 text-emerald-800', k.inc, k.incTotal)
-        + '<tr aria-hidden="true"><td colspan="4" style="height:14px"></td></tr>'
-        + section('খরচের খাত', 'bg-rose-50 text-rose-800', k.exp, k.expTotal);
-    // তহবিল সংক্ষেপ থাকে নিচের "বিস্তারিত" অংশে, সাদা-কালোয়
-    document.getElementById('st-detail').innerHTML = '<table class="w-full border-collapse bg-white text-black" style="font-size:11px">'
-        + '<tr class="border-b border-gray-400 font-bold"><td class="p-2">তহবিল</td><td class="p-2 text-right">পরিবর্তন</td><td class="p-2 text-right">আগের স্থিতি</td><td class="p-2 text-right">মোট স্থিতি</td></tr>'
-        + fundRows + row('সর্বমোট', open, close, 'font-bold') + '</table>';
+    det.innerHTML = `
+        <div class="text-sm font-bold text-slate-900">বিস্তারিত</div>
+        <table class="w-full border-collapse" style="font-size:12px">
+            <tr class="border-b border-gray-200"><td class="p-2">জমা</td><td class="p-2 text-right font-bold text-emerald-800">৳ ${toBn(inc)}</td></tr>
+            <tr class="border-b border-gray-200"><td class="p-2">খরচ</td><td class="p-2 text-right font-bold text-rose-800">৳ ${toBn(exp)}</td></tr>
+            <tr class="border-b border-gray-200"><td class="p-2">অগ্রিম</td><td class="p-2 text-right font-bold">৳ ${toBn(adv)}</td></tr>
+            <tr><td class="p-2">ট্রান্সফার</td><td class="p-2 text-right font-bold">৳ ${toBn(trf)}</td></tr>
+        </table>
+        <div class="text-sm font-bold text-slate-900 pt-1">তহবিল সারসংক্ষেপ</div>
+        <table class="w-full border-collapse" style="font-size:11px">
+            <tr class="border-b border-gray-400 font-bold"><td class="p-2">তহবিল</td><td class="p-2 text-right">পরিবর্তন</td><td class="p-2 text-right">আগের স্থিতি</td><td class="p-2 text-right">মোট স্থিতি</td></tr>
+            ${fundRows}
+            ${frow('সর্বমোট', open, close, 'font-bold')}
+        </table>`;
+    det.classList.remove('hidden');
 }
-
-
 function stRenderEntries(rows, body, step, sel) {
     const trMap = new Map();
     rows.forEach(t => {
@@ -4614,24 +4626,13 @@ document.addEventListener('DOMContentLoaded', () => { stFromSelects(); });
 function seMsg(text, bad) { const el = document.getElementById('se-msg'); el.textContent = text; el.className = 'text-[12px] ' + (bad ? 'text-red-700' : 'text-emerald-700'); el.classList.remove('hidden'); }
 function seFill() {
     const s = db.settings || {};
-    document.getElementById('se-mosque').value = s.mosqueName || '';
-    document.getElementById('se-address').value = s.address || '';
-    document.getElementById('se-mobile').value = s.mobile || '';
-    document.getElementById('se-cutoff').value = s.cutoffDate || '';
     document.getElementById('se-cash-opening').value = s.openingCash ? toBn(s.openingCash) : '';
 }
 function seSave() {
-    const name = document.getElementById('se-mosque').value.trim();
-    if (!name) { seMsg('মসজিদের নাম লিখুন।', true); return; }
     db.settings = Object.assign({}, db.settings, {
-        mosqueName: name,
-        address: document.getElementById('se-address').value.trim(),
-        mobile: document.getElementById('se-mobile').value.trim(),
-        cutoffDate: document.getElementById('se-cutoff').value || '',   // empty = no cut-off
         openingCash: parseFloat(fromBn(document.getElementById('se-cash-opening').value.trim()) || '0') || 0,
     });
     saveDB();
-    document.getElementById('header-mosque-name').textContent = db.settings.mosqueName;
     appShowAnim('সেভ হয়েছে।', 'success');
     seMsg('সেটিংস সেভ হয়েছে।', false);
 }
@@ -5125,7 +5126,6 @@ function attCardHTML(a, ownerId, inside) {
             <button type="button" onclick="vnTogglePlay('${id}', this)" aria-label="চালু / বন্ধ" class="w-8 h-8 shrink-0 rounded-full bg-white text-slate-800 shadow-sm flex items-center justify-center">${ATT_ICON.play}</button>
             <span data-vn-time="${id}" class="text-sm font-bold text-slate-800 tabular-nums shrink-0">০:০০</span>
             <div data-vn-wave="${id}" class="note-wave paused flex-1 min-w-0"><i style="animation-delay:0.00s"></i><i style="animation-delay:0.15s"></i><i style="animation-delay:0.30s"></i><i style="animation-delay:0.10s"></i><i style="animation-delay:0.25s"></i><i style="animation-delay:0.05s"></i><i style="animation-delay:0.20s"></i><i style="animation-delay:0.35s"></i><i style="animation-delay:0.12s"></i><i style="animation-delay:0.28s"></i><i style="animation-delay:0.18s"></i><i style="animation-delay:0.08s"></i><i style="animation-delay:0.22s"></i><i style="animation-delay:0.02s"></i><i style="animation-delay:0.32s"></i><i style="animation-delay:0.14s"></i></div>
-            <button type="button" onclick="${ren}" aria-label="নাম বদলান" class="shrink-0 w-8 h-8 rounded-lg text-slate-700 hover:bg-white flex items-center justify-center">${ATT_ICON.edit}</button>
             ${trash}
         </div>`;
     }
@@ -5133,14 +5133,12 @@ function attCardHTML(a, ownerId, inside) {
         return `<div class="flex items-center gap-2.5 bg-white border border-slate-200 rounded-xl px-2.5 py-2">
             <button type="button" onclick="attPreview('${id}')" aria-label="বড় করে দেখুন" class="w-14 h-14 shrink-0 rounded-lg overflow-hidden bg-slate-100 flex items-center justify-center"><img data-thumb="${id}" alt="" class="w-full h-full object-cover"></button>
             <span class="flex-1 min-w-0 truncate text-[13px] text-slate-800 font-medium">${name}</span>
-            <button type="button" onclick="${ren}" aria-label="নাম বদলান" class="shrink-0 w-8 h-8 rounded-lg text-slate-700 hover:bg-slate-100 flex items-center justify-center">${ATT_ICON.edit}</button>
             ${trash}
         </div>`;
     }
     return `<div class="flex items-center gap-2.5 bg-white border border-slate-200 rounded-xl px-2.5 py-2">
         <span class="w-10 h-10 shrink-0 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center">${ATT_ICON.file}</span>
         <span class="flex-1 min-w-0 truncate text-[13px] text-slate-800 font-medium">${name}</span>
-        <button type="button" onclick="${ren}" aria-label="নাম বদলান" class="shrink-0 w-8 h-8 rounded-lg text-slate-700 hover:bg-slate-100 flex items-center justify-center">${ATT_ICON.edit}</button>
         ${trash}
     </div>`;
 }
