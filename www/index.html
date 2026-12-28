@@ -1304,17 +1304,28 @@
             <input id="note-attach-input" type="file" multiple class="hidden" onchange="noteAttachPicked(this)">
             <div id="note-attach-list" class="hidden space-y-1.5"></div>
 
-            <div class="grid grid-cols-3 gap-2">
+            <div id="note-tools-row" class="grid grid-cols-3 gap-2">
                 <button type="button" onclick="noteAttachTrigger()" class="bg-slate-50 hover:bg-slate-100 active:scale-[0.98] text-slate-700 border border-slate-200 py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all">📎 সংযুক্তি</button>
                 <button type="button" id="note-rec-btn" onclick="noteToggleRecord()" class="bg-rose-50 hover:bg-rose-100 active:scale-[0.98] text-rose-700 border border-rose-200 py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all">🎙️ রেকর্ড</button>
                 <button type="button" id="note-voice-btn" onclick="aiVoice()" class="bg-sky-50 hover:bg-sky-100 active:scale-[0.98] text-sky-800 border border-sky-200 py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all">🗣️ ভয়েস টাইপ</button>
             </div>
 
-            <div class="flex items-stretch gap-2.5 pt-1">
+            <div id="note-action-row" class="flex items-stretch gap-2.5 pt-1">
                 <button type="button" onclick="noteAiEntry()" class="w-[38%] shrink-0 bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] text-white py-3 px-2 rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all">✨ এআই এন্ট্রি</button>
                 <button type="button" onclick="noteSave()" id="note-save-btn" class="flex-1 bg-amber-600 hover:bg-amber-700 active:scale-[0.99] text-white py-3 px-3 rounded-xl text-sm font-bold shadow-sm transition-all">নোট সেভ রাখুন</button>
             </div>
-<div id="note-rec-bar" class="hidden flex items-center justify-between gap-2 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2.5"><button type="button" onclick="noteCancelRecord()" class="text-rose-700 font-bold text-lg">🗑</button><span class="text-rose-700 font-bold text-sm">● রেকর্ড চলছে</span><span id="note-rec-time" class="text-sm font-bold text-slate-800">0:00</span><button type="button" onclick="noteStopRecord()" class="w-10 h-10 rounded-full bg-rose-600 text-white font-bold">■</button></div>
+<style>@keyframes noteBlink{0%,100%{opacity:1}50%{opacity:.15}} .note-rec-dot{animation:noteBlink 1.4s ease-in-out infinite} .note-rec-dot.paused{animation:none;opacity:.35}</style>
+        <div id="note-rec-bar" class="hidden bg-rose-50 border border-rose-200 rounded-xl px-3 py-2.5">
+            <div class="flex items-center justify-between gap-2">
+                <button type="button" onclick="noteCancelRecord()" aria-label="মুছে ফেলুন" class="w-9 h-9 shrink-0 rounded-lg text-rose-700 hover:bg-rose-100 flex items-center justify-center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>
+                <div class="flex items-center gap-2 flex-1 justify-center">
+                    <span id="note-rec-dot" class="note-rec-dot w-3 h-3 rounded-full bg-rose-600"></span>
+                    <span id="note-rec-time" class="text-sm font-bold text-slate-800 tabular-nums">০:০০</span>
+                </div>
+                <button type="button" onclick="noteTogglePause()" id="note-pause-btn" aria-label="পজ / চালু" class="w-9 h-9 shrink-0 rounded-lg text-slate-800 hover:bg-rose-100 flex items-center justify-center"><svg id="note-pause-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+            </div>
+            <button type="button" onclick="noteRecSave()" class="mt-2.5 w-full bg-amber-600 hover:bg-amber-700 active:scale-[0.99] text-white py-2.5 rounded-xl text-sm font-bold shadow-sm transition-all">সেভ</button>
+        </div>
             <div id="note-msg" class="text-[12px] hidden"></div>
         </div>
 
@@ -5130,9 +5141,45 @@ function noteStopRecord() { if (noteRecorder && noteRecorder.state === 'recordin
 function noteCancelRecord() { noteAudioChunks = []; if (noteRecorder && noteRecorder.state === 'recording') { noteRecorder.onstop = null; noteRecorder.stop(); } noteRecReset(); }
 function noteRecReset() {
     clearInterval(noteRecTimer); noteRecTimer = null;
+    noteRecElapsed = 0; noteRecSaveRequested = false;
     document.getElementById('note-rec-bar').classList.add('hidden');
-    document.getElementById('note-rec-btn').parentElement.classList.remove('hidden');
-    document.getElementById('note-rec-time').textContent = '0:00';
+    document.getElementById('note-tools-row').classList.remove('hidden');
+    document.getElementById('note-action-row').classList.remove('hidden');
+    document.getElementById('note-rec-time').textContent = toBn('0:00');
+    noteSetPauseUi(false);
+}
+let noteRecElapsed = 0, noteRecSaveRequested = false;
+function noteRecTick() {
+    const running = noteRecorder && noteRecorder.state === 'recording';
+    const ms = noteRecElapsed + (running ? Date.now() - noteRecStart : 0);
+    const sec = Math.floor(ms / 1000);
+    document.getElementById('note-rec-time').textContent = toBn(Math.floor(sec / 60)) + ':' + toBn(String(sec % 60).padStart(2, '0'));
+}
+function noteSetPauseUi(paused) {
+    const icon = document.getElementById('note-pause-icon');
+    const dot = document.getElementById('note-rec-dot');
+    if (icon) icon.innerHTML = paused
+        ? '<path d="M7 5v14l12-7z"/>'
+        : '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>';
+    if (dot) dot.classList.toggle('paused', !!paused);
+}
+function noteTogglePause() {
+    if (!noteRecorder) return;
+    if (noteRecorder.state === 'recording') {
+        noteRecorder.pause();
+        noteRecElapsed += Date.now() - noteRecStart;
+        noteSetPauseUi(true);
+        noteRecTick();
+    } else if (noteRecorder.state === 'paused') {
+        noteRecorder.resume();
+        noteRecStart = Date.now();
+        noteSetPauseUi(false);
+    }
+}
+function noteRecSave() {
+    if (!noteRecorder || noteRecorder.state === 'inactive') return;
+    noteRecSaveRequested = true;
+    noteRecorder.stop();
 }
 async function noteToggleRecord() {
     const btn = document.getElementById('note-rec-btn');
@@ -5154,19 +5201,30 @@ async function noteToggleRecord() {
             const blob = new Blob(noteAudioChunks, { type: noteRecorder.mimeType || 'audio/webm' });
             noteAudioChunks = [];
             noteRecorder = null;
-            noteRecReset();
             const id = 'rec_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+            const when = new Date().toLocaleString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(/[\/:,]/g, '-').replace(/\s+/g, ' ');
             vnPut(id, blob).then(() => {
-                noteDraftAttachments.push({ id, name: 'ভয়েস-রেকর্ড-' + new Date().toLocaleTimeString('en-GB').replace(/:/g, '-') + '.webm', type: blob.type || 'audio/webm', size: blob.size, local: true });
+                noteDraftAttachments.push({ id, name: 'ভয়েস রেকর্ড ' + when + '.webm', type: blob.type || 'audio/webm', size: blob.size, local: true });
                 noteRenderDraftAttachments();
-                noteMsg('ভয়েস রেকর্ড যুক্ত হয়েছে। নোট সেভ রাখুন চাপলে সংরক্ষিত হবে।', false);
-            }).catch(() => noteMsg('রেকর্ড সেভ করা যায়নি।', true));
+                if (noteRecSaveRequested) {
+                    noteRecSaveRequested = false;
+                    noteEditingId = '';
+                    noteSave();
+                }
+                noteRecReset();
+            }).catch(() => { noteRecReset(); noteMsg('রেকর্ড সেভ করা যায়নি।', true); });
         };
         noteRecorder.start();
+        noteRecElapsed = 0;
         noteRecStart = Date.now();
-        document.getElementById('note-rec-btn').parentElement.classList.add('hidden');
+        noteRecSaveRequested = false;
+        document.getElementById('note-tools-row').classList.add('hidden');
+        document.getElementById('note-action-row').classList.add('hidden');
         document.getElementById('note-rec-bar').classList.remove('hidden');
-        noteRecTimer = setInterval(() => { const s = Math.floor((Date.now() - noteRecStart) / 1000); document.getElementById('note-rec-time').textContent = toBn(Math.floor(s / 60)) + ':' + toBn(String(s % 60).padStart(2, '0')); }, 250);
+        noteSetPauseUi(false);
+        clearInterval(noteRecTimer);
+        noteRecTimer = setInterval(noteRecTick, 250);
+        noteRecTick();
         if (false) { btn.textContent = 'রেকর্ড বন্ধ করুন'; btn.classList.remove('bg-rose-50', 'text-rose-700'); btn.classList.add('bg-rose-600', 'text-white'); }
         noteMsg('ভয়েস রেকর্ড চলছে...', false);
     } catch (_) {
