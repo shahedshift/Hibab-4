@@ -5352,7 +5352,6 @@ function noteSave() {
             n.attachments = noteDraftAttachments.slice();
             n.updatedAt = new Date().toISOString();
         }
-        noteMsg('নোট আপডেট হয়েছে।', false);
     } else {
         db.roughNotes.push({
             id: 'note_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
@@ -5360,7 +5359,6 @@ function noteSave() {
             attachments: noteDraftAttachments.slice(),
             createdAt: new Date().toISOString()
         });
-        noteMsg('নোট সেভ রাখুন সম্পন্ন হয়েছে।', false);
     }
     noteEditingId = '';
     noteDraftAttachments = [];
