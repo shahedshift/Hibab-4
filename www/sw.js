@@ -1,5 +1,5 @@
 // অফলাইন সহায়ক: অ্যাপের ফাইলগুলো একবার নামিয়ে ফোনে/কম্পিউটারে সংরক্ষণ করে রাখে
-const VERSION = 'hibab-v1';
+const VERSION = 'hibab-v2';
 
 // প্রথমবার খোলার সময় যে ফাইলগুলো সংরক্ষণ হবে (ফোল্ডারের পথ অনুযায়ী)
 const CORE = [
@@ -60,17 +60,17 @@ self.addEventListener('fetch', (event) => {
 
   // ফন্ট, স্টাইল, লাইব্রেরি ও ছবি: আগে সংরক্ষিত কপি, না থাকলে ইন্টারনেট থেকে নিয়ে সংরক্ষণ
   if (STATIC.test(url.pathname)) {
+    // আগে ইন্টারনেট থেকে নতুন কপি, না পেলে সংরক্ষিত কপি (পুরোনো স্টাইল যাতে না থাকে)
     event.respondWith(
-      caches.match(req).then((hit) => {
-        if (hit) return hit;
-        return fetch(req).then((res) => {
+      fetch(req)
+        .then((res) => {
           if (res.ok || res.type === 'opaque') {
             const copy = res.clone();
             caches.open(VERSION).then((c) => c.put(req, copy));
           }
           return res;
-        });
-      })
+        })
+        .catch(() => caches.match(req))
     );
   }
 });
