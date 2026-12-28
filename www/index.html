@@ -5099,19 +5099,127 @@ function noteRemoveDraftAttachment(attId) {
     noteDraftAttachments = noteDraftAttachments.filter(a => a.id !== attId);
     noteRenderDraftAttachments();
 }
+const ATT_ICON = {
+    edit: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+    trash: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
+    play: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5v14l12-7z"/></svg>',
+    pause: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
+    file: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>'
+};
+function attEsc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+function attKind(a) {
+    const t = String(a.type || '');
+    if (t.startsWith('audio') || /^rec_/.test(a.id || '')) return 'voice';
+    if (t.startsWith('image')) return 'image';
+    return 'file';
+}
+function attCardHTML(a, ownerId) {
+    const kind = attKind(a), id = attEsc(a.id), name = attEsc(a.name || 'সংযুক্তি');
+    const own = attEsc(ownerId || '');
+    const del = ownerId ? `attRemoveSaved('${own}','${id}')` : `noteRemoveDraftAttachment('${id}')`;
+    const ren = `attRename('${own}','${id}')`;
+    const trash = `<button type="button" onclick="${del}" aria-label="মুছুন" class="shrink-0 w-8 h-8 rounded-lg text-rose-700 hover:bg-rose-100 flex items-center justify-center">${ATT_ICON.trash}</button>`;
+    if (kind === 'voice') {
+        return `<div class="flex items-center gap-2.5 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
+            <button type="button" onclick="vnTogglePlay('${id}', this)" aria-label="চালু / বন্ধ" class="w-8 h-8 shrink-0 rounded-full bg-white text-slate-800 shadow-sm flex items-center justify-center">${ATT_ICON.play}</button>
+            <span data-vn-time="${id}" class="text-sm font-bold text-slate-800 tabular-nums">০:০০</span>
+            <span class="flex-1"></span>${trash}
+        </div>`;
+    }
+    if (kind === 'image') {
+        return `<div class="flex items-center gap-2.5 bg-white border border-slate-200 rounded-xl px-2.5 py-2">
+            <button type="button" onclick="attPreview('${id}')" aria-label="বড় করে দেখুন" class="w-14 h-14 shrink-0 rounded-lg overflow-hidden bg-slate-100 flex items-center justify-center"><img data-thumb="${id}" alt="" class="w-full h-full object-cover"></button>
+            <span class="flex-1 min-w-0 truncate text-[13px] text-slate-800 font-medium">${name}</span>
+            <button type="button" onclick="${ren}" aria-label="নাম বদলান" class="shrink-0 w-8 h-8 rounded-lg text-slate-700 hover:bg-slate-100 flex items-center justify-center">${ATT_ICON.edit}</button>
+            ${trash}
+        </div>`;
+    }
+    return `<div class="flex items-center gap-2.5 bg-white border border-slate-200 rounded-xl px-2.5 py-2">
+        <span class="w-10 h-10 shrink-0 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center">${ATT_ICON.file}</span>
+        <span class="flex-1 min-w-0 truncate text-[13px] text-slate-800 font-medium">${name}</span>
+        <button type="button" onclick="${ren}" aria-label="নাম বদলান" class="shrink-0 w-8 h-8 rounded-lg text-slate-700 hover:bg-slate-100 flex items-center justify-center">${ATT_ICON.edit}</button>
+        ${trash}
+    </div>`;
+}
+function findAttachment(attId) {
+    const d = noteDraftAttachments.find(x => x.id === attId);
+    if (d) return d;
+    for (const n of (db.roughNotes || [])) {
+        const f = (n.attachments || []).find(x => x.id === attId);
+        if (f) return f;
+    }
+    return null;
+}
+async function attBlobUrl(a) {
+    if (a.dataUrl) return a.dataUrl;
+    const blob = await vnGet(a.id);
+    return blob ? URL.createObjectURL(blob) : '';
+}
+async function attFillThumbs(root) {
+    const imgs = (root || document).querySelectorAll('img[data-thumb]');
+    for (const img of imgs) {
+        const a = findAttachment(img.getAttribute('data-thumb'));
+        if (!a) continue;
+        const url = await attBlobUrl(a).catch(() => '');
+        if (url) img.src = url;
+    }
+}
+async function attPreview(attId) {
+    const a = findAttachment(attId);
+    if (!a) return;
+    const url = await attBlobUrl(a).catch(() => '');
+    if (!url) { noteMsg('ছবিটি এই ফোনে পাওয়া যায়নি।', true); return; }
+    let ov = document.getElementById('att-preview');
+    if (!ov) {
+        ov = document.createElement('div');
+        ov.id = 'att-preview';
+        ov.style.cssText = 'position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;padding:16px;cursor:zoom-out';
+        ov.innerHTML = '<img alt="" style="max-width:100%;max-height:90vh;object-fit:contain;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.5)">';
+        ov.addEventListener('click', () => { ov.style.display = 'none'; });
+        document.body.appendChild(ov);
+    }
+    ov.querySelector('img').src = url;
+    ov.style.display = 'flex';
+}
+const vnPlayers = {};
+async function vnTogglePlay(id, btn) {
+    let p = vnPlayers[id];
+    if (p && !p.paused) { p.pause(); if (btn) btn.innerHTML = ATT_ICON.play; return; }
+    if (!p) {
+        const blob = await vnGet(id);
+        if (!blob) { noteMsg('এই রেকর্ডটি এই ফোনে পাওয়া যায়নি।', true); return; }
+        p = new Audio(URL.createObjectURL(blob));
+        vnPlayers[id] = p;
+        const tEl = () => document.querySelector(`[data-vn-time="${id}"]`);
+        const fmt = sec => { sec = Math.max(0, Math.floor(sec || 0)); return toBn(Math.floor(sec / 60)) + ':' + toBn(String(sec % 60).padStart(2, '0')); };
+        p.addEventListener('timeupdate', () => { const t = tEl(); if (t) t.textContent = fmt(p.currentTime); });
+        p.addEventListener('loadedmetadata', () => { const t = tEl(); if (t && p.paused) t.textContent = fmt(p.duration); });
+        p.addEventListener('ended', () => { p.currentTime = 0; const t = tEl(); if (t) t.textContent = fmt(p.duration); if (btn) btn.innerHTML = ATT_ICON.play; });
+    }
+    await p.play();
+    if (btn) btn.innerHTML = ATT_ICON.pause;
+}
+function attRename(ownerId, attId) {
+    const a = findAttachment(attId);
+    if (!a) return;
+    const next = window.prompt('নতুন নাম লিখুন', a.name || '');
+    if (next == null || !next.trim()) return;
+    a.name = next.trim();
+    if (ownerId) { saveDB(); noteRender(); } else { noteRenderDraftAttachments(); }
+}
+function attRemoveSaved(noteId, attId) {
+    if (!confirm('এই সংযুক্তি মুছবেন?')) return;
+    const n = (db.roughNotes || []).find(x => x.id === noteId);
+    if (n) n.attachments = (n.attachments || []).filter(x => x.id !== attId);
+    saveDB(); noteRender();
+}
 function noteRenderDraftAttachments() {
     const box = document.getElementById('note-attach-list');
     if (!box) return;
-    if (!noteDraftAttachments.length) {
-        box.classList.add('hidden');
-        box.innerHTML = '';
-        return;
-    }
+    if (!noteDraftAttachments.length) { box.classList.add('hidden'); box.innerHTML = ''; return; }
     box.classList.remove('hidden');
-    box.innerHTML = noteDraftAttachments.map(a => `<div class="flex items-center justify-between gap-2 text-[11px] bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">
-        <span class="truncate text-slate-700 font-medium">${a.name.replace(/</g, '&lt;')}</span>
-        <button type="button" onclick="noteRemoveDraftAttachment('${a.id}')" class="text-rose-700 font-bold shrink-0">বাদ</button>
-    </div>`).join('');
+    box.innerHTML = noteDraftAttachments.map(a => attCardHTML(a, '')).join('');
+    attFillThumbs(box);
 }
 // ফোনের ভেতরে (IndexedDB) রেকর্ড রাখা হয়; ক্লাউডে যায় না
 const VN_DB = 'hisab_note_clips';
@@ -5291,18 +5399,17 @@ function noteRender() {
     if (!list.length) { box.innerHTML = '<div class="text-[12px] text-slate-500">এখনও কোনো নোট নেই।</div>'; return; }
     box.innerHTML = list.map(n => {
         const atts = Array.isArray(n.attachments) ? n.attachments : [];
-        const attHtml = atts.length
-            ? `<div class="flex flex-wrap gap-1.5 pt-1">${atts.map(a => a.local ? `<button type="button" onclick="vnPlay('${a.id}')" class="text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-bold">▶ ${String(a.name || '').replace(/</g, '&lt;')}</button>` : `<a href="${a.dataUrl}" download="${(a.name || 'file').replace(/"/g, '')}" class="text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 truncate max-w-[200px]">📎 ${(a.name || 'সংযুক্তি').replace(/</g, '&lt;')}</a>`).join('')}</div>`
-            : '';
-        return `<div class="border border-gray-200 rounded-lg p-2.5 space-y-1.5">
-            <div class="text-[12px] whitespace-pre-wrap text-slate-800">${String(n.text || '').replace(/</g, '&lt;')}</div>
-            ${attHtml}
-            <div class="flex gap-2 justify-end">
-                <button type="button" onclick="noteEdit('${n.id}')" class="text-[11px] px-2 py-1 rounded bg-orange-100 text-orange-800 font-bold">এডিট</button>
-                <button type="button" onclick="noteDelete('${n.id}')" class="text-[11px] px-2 py-1 rounded bg-rose-100 text-rose-700 font-bold">মুছুন</button>
+        const id = attEsc(n.id);
+        return `<div class="border border-slate-200 rounded-xl p-3 space-y-2 bg-white">
+            <div class="flex items-start gap-2">
+                <div class="flex-1 min-w-0 text-[13px] whitespace-pre-wrap text-slate-800 leading-relaxed">${attEsc(n.text || '')}</div>
+                <button type="button" onclick="noteEdit('${id}')" aria-label="এডিট" class="shrink-0 w-8 h-8 rounded-lg text-orange-700 hover:bg-orange-50 flex items-center justify-center">${ATT_ICON.edit}</button>
+                <button type="button" onclick="noteDelete('${id}')" aria-label="নোট মুছুন" class="shrink-0 w-8 h-8 rounded-lg text-rose-700 hover:bg-rose-50 flex items-center justify-center">${ATT_ICON.trash}</button>
             </div>
+            ${atts.length ? `<div class="space-y-1.5">${atts.map(a => attCardHTML(a, n.id)).join('')}</div>` : ''}
         </div>`;
     }).join('');
+    attFillThumbs(box);
 }
 // Unified AI entry button: organize note text and fill into the appropriate entry form (income/expense) without auto-saving.
 async function noteAiEntry() {
