@@ -1784,14 +1784,20 @@ function renderAll() {
         }
       }
       const pdfBlob = pdf.output('blob');
-      const pdfFile = new File([pdfBlob], filename, { type: 'application/pdf' });
-      if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
-        try { await navigator.share({ files: [pdfFile], title: filename }); return; } catch (err) { if (err && err.name === 'AbortError') return; }
+      let native = false;
+      try { native = !!(window.parent && window.parent.Capacitor && window.parent.Capacitor.Plugins && window.parent.Capacitor.Plugins.Filesystem); } catch (e) { native = false; }
+      if (native) {
+        const reader = new FileReader();
+        reader.onload = () => window.parent.postMessage({ type: 'pdf-open', name: filename, dataUrl: reader.result }, '*');
+        reader.readAsDataURL(pdfBlob);
+        return;
       }
-      // ফোনের ওয়েবভিউ ফাইল সেভ করতে না পারলে অ্যাপকে PDF খুলতে বলা হয়
-      const reader = new FileReader();
-      reader.onload = () => window.parent.postMessage({ type: 'pdf-open', name: filename, dataUrl: reader.result }, '*');
-      reader.readAsDataURL(pdfBlob);
+      // কম্পিউটার ও সাধারণ ব্রাউজারে সরাসরি ডাউনলোড (ডিফল্ট: Downloads ফোল্ডার)
+      const url = URL.createObjectURL(pdfBlob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click();
+      setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 2000);
     }).catch(err => alert('PDF তৈরিতে সমস্যা হয়েছে: ' + (err && err.message ? err.message : err)))
       .finally(() => host.remove());
   }
