@@ -1251,7 +1251,7 @@
                         <button type="button" onclick="stToggleDetail()" class="px-2.5 py-1 rounded-lg bg-white border border-gray-200">▼ বিস্তারিত</button>
                     </div>
                 </div>
-                <div id="st-detail" class="hidden bg-white rounded-2xl shadow-sm border border-gray-200 p-4 text-xs text-slate-700 space-y-3"></div>
+                <div id="st-detail" class="hidden bg-slate-100 rounded-2xl border border-gray-200 p-4 text-xs text-slate-700 space-y-3"></div>
                 <div id="st-edit" class="hidden bg-white p-4 rounded-2xl shadow-sm border border-gray-200 space-y-2"></div>
             </div>
         </section>
@@ -4281,7 +4281,7 @@ function stRender() {
     const totalsText = () => `জমা: ৳ ${toBn(inc)} • খরচ: ৳ ${toBn(exp)} • অগ্রিম: ৳ ${toBn(adv)} • ট্রান্সফার: ৳ ${toBn(trf)}`;
     if (isGroup) {
         stRenderKhat(sel, from, to);
-        document.getElementById('st-totals').textContent = totalsText();
+        document.getElementById('st-totals').textContent = '';
         return;
     }
 
@@ -4438,10 +4438,9 @@ function stRenderKhat(sel, from, to) {
         + (list.length ? list.map(([n, v]) => line(safe(n), v)).join('') : line('কোনো এন্ট্রি নেই', 0, 'text-slate-500'))
         + line('মোট', total, 'font-bold ' + totalCls);
     thead.innerHTML = '';
-    body.innerHTML = section('জমার খাত', 'bg-emerald-50 text-emerald-800', k.inc, k.incTotal, 'bg-emerald-100 text-emerald-900')
+    body.innerHTML = section('জমার খাত', 'bg-emerald-200 text-emerald-900', k.inc, k.incTotal, 'bg-emerald-100 text-emerald-900')
         + '<tr aria-hidden="true"><td colspan="4" style="height:14px"></td></tr>'
-        + section('খরচের খাত', 'bg-rose-50 text-rose-800', k.exp, k.expTotal, 'bg-rose-100 text-rose-900');
-    document.getElementById('st-bar').classList.add('hidden');
+        + section('খরচের খাত', 'bg-rose-200 text-rose-900', k.exp, k.expTotal, 'bg-rose-100 text-rose-900');
 
     // বিস্তারিত: জমা, খরচ, অগ্রিম, ট্রান্সফার (আলাদা কার্ড)
     const rows = stEntries();
@@ -4453,32 +4452,26 @@ function stRenderKhat(sel, from, to) {
     });
     (db.transactions || []).filter(t => t.type === 'transfer' && stIn(from, to, t.date)).forEach(t => trf += Number(t.amount || 0));
     const det = document.getElementById('st-detail');
-    // তহবিল সারসংক্ষেপ
     const prev = balCompute(from.slice(0, 8) + '00'), cur = balCompute(to);
     const fundOf = (b, type) => type === 'cash' ? b.cash : b.accounts.filter(a => a.type === type).reduce((x, a) => x + a.bal, 0);
     const funds = [['ক্যাশ', 'cash', sel.cash], ['ব্যাংক', 'bank', sel.bank], ['MFS', 'mfs', sel.mfs]]
         .filter(([, type, on]) => on && (type === 'cash' || (db.accounts || []).some(a => a.type === type)));
     let open = 0, close = 0;
-    const frow = (label, o, c, cls) => `<tr class="border-b border-gray-200 ${cls || ''}"><td class="p-2">${label}</td><td class="p-2 text-right">${c - o >= 0 ? '+ ' : '- '}${toBn(Math.abs(c - o))}</td><td class="p-2 text-right">${money(o)}</td><td class="p-2 text-right font-bold">${money(c)}</td></tr>`;
+    const frow = (label, o, c, cls) => `<tr class="border-b border-gray-300 ${cls || ''}"><td class="p-2">${label}</td><td class="p-2 text-right">${c - o >= 0 ? '+ ' : '- '}${toBn(Math.abs(c - o))}</td><td class="p-2 text-right">${money(o)}</td><td class="p-2 text-right font-bold">${money(c)}</td></tr>`;
     const fundRows = funds.map(([label, type]) => {
         const o = fundOf(prev, type), c = fundOf(cur, type);
         open += o; close += c;
         return frow(label, o, c);
     }).join('');
+    const oneLine = `জমা: ৳ ${toBn(inc)} • খরচ: ৳ ${toBn(exp)} • অগ্রিম: ৳ ${toBn(adv)} • ট্রান্সফার: ৳ ${toBn(trf)}`;
     det.innerHTML = `
-        <div class="text-sm font-bold text-slate-900">বিস্তারিত</div>
-        <table class="w-full border-collapse" style="font-size:12px">
-            <tr class="border-b border-gray-200"><td class="p-2">জমা</td><td class="p-2 text-right font-bold text-emerald-800">৳ ${toBn(inc)}</td></tr>
-            <tr class="border-b border-gray-200"><td class="p-2">খরচ</td><td class="p-2 text-right font-bold text-rose-800">৳ ${toBn(exp)}</td></tr>
-            <tr class="border-b border-gray-200"><td class="p-2">অগ্রিম</td><td class="p-2 text-right font-bold">৳ ${toBn(adv)}</td></tr>
-            <tr><td class="p-2">ট্রান্সফার</td><td class="p-2 text-right font-bold">৳ ${toBn(trf)}</td></tr>
-        </table>
-        <div class="text-sm font-bold text-slate-900 pt-1">তহবিল সারসংক্ষেপ</div>
-        <table class="w-full border-collapse" style="font-size:11px">
+        <div class="text-sm font-bold text-slate-900">তহবিল সারসংক্ষেপ</div>
+        <table class="w-full border-collapse bg-white rounded-lg" style="font-size:11px">
             <tr class="border-b border-gray-400 font-bold"><td class="p-2">তহবিল</td><td class="p-2 text-right">পরিবর্তন</td><td class="p-2 text-right">আগের স্থিতি</td><td class="p-2 text-right">মোট স্থিতি</td></tr>
             ${fundRows}
             ${frow('সর্বমোট', open, close, 'font-bold')}
-        </table>`;
+        </table>
+        <div class="text-[12px] font-bold text-slate-800 pt-1">${oneLine}</div>`;
     det.classList.remove('hidden');
 }
 function stRenderEntries(rows, body, step, sel) {
@@ -5183,6 +5176,19 @@ async function attPreview(attId) {
     ov.style.display = 'flex';
 }
 const vnPlayers = {};
+function vnDur(p) { return isFinite(p.duration) && p.duration > 0 ? p.duration : (p._dur || 0); }
+// মোবাইল ও কম্পিউটারে রেকর্ড করা ক্লিপের দৈর্ঘ্য শুরুতে অজানা থাকে; পুরো ক্লিপে গিয়ে তা ধরা হয়
+function vnFixDuration(p, done) {
+    if (isFinite(p.duration) && p.duration > 0) { p._dur = p.duration; done(); return; }
+    const onT = () => {
+        if (isFinite(p.duration) && p.duration > 0) {
+            p._dur = p.duration; p.currentTime = 0;
+            p.removeEventListener('timeupdate', onT); done();
+        }
+    };
+    p.addEventListener('timeupdate', onT);
+    p.currentTime = 1e101;
+}
 function vnWave(id, playing) {
     const w = document.querySelector(`[data-vn-wave="${id}"]`);
     if (w) w.classList.toggle('paused', !playing);
@@ -5197,9 +5203,13 @@ async function vnTogglePlay(id, btn) {
         vnPlayers[id] = p;
         const tEl = () => document.querySelector(`[data-vn-time="${id}"]`);
         const fmt = sec => { sec = Math.max(0, Math.floor(sec || 0)); return toBn(Math.floor(sec / 60)) + ':' + toBn(String(sec % 60).padStart(2, '0')); };
-        p.addEventListener('timeupdate', () => { const t = tEl(); if (t) t.textContent = fmt(p.currentTime); });
-        p.addEventListener('loadedmetadata', () => { const t = tEl(); if (t && p.paused) t.textContent = fmt(p.duration); });
-        p.addEventListener('ended', () => { p.currentTime = 0; const t = tEl(); if (t) t.textContent = fmt(p.duration); if (btn) btn.innerHTML = ATT_ICON.play; vnWave(id, false); });
+        const showTime = () => { const t = tEl(); if (!t) return; const tot = vnDur(p); t.textContent = p.paused && !p.currentTime ? fmt(tot) : fmt(p.currentTime) + ' / ' + fmt(tot); };
+        p.addEventListener('timeupdate', showTime);
+        p.addEventListener('durationchange', showTime);
+        p.addEventListener('loadedmetadata', showTime);
+        p.addEventListener('pause', showTime);
+        vnFixDuration(p, showTime);
+        p.addEventListener('ended', () => { p.currentTime = 0; showTime(); if (btn) btn.innerHTML = ATT_ICON.play; vnWave(id, false); });
     }
     await p.play();
     if (btn) btn.innerHTML = ATT_ICON.pause;
@@ -5351,7 +5361,8 @@ async function noteToggleRecord() {
     }
 }
 function noteSave() {
-    const text = document.getElementById('note-text').value.trim();
+    const typed = document.getElementById('note-text').value.trim();
+    const text = noteDraftAttachments.length ? '' : typed;
     if (!text && !noteDraftAttachments.length) { noteMsg('নোট বা সংযুক্তি খালি রাখা যাবে না।', true); return; }
     db.roughNotes = db.roughNotes || [];
     if (noteEditingId) {
