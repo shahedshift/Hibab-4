@@ -738,7 +738,7 @@ const defaultState = () => ({
     const a = S.qr1On !== false ? qrBoxHTML(S.qr) : '';
     const b = S.qrAuto !== false ? qrBoxHTML(S.qrDb) : '';
     if (!a && !b && !d) return '';
-    return `<div style="display:flex;gap:12px;flex:0 0 auto;align-items:flex-end;">${d}${a}${b}</div>`;
+    return `<div style="display:flex;gap:12px;width:100%;justify-content:space-between;align-items:flex-end;">${d}${a}<div style="margin-left:auto">${b}</div></div>`;
   }
   // দাতার লিংক ও কিউআর: ফুটারের বাম পাশে
 function donorBlockHTML() {
@@ -1177,11 +1177,14 @@ function footerHTML() {
   const cap = S.qr.caption ? `<div style="font-size:10px;line-height:14px;text-align:center;font-weight:700;color:#000;margin-top:2px;">${esc(S.qr.caption)}</div>` : '';
   return `<div class="qr-box" style="position:absolute;left:${left}px;top:${top}px;width:${size}px;z-index:2;"><img src="${S.qr.src}" alt="কিউআর কোড" style="display:block;width:${size}px;height:${size}px;">${cap}</div>`;
 }
+document.addEventListener('change', function (e) {
+  if (e.target && e.target.id === 'qr-month') ACT.qrDb();
+});
 window.addEventListener('message', function (ev) {
   const d = ev.data || {};
   if (d.type === 'qr' && d.qr && S.qrAuto !== false) {
     snap();
-    S.qrDb = Object.assign({ src:'', url:'', w:1.3, dx:0, dy:0, caption:'' }, S.qrDb, d.qr, { source: 'db' });
+    S.qrDb = Object.assign({ w: (S.qrDb && S.qrDb.w) || 1.3, dx:0, dy:0, caption:'বিস্তারিত দেখতে স্ক্যান করুন' }, d.qr, { source: 'db' });
     renderAll();
   }
   if (d.type === 'qr-error') {
