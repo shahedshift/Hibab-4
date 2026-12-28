@@ -1314,17 +1314,17 @@
                 <button type="button" onclick="noteAiEntry()" class="w-[38%] shrink-0 bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] text-white py-3 px-2 rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all">✨ এআই এন্ট্রি</button>
                 <button type="button" onclick="noteSave()" id="note-save-btn" class="flex-1 bg-amber-600 hover:bg-amber-700 active:scale-[0.99] text-white py-3 px-3 rounded-xl text-sm font-bold shadow-sm transition-all">নোট সেভ রাখুন</button>
             </div>
-<style>@keyframes noteBlink{0%,100%{opacity:1}50%{opacity:.15}} .note-rec-dot{animation:noteBlink 1.4s ease-in-out infinite} .note-rec-dot.paused{animation:none;opacity:.35}</style>
-        <div id="note-rec-bar" class="hidden bg-rose-50 border border-rose-200 rounded-xl px-3 py-2.5">
-            <div class="flex items-center justify-between gap-2">
+<style>@keyframes noteBlink{0%,100%{opacity:1}50%{opacity:.15}} .note-rec-dot{animation:noteBlink 1.4s ease-in-out infinite} .note-rec-dot.paused{animation:none;opacity:.35}
+@keyframes noteWave{0%,100%{transform:scaleY(.25)}50%{transform:scaleY(1)}} .note-wave{display:flex;align-items:center;gap:3px;height:28px;flex:1;min-width:0;justify-content:center} .note-wave i{display:block;width:3px;height:100%;border-radius:2px;background:#e11d48;transform-origin:center;animation:noteWave .9s ease-in-out infinite} .note-wave.paused i{animation-play-state:paused}</style>
+        <div id="note-rec-bar" class="hidden bg-rose-50 border border-rose-200 rounded-xl px-2.5 py-2.5">
+            <div class="flex items-center gap-2">
                 <button type="button" onclick="noteCancelRecord()" aria-label="মুছে ফেলুন" class="w-9 h-9 shrink-0 rounded-lg text-rose-700 hover:bg-rose-100 flex items-center justify-center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>
-                <div class="flex items-center gap-2 flex-1 justify-center">
-                    <span id="note-rec-dot" class="note-rec-dot w-3 h-3 rounded-full bg-rose-600"></span>
-                    <span id="note-rec-time" class="text-sm font-bold text-slate-800 tabular-nums">০:০০</span>
-                </div>
+                <span id="note-rec-dot" class="note-rec-dot w-2.5 h-2.5 shrink-0 rounded-full bg-rose-600"></span>
+                <span id="note-rec-time" class="text-sm font-bold text-slate-800 tabular-nums shrink-0">০:০০</span>
+                <div id="note-wave" class="note-wave"><i style="animation-delay:0.00s"></i><i style="animation-delay:0.15s"></i><i style="animation-delay:0.30s"></i><i style="animation-delay:0.10s"></i><i style="animation-delay:0.25s"></i><i style="animation-delay:0.05s"></i><i style="animation-delay:0.20s"></i><i style="animation-delay:0.35s"></i><i style="animation-delay:0.12s"></i><i style="animation-delay:0.28s"></i><i style="animation-delay:0.18s"></i><i style="animation-delay:0.08s"></i></div>
                 <button type="button" onclick="noteTogglePause()" id="note-pause-btn" aria-label="পজ / চালু" class="w-9 h-9 shrink-0 rounded-lg text-slate-800 hover:bg-rose-100 flex items-center justify-center"><svg id="note-pause-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+                <button type="button" onclick="noteRecSave()" class="h-9 shrink-0 bg-amber-600 hover:bg-amber-700 active:scale-[0.98] text-white px-3.5 rounded-lg text-sm font-bold shadow-sm transition-all">সেভ</button>
             </div>
-            <button type="button" onclick="noteRecSave()" class="mt-2.5 w-full bg-amber-600 hover:bg-amber-700 active:scale-[0.99] text-white py-2.5 rounded-xl text-sm font-bold shadow-sm transition-all">সেভ</button>
         </div>
             <div id="note-msg" class="text-[12px] hidden"></div>
         </div>
@@ -5162,6 +5162,8 @@ function noteSetPauseUi(paused) {
         ? '<path d="M7 5v14l12-7z"/>'
         : '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>';
     if (dot) dot.classList.toggle('paused', !!paused);
+    const wave = document.getElementById('note-wave');
+    if (wave) wave.classList.toggle('paused', !!paused);
 }
 function noteTogglePause() {
     if (!noteRecorder) return;
