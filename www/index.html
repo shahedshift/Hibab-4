@@ -2627,7 +2627,10 @@ const MAIN_ONLY_SELECTORS = [
   '[onclick*="seSave"]', '[onclick*="ownerSave"]',
   '[onclick*="approveDelete"]', '[onclick*="rejectDelete"]', '[onclick*="trashRestore"]', '[onclick*="trashPurge"]'
 ];
+let __logSig = '';
 function roleUiApply() {
+  const sig = (db.activityLog || []).length + ':' + (db.delRequests || []).length + ':' + ((db.activityLog || [])[0] || {}).id;
+  if (sig !== __logSig) { __logSig = sig; if (typeof delReqRender === 'function') delReqRender(); }
   const main = isMainUser();
   MAIN_ONLY_SELECTORS.forEach(sel => {
     document.querySelectorAll(sel).forEach(el => {
@@ -2697,6 +2700,7 @@ function logDiffSave() {
     });
   }
   localStorage.setItem(LOG_SNAP_KEY, JSON.stringify(now));
+  if (typeof delReqRender === 'function') delReqRender();
 }
 
 // ---- পাতা সংঘাত: একই বই ও একই পাতা নম্বরে একাধিক এন্ট্রি (দুই ডিভাইসের অফলাইন এন্ট্রি) ----
@@ -5819,6 +5823,7 @@ document.addEventListener('DOMContentLoaded', () => { noteRender(); });
 <script>
 // Settings sub-tabs (সাধারণ / অ্যাকাউন্ট / ব্যাকআপ)
 function seTab(name) {
+    if (typeof delReqRender === 'function') delReqRender();
     document.querySelectorAll('[data-se]').forEach(el => el.classList.toggle('hidden', el.dataset.se !== name));
     ['general', 'accounts', 'backup'].forEach(k => {
         const b = document.getElementById('se-tab-' + k);
