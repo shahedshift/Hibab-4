@@ -2619,6 +2619,30 @@ function fbAllIds() {
 }
 
 
+// ---- ভূমিকা অনুযায়ী বাটন লুকানো: মূল অ্যাকাউন্ট ছাড়া বাকিরা যা করতে পারে না, সেগুলো দেখাবে না ----
+const MAIN_ONLY_SELECTORS = [
+  '[onclick*="bkDeleteBook"]', '[onclick*="bkDelKhat"]', '[onclick*="bkStageDelPage"]',
+  '[onclick*="bkCreateRange"]', '[onclick*="bkCreateSingle"]',
+  '[onclick*="acAdd("]', '[onclick*="acEditStart"]', '[onclick*="acDelete"]',
+  '[onclick*="seSave"]', '[onclick*="ownerSave"]'
+];
+function roleUiApply() {
+  const main = isMainUser();
+  MAIN_ONLY_SELECTORS.forEach(sel => {
+    document.querySelectorAll(sel).forEach(el => {
+      if (main) { if (el.dataset.roleHidden === '1') { el.style.display = ''; delete el.dataset.roleHidden; } }
+      else { if (el.style.display !== 'none') el.style.display = 'none'; el.dataset.roleHidden = '1'; }
+    });
+  });
+  // ফর্ম ইনপুট (অ্যাকাউন্ট ও রসিদ বই যোগ): মূল অ্যাকাউন্ট ছাড়া ব্যবহার করা যাবে না
+  ['ac-name', 'ac-type', 'ac-opening', 'se-cash-opening'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.disabled = !main;
+  });
+}
+setInterval(roleUiApply, 1500);
+roleUiApply();
+
 // ---- পাতা সংঘাত: একই বই ও একই পাতা নম্বরে একাধিক এন্ট্রি (দুই ডিভাইসের অফলাইন এন্ট্রি) ----
 // দুটো এন্ট্রিই রাখা হয়; কোনটি সঠিক তা ব্যবহারকারী ঠিক করেন
 function bkConflictGroups() {
