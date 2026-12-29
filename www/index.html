@@ -2619,6 +2619,240 @@ function fbAllIds() {
   return ids;
 }
 
+
+// ---- পাতা সংঘাত: একই বই ও একই পাতা নম্বরে একাধিক এন্ট্রি (দুই ডিভাইসের অফলাইন এন্ট্রি) ----
+// দুটো এন্ট্রিই রাখা হয়; কোনটি সঠিক তা ব্যবহারকারী ঠিক করেন
+function bkConflictGroups() {
+  const groups = new Map();
+  [['receiptEntries', 'receipt'], ['voucherEntries', 'voucher']].forEach(([key, kind]) => {
+    (db[key] || []).forEach(e => {
+      if (e.pageNo == null || e.bookId == null) return;
+      const k = kind + '|' + e.bookId + '|' + Number(e.pageNo);
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push({ key, e });
+    });
+  });
+  return [...groups.values()].filter(g => g.length > 1);
+}
+function conflictRefresh() {
+  let bar = document.getElementById('conflict-bar');
+  const groups = bkConflictGroups();
+  if (!groups.length && !editConflictCount()) { if (bar) bar.remove(); return; }
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'conflict-bar';
+    bar.style.cssText = 'position:fixed;left:0;right:0;bottom:72px;z-index:90;padding:8px 12px;background:#fef3c7;border-top:1px solid #f59e0b;display:flex;align-items:center;gap:10px;font-size:13px;color:#78350f';
+    document.body.appendChild(bar);
+  }
+  const n = groups.length + editConflictCount();
+  bar.innerHTML = `<span style="flex:1">${toBn(n)} টি এন্ট্রিতে সংঘাত আছে</span><button type="button" onclick="conflictOpen()" style="padding:6px 12px;border-radius:8px;background:#b45309;color:#fff;font-weight:700;border:0">দেখুন</button>`;
+}
+function conflictOpen() {
+  const groups = bkConflictGroups();
+  let ov = document.getElementById('conflict-modal');
+  if (!ov) {
+    ov = document.createElement('div');
+    ov.id = 'conflict-modal';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:120;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+    ov.addEventListener('click', e => { if (e.target === ov) ov.style.display = 'none'; });
+    document.body.appendChild(ov);
+  }
+  const esc2 = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  const bookName = (g) => { const b = [...(db.books || []), ...(db.voucherBooks || [])].find(x => x.id === g[0].e.bookId); return b ? (b.name || b.bookNo || '') : ''; };
+  const ec = loadEditConflicts();
+  const editRows = ec.map((c, i) => {
+    const kindTitle = c.kind === 'deleted-local' ? 'এই ডিভাইসে মোছা, সার্ভারে বদলানো হয়েছে'
+      : c.kind === 'deleted-remote' ? 'সার্ভারে মোছা, এই ডিভাইসে বদলানো হয়েছে'
+      : 'একই এন্ট্রি দুই ডিভাইসে বদলেছে';
+    const sides = [['এই ডিভাইস', c.local], ['সার্ভার', c.remote]].filter(([, x]) => x);
+    const btn1 = c.kind === 'deleted-local' ? 'এই ডিভাইসের মোছা রাখুন' : 'এই ডিভাইসের কপি রাখুন';
+    const btn2 = c.kind === 'deleted-remote' ? 'মুছে দিন' : 'সার্ভারের কপি রাখুন';
+    return `
+      <div style="border:1px solid #e5e7eb;border-radius:12px;padding:10px;margin-bottom:10px">
+        <div style="font-weight:700;margin-bottom:6px">${kindTitle}</div>
+        ${sides.map(([label, x]) => `
+          <div style="display:flex;align-items:center;gap:8px;padding:8px;border-radius:8px;background:#f8fafc;margin-bottom:6px;font-size:13px">
+            <div style="flex:1;min-width:0"><div>${label}: ${esc2(x.date || '')} • ${esc2(x.party || x.desc || x.note || '')}</div><div style="font-weight:700">৳ ${toBn(Number(x.amount || 0))}</div></div>
+          </div>`).join('')}
+        <div style="display:flex;gap:8px">
+          <button type="button" onclick="editConflictResolve(${i},true)" style="flex:1;padding:6px 10px;border-radius:8px;background:#15803d;color:#fff;font-weight:700;border:0;font-size:12px">${btn1}</button>
+          <button type="button" onclick="editConflictResolve(${i},false)" style="flex:1;padding:6px 10px;border-radius:8px;background:#475569;color:#fff;font-weight:700;border:0;font-size:12px">${btn2}</button>
+        </div>
+      </div>`;
+  }).join('');
+  const rows = groups.map((g, gi) => `
+      <div style="border:1px solid #e5e7eb;border-radius:12px;padding:10px;margin-bottom:10px">
+        <div style="font-weight:700;margin-bottom:6px">${esc2(bookName(g))} • পাতা ${toBn(Number(g[0].e.pageNo))}</div>
+        ${g.map((x, ei) => `
+          <div style="display:flex;align-items:center;gap:8px;padding:8px;border-radius:8px;background:#f8fafc;margin-bottom:6px;font-size:13px">
+            <div style="flex:1;min-width:0">
+              <div>${esc2(x.e.date || '')} • ${esc2(x.e.party || x.e.desc || x.e.note || '')}</div>
+              <div style="font-weight:700">৳ ${toBn(Number(x.e.amount || 0))}</div>
+            </div>
+            <button type="button" onclick="conflictKeep(${gi},${ei})" style="padding:6px 10px;border-radius:8px;background:#15803d;color:#fff;font-weight:700;border:0;font-size:12px">এটি রাখুন</button>
+          </div>`).join('')}
+      </div>`).join('');
+  ov.innerHTML = `<div style="background:#fff;border-radius:16px;max-width:520px;width:100%;max-height:82vh;overflow:auto;padding:16px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <div style="font-weight:800;font-size:16px">পাতা সংঘাত</div>
+        <button type="button" onclick="document.getElementById('conflict-modal').style.display='none'" style="border:0;background:transparent;font-size:20px;line-height:1">×</button>
+      </div>
+      <div style="font-size:12px;color:#475569;margin-bottom:10px">একই পাতায় একাধিক এন্ট্রি আছে। সঠিকটি বেছে নিন; বাকিগুলো মুছে যাবে।</div>
+      ${editRows}${groups.length ? rows : (ec.length ? '' : '<div style="font-size:13px">কোনো সংঘাত নেই।</div>')}
+    </div>`;
+  ov.style.display = 'flex';
+}
+function conflictKeep(gi, ei) {
+  const groups = bkConflictGroups();
+  const g = groups[gi]; if (!g) return;
+  const keep = g[ei]; if (!keep) return;
+  if (!confirm('বাকি এন্ট্রিগুলো মুছে যাবে। নিশ্চিত?')) return;
+  g.forEach((x, i) => {
+    if (i === ei) return;
+    db[x.key] = (db[x.key] || []).filter(y => y.id !== x.e.id);
+  });
+  saveDB();
+  conflictRefresh();
+  conflictOpen();
+}
+
+
+// ---- সম্পাদনা সংঘাত: একই এন্ট্রি দুই ডিভাইসে বদলালে কোনটি যাবে ----
+const CBASE_KEY = 'hibab_content_base_v1';
+const EDIT_CONFLICT_KEY = 'hibab_edit_conflicts_v1';
+function canonJson(v) {
+  if (Array.isArray(v)) return '[' + v.map(canonJson).join(',') + ']';
+  if (v && typeof v === 'object') return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + canonJson(v[k])).join(',') + '}';
+  return JSON.stringify(v);
+}
+function loadContentBase() { try { return JSON.parse(localStorage.getItem(CBASE_KEY) || '{}'); } catch (e) { return {}; } }
+function snapContentBase() {
+  const o = {};
+  LIST_KEYS.forEach(k => { o[k] = {}; (db[k] || []).forEach(it => { o[k][it.id] = canonJson(it); }); });
+  localStorage.setItem(CBASE_KEY, JSON.stringify(o));
+}
+function loadEditConflicts() { try { return JSON.parse(localStorage.getItem(EDIT_CONFLICT_KEY) || '[]'); } catch (e) { return []; } }
+function saveEditConflicts(arr) { localStorage.setItem(EDIT_CONFLICT_KEY, JSON.stringify(arr)); }
+// সিঙ্কের আগে: লোকাল ও সার্ভারের কপি মিলিয়ে কোনটি নেওয়া হবে ঠিক করা
+// - শুধু একপক্ষ বদলালে সেই বদলটি নেওয়া হয়
+// - দুই পক্ষ আলাদাভাবে বদলালে সার্ভারের কপি রাখা হয় এবং লোকাল কপি সংঘাত তালিকায় থাকে
+function editPreferRemote(k, localArr, remoteArr, baseMap) {
+  const localMap = new Map(localArr.map(it => [it.id, it]));
+  const remoteMap = new Map(remoteArr.map(it => [it.id, it]));
+  const conflicts = loadEditConflicts();
+  const out = localArr.map(it => {
+    const r = remoteMap.get(it.id);
+    if (!r) return it;                       // সার্ভারে নেই: merge3 মোছা হলে ঠিক করবে
+    const lj = canonJson(it), rj = canonJson(r), bj = baseMap[it.id];
+    if (lj === rj) return it;
+    if (bj === undefined) return it;         // আগে কোনো বেস ছিল না: আগের আচরণ
+    if (lj === bj) return r;                 // এই ডিভাইস বদলায়নি: সার্ভারের বদল নিই
+    if (rj === bj) return it;                // সার্ভার বদলায়নি: এই ডিভাইসের বদল রাখি
+    addEditConflict(conflicts, { k, id: it.id, kind: 'edit', local: it, remote: r, at: Date.now() });
+    return r;                                // দুই পক্ষই বদলেছে: সার্ভারের কপি মূল, লোকালটি তালিকায়
+  });
+  saveEditConflicts(conflicts);
+  return out;
+}
+// মোছা বনাম সম্পাদনা:
+// - এই ডিভাইসে মুছেছে, সার্ভারে সম্পাদনা হয়েছে -> সম্পাদিত কপি ফিরিয়ে আনা হয়
+// - সার্ভারে মুছেছে, এই ডিভাইসে সম্পাদনা হয়েছে -> এই ডিভাইসের কপি রাখা হয়
+function editDeleteCheck(k, localArr, remoteArr, baseMap) {
+  const localMap = new Map(localArr.map(it => [it.id, it]));
+  const remoteMap = new Map(remoteArr.map(it => [it.id, it]));
+  const conflicts = loadEditConflicts();
+  const adj = localArr.slice();
+  const keep = [];
+  Object.keys(baseMap).forEach(id => {
+    if (!localMap.has(id) && remoteMap.has(id)) {
+      const r = remoteMap.get(id);
+      if (canonJson(r) !== baseMap[id]) {
+        adj.push(r);
+        addEditConflict(conflicts, { k, id, kind: 'deleted-local', local: null, remote: r, at: Date.now() });
+      }
+    }
+  });
+  localArr.forEach(it => {
+    if (!remoteMap.has(it.id) && baseMap[it.id] !== undefined && canonJson(it) !== baseMap[it.id]) {
+      keep.push(it);
+      addEditConflict(conflicts, { k, id: it.id, kind: 'deleted-remote', local: it, remote: null, at: Date.now() });
+    }
+  });
+  saveEditConflicts(conflicts);
+  return { localAdj: adj, keep };
+}
+function editConflictCount() { return loadEditConflicts().length; }
+function addEditConflict(list, c) {
+  const i = list.findIndex(x => x.k === c.k && x.id === c.id);
+  if (i >= 0) list[i] = c; else list.push(c);
+}
+function editConflictResolve(index, useLocal) {
+  const arr = loadEditConflicts();
+  const c = arr[index]; if (!c) return;
+  if (c.kind === 'deleted-local') {
+    // useLocal = মোছা রাখা; না হলে সার্ভারের সম্পাদিত কপি (ইতিমধ্যে ফেরত আনা হয়েছে)
+    if (useLocal) db[c.k] = (db[c.k] || []).filter(x => x.id !== c.id);
+  } else if (c.kind === 'deleted-remote') {
+    // useLocal = এই ডিভাইসের কপি (ইতিমধ্যে রাখা); না হলে মুছে দেওয়া
+    if (!useLocal) db[c.k] = (db[c.k] || []).filter(x => x.id !== c.id);
+  } else if (useLocal) {
+    db[c.k] = (db[c.k] || []).map(it => it.id === c.id ? c.local : it);
+  }
+  if (c.kind !== 'edit' || useLocal) saveDB();
+  arr.splice(index, 1);
+  saveEditConflicts(arr);
+  conflictRefresh();
+  conflictOpen();
+}
+
+
+// ---- হিসাবের সেটিংস ও ম্যানুয়াল নগদ: শুধু মূল অ্যাকাউন্ট বদলাতে পারবেন ----
+function ownerOnly() {
+  if (isMainUser()) return true;
+  const msg = 'শুধু মূল অ্যাকাউন্ট এটি বদলাতে পারবেন।';
+  if (typeof seMsg === 'function') seMsg(msg, true);
+  if (typeof mcMsg === 'function') mcMsg(msg, true);
+  return false;
+}
+// সেভ বা মোছার আগে মূল অ্যাকাউন্টের পাসওয়ার্ড লাগবে। পাসওয়ার্ড ঠিক না হলে কিছুই সেভ হবে না
+function askPasswordThen(run) {
+  let ov = document.getElementById('pwd-confirm');
+  if (!ov) {
+    ov = document.createElement('div');
+    ov.id = 'pwd-confirm';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:150;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;padding:16px';
+    ov.innerHTML = `<div style="background:#fff;border-radius:16px;max-width:360px;width:100%;padding:16px">
+        <div style="font-weight:800;margin-bottom:6px">পাসওয়ার্ড দিন</div>
+        <div style="font-size:12px;color:#475569;margin-bottom:10px">পরিবর্তন সেভ করতে মূল অ্যাকাউন্টের পাসওয়ার্ড লিখুন।</div>
+        <input id="pwd-confirm-input" type="password" autocomplete="current-password" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px">
+        <div id="pwd-confirm-msg" style="font-size:12px;color:#b91c1c;min-height:16px;margin-top:6px"></div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button type="button" id="pwd-confirm-cancel" style="flex:1;padding:10px;border-radius:10px;background:#e2e8f0;border:0;font-weight:700">বাতিল</button>
+          <button type="button" id="pwd-confirm-ok" style="flex:1;padding:10px;border-radius:10px;background:#15803d;color:#fff;border:0;font-weight:700">সেভ করুন</button>
+        </div></div>`;
+    document.body.appendChild(ov);
+  }
+  const inp = document.getElementById('pwd-confirm-input');
+  const err = document.getElementById('pwd-confirm-msg');
+  const user = fauth && fauth.currentUser;
+  if (!user || !user.email) { alert('সেভ করতে আগে মূল অ্যাকাউন্টে লগইন করুন। পরিবর্তন সেভ হয়নি।'); return; }
+  inp.value = ''; err.textContent = ''; ov.style.display = 'flex';
+  setTimeout(() => inp.focus(), 50);
+  document.getElementById('pwd-confirm-cancel').onclick = () => { ov.style.display = 'none'; };
+  document.getElementById('pwd-confirm-ok').onclick = () => {
+    const pwd = inp.value;
+    if (!pwd) { err.textContent = 'পাসওয়ার্ড লিখুন।'; return; }
+    err.textContent = 'যাচাই হচ্ছে…';
+    const cred = firebase.auth.EmailAuthProvider.credential(user.email, pwd);
+    user.reauthenticateWithCredential(cred).then(() => {
+      ov.style.display = 'none';
+      run();
+    }).catch(() => {
+      err.textContent = 'পাসওয়ার্ড ভুল, অথবা ইন্টারনেট নেই। পরিবর্তন সেভ হয়নি।';
+    });
+  };
+}
+
 // ---- সিঙ্ক ----
 async function fbSyncNow(user) {
   if (!isAllowedEmail(user.email)) {
@@ -2634,7 +2868,12 @@ async function fbSyncNow(user) {
     const rDonor = await fbFetchDonor();
     lastSnap = Object.assign({}, remote.snap, rDonor.snap);
 
-    LIST_KEYS.forEach(k => { db[k] = merge3(base[k] || [], db[k] || [], remote.data[k] || [], it => it.id); });
+    const cbase = loadContentBase();
+    LIST_KEYS.forEach(k => {
+      const localAdj = editPreferRemote(k, db[k] || [], remote.data[k] || [], cbase[k] || {});
+      const dc = editDeleteCheck(k, localAdj, remote.data[k] || [], cbase[k] || {});
+      db[k] = merge3(base[k] || [], dc.localAdj, remote.data[k] || [], it => it.id).concat(dc.keep);
+    });
     const ds = donorApi.store();
     DONOR_KEYS.forEach(key => {
       const merged = merge3(base['donor_' + key] || [], donorFlat(ds, key), rDonor.items[key], donorKey);
@@ -2659,6 +2898,8 @@ async function fbSyncNow(user) {
     await fbPushAll();
     await dlSyncAll();
     fbSetBase(fbAllIds());
+    snapContentBase();
+    conflictRefresh();
     donorApi.reload();
     if (typeof homeRender === 'function') homeRender();
     localStorage.setItem(ACCOUNT_KEY, user.email);
@@ -2675,7 +2916,7 @@ async function fbPushAll() {
   const s = donorApi.store();
   await Promise.all([
     ...LIST_KEYS.map(k => fbWriteList(k, db[k] || [])),
-    ...CONFIG_KEYS.map(k => fbWriteConfig(k, db[k])),
+    ...(isMainUser() ? CONFIG_KEYS.map(k => fbWriteConfig(k, db[k])) : []),
     ...DONOR_KEYS.map(key => fbWriteList('donor_' + key, donorFlat(s, key), donorKey)),
     ...DONOR_KEYS.map(key => fbWriteConfig('donor_' + key, { activeYear: s[key].activeYear }))
   ]);
@@ -2691,12 +2932,13 @@ function loadLocalDB() {
 }
 function saveDB() {
   localStorage.setItem(STORE_KEY, JSON.stringify(db));
+  if (typeof conflictRefresh === 'function') conflictRefresh();
   if (window.fbOnline) {
     const ids = {};
     LIST_KEYS.forEach(k => { ids[k] = (db[k] || []).map(it => it.id); });
     const jobs = LIST_KEYS.map(k => fbWriteList(k, db[k] || []));
-    CONFIG_KEYS.forEach(k => jobs.push(fbWriteConfig(k, db[k])));
-    Promise.all(jobs).then(() => fbSetBase(ids)).catch(e => {
+    if (isMainUser()) CONFIG_KEYS.forEach(k => jobs.push(fbWriteConfig(k, db[k])));
+    Promise.all(jobs).then(() => { fbSetBase(ids); snapContentBase(); }).catch(e => {
       console.error(e);
       fbMsg('সার্ভারে সেভ হয়নি। সেটিংস থেকে সিঙ্ক করুন।', true);
     });
@@ -4624,9 +4866,18 @@ document.addEventListener('DOMContentLoaded', () => { stFromSelects(); });
 function seMsg(text, bad) { const el = document.getElementById('se-msg'); el.textContent = text; el.className = 'text-[12px] ' + (bad ? 'text-red-700' : 'text-emerald-700'); el.classList.remove('hidden'); }
 function seFill() {
     const s = db.settings || {};
+    const owner = isMainUser();
+    const cashEl = document.getElementById('se-cash-opening');
+    if (cashEl) cashEl.disabled = !owner;
+    const sbtn = document.querySelector('button[onclick="seSave()"]');
+    if (sbtn) { sbtn.disabled = !owner; sbtn.style.opacity = owner ? '' : '0.5'; }
     document.getElementById('se-cash-opening').value = s.openingCash ? toBn(s.openingCash) : '';
 }
 function seSave() {
+    if (!ownerOnly()) return;
+    askPasswordThen(seSaveReal);
+}
+function seSaveReal() {
     db.settings = Object.assign({}, db.settings, {
         openingCash: parseFloat(fromBn(document.getElementById('se-cash-opening').value.trim()) || '0') || 0,
     });
@@ -4679,6 +4930,10 @@ document.addEventListener('DOMContentLoaded', () => { seFill(); });
 const accName = id => { const a = (db.accounts || []).find(x => x.id === id); return a ? a.name : ''; };
 function acMsg(text, bad) { const el = document.getElementById('ac-msg'); el.textContent = text; el.className = 'text-[12px] ' + (bad ? 'text-red-700' : 'text-emerald-700'); el.classList.remove('hidden'); }
 function acAdd() {
+    if (!ownerOnly()) return;
+    askPasswordThen(acAddReal);
+}
+function acAddReal() {
     const name = document.getElementById('ac-name').value.trim();
     const type = document.getElementById('ac-type').value;
     const opening = parseFloat(fromBn(document.getElementById('ac-opening').value.trim()) || '0');
@@ -4704,6 +4959,7 @@ function acAdd() {
 }
 let acEditingId = null, acPendingDel = null;
 function acEditStart(id) {
+    if (!ownerOnly()) return;
     const a = (db.accounts || []).find(x => x.id === id);
     if (!a) return;
     acEditingId = id;
@@ -4727,20 +4983,24 @@ function acDelete(id) {
     if (used) { acPendingDel = null; acMsg(`এই অ্যাকাউন্টে ${toBn(used)}টি এন্ট্রি আছে, তাই ডিলিট করা যাবে না।`, true); acRender(); return; }
     if (acPendingDel !== id) { acPendingDel = id; acRender(); return; }
     acPendingDel = null;
-    if (!isMainUser()) {
-        const acc = (db.accounts || []).find(a => a.id === id);
-        requestDelete('account', id, acc ? acc.name : '');
-        acRender();
-        appShowAnim('মোছার অনুরোধ পাঠানো হয়েছে।', 'delete');
-        return;
-    }
-    db.accounts = (db.accounts || []).filter(a => a.id !== id);
-    if (acEditingId === id) acCancelEdit();
-    saveDB(); acRender(); txFillAccounts();
-    appShowAnim('ডিলিট হয়েছে।', 'delete');
+    if (!ownerOnly()) return;
+    askPasswordThen(() => {
+        db.accounts = (db.accounts || []).filter(a => a.id !== id);
+        if (acEditingId === id) acCancelEdit();
+        saveDB(); acRender(); txFillAccounts();
+        appShowAnim('ডিলিট হয়েছে।', 'delete');
+    });
+}
+function acLockUi() {
+    const own = isMainUser();
+    ['ac-name', 'ac-type', 'ac-opening', 'ac-submit-btn'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) { el.disabled = !own; el.style.opacity = own ? '' : '0.5'; }
+    });
 }
 function acRender() {
     stSyncMfsBox();
+    acLockUi();
     const box = document.getElementById('ac-list');
     const list = db.accounts || [];
     if (!list.length) { box.innerHTML = '<div class="text-slate-500">এখনও কোনো অ্যাকাউন্ট নেই।</div>'; return; }
@@ -5942,6 +6202,9 @@ function mcClose() {
 
 
 function mcSave() {
+    mcSaveReal();
+}
+function mcSaveReal() {
     const rawDate = mcF('date').value.trim();
     const cash = mcAmt('cash');
     const bank = mcAmt('bank');
@@ -5986,9 +6249,11 @@ function mcSave() {
 
 function mcDelete(id) {
     if (!confirm('এই সারিটি মুছে ফেলবেন?')) return;
-    const d = mcData();
-    d.rows = d.rows.filter(x => x.id !== id);
-    saveDB(); mcRender();
+    ((run) => run())(() => {
+        const d = mcData();
+        d.rows = d.rows.filter(x => x.id !== id);
+        saveDB(); mcRender();
+    });
 }
 
 function mcRows(kind) {
