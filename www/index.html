@@ -2232,7 +2232,6 @@
                 <div id="trash-list" class="space-y-2"></div>
             </div>
             <div class="bg-white p-4 md:p-5 rounded-2xl shadow-sm border border-gray-200 space-y-3" data-se="general">
-                <button type="button" onclick="seSave()" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white py-2.5 rounded-xl text-sm font-bold">সেটিংস সেভ</button>
                 <div class="border border-gray-200 rounded-lg p-3 space-y-2">
                     <div class="text-[12px] font-bold text-slate-800">এআই (Gemini) API key</div>
                     <div id="ai-key-state" class="text-[11px] text-slate-600"></div>
@@ -3307,6 +3306,7 @@ function onlineGuard(what) {
   return ok;
 }
 function bkCreateRange() {
+  if (bkMode === 'receipt' && !isMainUser()) return bkMsg('রসিদ বই শুধু মূল অ্যাকাউন্ট যোগ করতে পারে।', true);
   if (!onlineGuard('নতুন বই বানানো')) return;
   const from = Number(cleanNum(bkG('bk-r-from').value));
   const to = Number(cleanNum(bkG('bk-r-to').value));
@@ -3348,6 +3348,7 @@ function bkCreateRange() {
 }
 
 function bkCreateSingle() {
+  if (bkMode === 'receipt' && !isMainUser()) return bkMsg('রসিদ বই শুধু মূল অ্যাকাউন্ট যোগ করতে পারে।', true);
   if (!onlineGuard('নতুন বই বানানো')) return;
   const no = Number(cleanNum(bkG('bk-s-no').value));
   const start = Number(cleanNum(bkG('bk-s-start').value));
@@ -3400,12 +3401,7 @@ function bkAddKhat() {
 function bkDelKhat(id) {
   const used = (db.transactions || []).some(x => x.categoryId === id) || (db.books || []).some(b => b.categoryId === id) || (db.voucherBooks || []).some(b => b.categoryId === id);
   if (used) return bkMsg('এই খাত ব্যবহৃত আছে, মোছা যাবে না।', true);
-  if (!isMainUser()) {
-    const cat = db.categories.find(c => c.id === id);
-    requestDelete('khat', id, cat ? cat.name : '');
-    bkRenderKhat();
-    return bkMsg('মোছার অনুরোধ পাঠানো হয়েছে।', false);
-  }
+  if (!isMainUser()) return bkMsg('খাত মোছার অধিকার শুধু মূল অ্যাকাউন্টের।', true);
   db.categories = db.categories.filter(c => c.id !== id);
   appShowAnim('ডিলিট হয়েছে।', 'delete');
   saveDB(); bkFillCategories(); bkRenderKhat();
@@ -3645,6 +3641,7 @@ function bkEditHtml(b) {
 function bkStageEntryDel(p) { bkStageSyncMeta(); bkStage.entryDel.add(p); bkMsg('', false); bkRenderBook(); }
 function bkStageEntryKeep(p) { bkStageSyncMeta(); bkStage.entryDel.delete(p); bkRenderBook(); }
 function bkStageDelPage(p) {
+  if (!isMainUser()) return bkMsg('পাতা মোছার অধিকার শুধু মূল অ্যাকাউন্টের।', true);
   bkStageSyncMeta();
   const b = bkList().find(x => x.id === bkDetailId), st = bkStats(b);
   if (st.used.has(p) && !bkStage.entryDel.has(p)) return bkMsg('আগে এন্ট্রি বাদ দিন।', true);
@@ -3687,12 +3684,7 @@ function bkDeleteBook() {
   const b = bkList().find(x => x.id === bkDetailId); if (!b) return;
   if (fromBn(bkG('bk-x-del').value).trim() !== 'Delete ' + b.bookNo) return bkMsg(`সঠিকভাবে "Delete ${toBn(b.bookNo)}" লিখুন।`, true);
   if (bkEntryRows().some(e => e.bookId === b.id)) return bkMsg('এই বইয়ে এন্ট্রি আছে। আগে সব এন্ট্রি বাদ দিন।', true);
-  if (!isMainUser()) {
-    requestDelete('book', b.id, (bkMode === 'receipt' ? 'রশিদ বই ' : 'ভাউচার বই ') + b.bookNo, null, bkMode);
-    bkDetailId = null; bkSub('list');
-    bkMsg('মোছার অনুরোধ পাঠানো হয়েছে।', false);
-    return;
-  }
+  if (!isMainUser()) return bkMsg('বই মোছার অধিকার শুধু মূল অ্যাকাউন্টের।', true);
   if (bkMode === 'receipt') db.books = db.books.filter(x => x.id !== b.id);
   else db.voucherBooks = db.voucherBooks.filter(x => x.id !== b.id);
   saveDB(); bkDetailId = null; bkSub('list');
@@ -4889,10 +4881,17 @@ function seBackup() {
     const donor = (window.donorApi && donorApi.store()) || null;
     const text = JSON.stringify(Object.assign({}, db, { donorKhatib: donor }), null, 2);
     const stamp = new Date().toISOString().slice(0, 10);
+    const name = `Baitun_Najat_Backup_${stamp}.json`;
     const blob = new Blob([text], { type: 'application/json' });
+    const file = new File([blob], name, { type: 'application/json' });
+    // ফোনের ওয়েবভিউ ফাইল ডাউনলোড বন্ধ রাখে: তখন শেয়ার মেনু থেকে সেভ করা হয়
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: name }).then(() => seMsg('ব্যাকআপ শেয়ার করা হয়েছে।', false)).catch(() => seMsg('ব্যাকআপ শেয়ার বাতিল হয়েছে।', true));
+        return;
+    }
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = `Baitun_Najat_Backup_${stamp}.json`;
+    a.href = url; a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     seMsg('ব্যাকআপ ডাউনলোড শুরু হয়েছে।', false);
