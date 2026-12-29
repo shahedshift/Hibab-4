@@ -2348,7 +2348,7 @@ const normMail = v => String(v || '').trim().toLowerCase();
 function isMainUser() { return whoDeletedNow() === MAIN_USER_EMAIL; }
 function isAllowedEmail(v) { return ALLOWED_EMAILS.map(normMail).includes(normMail(v)); }
 const BASE_KEY = 'baitun_sync_base';           // শেষ সফল সিঙ্কের আইটেম-আইডি (মোছা ধরতে)
-const LIST_KEYS = ['categories', 'books', 'voucherBooks', 'members', 'transactions', 'receiptEntries', 'voucherEntries', 'accounts', 'trash', 'delRequests'];   // roughNotes: শুধু এই ফোনে
+const LIST_KEYS = ['categories', 'books', 'voucherBooks', 'members', 'transactions', 'receiptEntries', 'voucherEntries', 'accounts', 'trash', 'delRequests', 'activityLog'];   // roughNotes: শুধু এই ফোনে
 const CONFIG_KEYS = ['settings', 'manualCash'];
 const DONOR_KEYS = ['donation', 'khatib'];
 const DONOR_STORAGE_KEY = 'hisab_boi_donor_khatib_v2';
@@ -2624,7 +2624,8 @@ const MAIN_ONLY_SELECTORS = [
   '[onclick*="bkDeleteBook"]', '[onclick*="bkDelKhat"]', '[onclick*="bkStageDelPage"]',
   '[onclick*="bkCreateRange"]', '[onclick*="bkCreateSingle"]',
   '[onclick*="acAdd("]', '[onclick*="acEditStart"]', '[onclick*="acDelete"]',
-  '[onclick*="seSave"]', '[onclick*="ownerSave"]'
+  '[onclick*="seSave"]', '[onclick*="ownerSave"]',
+  '[onclick*="approveDelete"]', '[onclick*="rejectDelete"]', '[onclick*="trashRestore"]', '[onclick*="trashPurge"]'
 ];
 function roleUiApply() {
   const main = isMainUser();
@@ -2642,6 +2643,61 @@ function roleUiApply() {
 }
 setInterval(roleUiApply, 1500);
 roleUiApply();
+
+
+// ---- স্বয়ংক্রিয় কার্যকলাপের লগ: সেভের সময় নতুন, বদলানো ও মোছা এন্ট্রি/বই/অ্যাকাউন্ট/ম্যানুয়াল নগদ ধরে লগে লেখা ----
+const LOG_SNAP_KEY = 'hibab_log_snap_v1';
+function logCurrentLists() {
+  return {
+    transactions: db.transactions || [], receiptEntries: db.receiptEntries || [], voucherEntries: db.voucherEntries || [],
+    books: db.books || [], voucherBooks: db.voucherBooks || [], accounts: db.accounts || [],
+    manualRows: (db.manualCash && db.manualCash.rows) || []
+  };
+}
+function logSnapshotNow() {
+  const cur = logCurrentLists(), out = {};
+  Object.keys(cur).forEach(k => { out[k] = {}; cur[k].forEach(it => { out[k][it.id] = canonJson(it); }); });
+  return out;
+}
+function logDescribe(key, it) {
+  if (key === 'transactions' || key === 'receiptEntries' || key === 'voucherEntries') {
+    const kind = it.kind === 'income' ? 'জমা' : 'খরচ';
+    const who = it.donorName || it.note || it.catText || '';
+    return { what: kind + (it.bookNo ? ' · বই ' + it.bookNo : '') + (who ? ' · ' + who : ''), amount: it.amount };
+  }
+  if (key === 'books') return { what: 'রসিদ বই ' + (it.bookNo || ''), amount: null };
+  if (key === 'voucherBooks') return { what: 'ভাউচার বই ' + (it.bookNo || ''), amount: null };
+  if (key === 'accounts') return { what: 'অ্যাকাউন্ট · ' + (it.name || ''), amount: it.opening != null ? it.opening : null };
+  if (key === 'manualRows') return { what: 'ম্যানুয়াল নগদ · ' + (it.date || ''), amount: (Number(it.cash) || 0) + (Number(it.bank) || 0) };
+  return { what: '', amount: null };
+}
+function logDiffSave() {
+  if (window.fbSyncing) return;                  // সিঙ্কের আনা পরিবর্তন আবার লগ হবে না
+  let snap = null;
+  try { snap = JSON.parse(localStorage.getItem(LOG_SNAP_KEY) || 'null'); } catch (e) { snap = null; }
+  const now = logSnapshotNow();
+  if (snap) {
+    const trashStr = JSON.stringify(db.trash || []);
+    const actor = whoDeletedNow();
+    Object.keys(now).forEach(k => {
+      const before = snap[k] || {}, after = now[k];
+      const cur = logCurrentLists()[k];
+      const byId = new Map(cur.map(it => [it.id, it]));
+      Object.keys(after).forEach(id => {
+        const it = byId.get(id);
+        if (!(id in before)) { const d = logDescribe(k, it); logAction('যোগ', d.what, d.amount, actor); }
+        else if (before[id] !== after[id]) { const d = logDescribe(k, it); logAction('সম্পাদনা', d.what, d.amount, actor); }
+      });
+      Object.keys(before).forEach(id => {
+        if (id in after) return;
+        if (trashStr.includes(id)) return;          // ট্র্যাশে গেলে সেটি ডিলিট হিসেবে আলাদাভাবে লগ হয়
+        let old = null; try { old = JSON.parse(before[id]); } catch (e) { old = {}; }
+        const d = logDescribe(k, old); logAction('মোছা', d.what, d.amount, actor);
+      });
+    });
+  }
+  localStorage.setItem(LOG_SNAP_KEY, JSON.stringify(now));
+}
 
 // ---- পাতা সংঘাত: একই বই ও একই পাতা নম্বরে একাধিক এন্ট্রি (দুই ডিভাইসের অফলাইন এন্ট্রি) ----
 // দুটো এন্ট্রিই রাখা হয়; কোনটি সঠিক তা ব্যবহারকারী ঠিক করেন
@@ -2753,6 +2809,7 @@ function snapContentBase() {
   const o = {};
   LIST_KEYS.forEach(k => { o[k] = {}; (db[k] || []).forEach(it => { o[k][it.id] = canonJson(it); }); });
   localStorage.setItem(CBASE_KEY, JSON.stringify(o));
+  if (typeof logSnapshotNow === 'function') localStorage.setItem(LOG_SNAP_KEY, JSON.stringify(logSnapshotNow()));
 }
 function loadEditConflicts() { try { return JSON.parse(localStorage.getItem(EDIT_CONFLICT_KEY) || '[]'); } catch (e) { return []; } }
 function saveEditConflicts(arr) { localStorage.setItem(EDIT_CONFLICT_KEY, JSON.stringify(arr)); }
@@ -2878,6 +2935,11 @@ function askPasswordThen(run) {
 
 // ---- সিঙ্ক ----
 async function fbSyncNow(user) {
+  window.fbSyncing = true;
+  try { return await fbSyncNowInner(user); }
+  finally { window.fbSyncing = false; }
+}
+async function fbSyncNowInner(user) {
   if (!isAllowedEmail(user.email)) {
     fbMsg('এই Gmail দিয়ে অনুমতি নেই: ' + user.email + ' (অনুমোদিত: ' + ALLOWED_EMAILS.join(', ') + ')', true);
     await fauth.signOut();
@@ -2954,6 +3016,7 @@ function loadLocalDB() {
   return emptyDB();
 }
 function saveDB() {
+  if (typeof logDiffSave === 'function') logDiffSave();
   localStorage.setItem(STORE_KEY, JSON.stringify(db));
   if (typeof conflictRefresh === 'function') conflictRefresh();
   if (window.fbOnline) {
@@ -3802,6 +3865,7 @@ function trashPush(snap, by) {
 }
 // ===== মোছার অনুরোধ: সদস্য মুছতে চাইলে অনুরোধ যায়, মূল ব্যবহারকারী অনুমোদন দিলে তবেই মোছে =====
 function requestDelete(kind, targetId, what, amount, mode) {
+    logAction('মোছার অনুরোধ', what, amount);
     db.delRequests = db.delRequests || [];
     db.delRequests.unshift({
         id: 'rq_' + Date.now() + '_' + Math.floor(Math.random() * 100000),
@@ -3814,6 +3878,7 @@ function requestDelete(kind, targetId, what, amount, mode) {
     delReqRender();
 }
 function approveDelete(reqId) {
+    { const __r = (db.delRequests || []).find(x => x.id === reqId); if (__r) logAction('ডিলিট', __r.what, __r.amount, whoDeletedNow()); }
     const r = (db.delRequests || []).find(x => x.id === reqId);
     if (!r) return;
     if (r.kind === 'entry') {
@@ -3835,28 +3900,46 @@ function approveDelete(reqId) {
     if (typeof bkFillCategories === 'function') bkFillCategories();
 }
 function rejectDelete(reqId) {
+    { const __r = (db.delRequests || []).find(x => x.id === reqId); if (__r) logAction('অনুরোধ বাতিল', __r.what, __r.amount, whoDeletedNow()); }
     db.delRequests = (db.delRequests || []).filter(x => x.id !== reqId);
     saveDB();
     delReqRender();
+}
+
+// ---- কার্যকলাপের লগ: কে কী যোগ, মোছার অনুরোধ, মুছেছে বা ফিরিয়েছে ----
+function logAction(action, what, amount, by) {
+    db.activityLog = db.activityLog || [];
+    db.activityLog.unshift({ id: 'log_' + Date.now() + '_' + Math.floor(Math.random() * 100000), at: new Date().toISOString(), by: by || whoDeletedNow(), action, what: what || '', amount: amount != null ? amount : null });
+    if (db.activityLog.length > 500) db.activityLog.length = 500;
+}
+function logRowsHTML(limit) {
+    const esc4 = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    const list = (db.activityLog || []).slice(0, limit || 50);
+    if (!list.length) return '<div class="text-slate-500 text-[12px]">এখনও কোনো কার্যকলাপ নেই।</div>';
+    return list.map(x => `<div class="flex items-center gap-2 border-b border-gray-100 py-1.5 text-[12px]">
+        <div class="flex-1 min-w-0"><span class="font-bold">${esc4(x.action)}</span> ${esc4(x.what)} ${x.amount != null ? '· ৳' + toBn(x.amount) : ''}</div>
+        <div class="shrink-0 text-right text-[11px] text-slate-500">${esc4(x.by)}<br>${new Date(x.at).toLocaleString('bn-BD', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>
+    </div>`).join('');
 }
 function delReqRender() {
     const box = document.getElementById('delreq-list');
     if (!box) return;
     const list = db.delRequests || [];
     const isMain = whoDeletedNow() === MAIN_USER_EMAIL;
-    if (!list.length) { box.innerHTML = '<div class="text-slate-500 text-[12px]">কোনো অপেক্ষমাণ মোছার অনুরোধ নেই।</div>'; return; }
     const esc3 = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    box.innerHTML = list.map(r => `<div class="flex items-center gap-2 border-b border-gray-100 py-1.5 text-[12px]">
+    const reqHTML = list.map(r => `<div class="flex items-center gap-2 border-b border-gray-100 py-1.5 text-[12px]">
         <div class="flex-1 min-w-0 truncate">${esc3(r.what)} ${r.amount != null ? '· ৳' + toBn(r.amount) : ''} · <span class="text-slate-500">${esc3(r.by)}</span></div>
         ${isMain
-          ? `<button type="button" onclick="approveDelete('${r.id}')" class="shrink-0 bg-rose-700 text-white rounded-md px-2 py-1 text-[11px] font-bold">অনুমোদন</button>
-             <button type="button" onclick="rejectDelete('${r.id}')" class="shrink-0 bg-slate-200 text-slate-800 rounded-md px-2 py-1 text-[11px] font-bold">বাতিল</button>`
+          ? `<button type="button" onclick="approveDelete('${r.id}')" class="shrink-0 bg-rose-700 text-white rounded-md px-2 py-1 text-[11px] font-bold">ডিলিট</button>
+             <button type="button" onclick="rejectDelete('${r.id}')" class="shrink-0 bg-slate-200 text-slate-800 rounded-md px-2 py-1 text-[11px] font-bold">রেস্টোর</button>`
           : `<span class="shrink-0 text-[11px] text-slate-500">অপেক্ষমাণ</span>`}
     </div>`).join('');
+    box.innerHTML = (list.length ? reqHTML : '<div class="text-slate-500 text-[12px]">কোনো অপেক্ষমাণ মোছার অনুরোধ নেই।</div>') + '<div class="pt-3 pb-1 text-[12px] font-bold text-slate-800">কার্যকলাপের লগ</div>' + logRowsHTML(50);
 }
 function trashRestore(id) {
     const item = (db.trash || []).find(x => x.id === id);
     if (!item) return;
+    logAction('রেস্টোর', (item.snap && item.snap.t && item.snap.t.n) || 'এন্ট্রি', item.snap && item.snap.t ? item.snap.t.amount : null);
     const ok = txRestore(item.snap);
     db.trash = db.trash.filter(x => x.id !== id);
     saveDB();
