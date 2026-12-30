@@ -2346,7 +2346,7 @@ const MAIN_USER_EMAIL = 'shahed3265@gmail.com';
 // ইমেইল তুলনা: বড়/ছোট হাতের অক্ষর ও আগে-পরের ফাঁকা বাদ দিয়ে
 const normMail = v => String(v || '').trim().toLowerCase();
 function isMainUser() { return whoDeletedNow() === MAIN_USER_EMAIL; }
-function isAllowedEmail(v) { return ALLOWED_EMAILS.map(normMail).includes(normMail(v)); }
+function isAllowedEmail(v) { return !!v; }   // কে কী পাবে তা সার্ভারের নিয়ম ঠিক করে
 const BASE_KEY = 'baitun_sync_base';           // শেষ সফল সিঙ্কের আইটেম-আইডি (মোছা ধরতে)
 const LIST_KEYS = ['categories', 'books', 'voucherBooks', 'members', 'transactions', 'receiptEntries', 'voucherEntries', 'accounts', 'trash', 'delRequests', 'activityLog'];   // roughNotes: শুধু এই ফোনে
 const CONFIG_KEYS = ['settings', 'manualCash'];
@@ -2469,12 +2469,13 @@ function fbAuthErr(e) {
 }
 
 // ---- অ্যাপ খোলার সময়: আগে লগইন করা থাকলে নিজে থেকে অনলাইনে সিঙ্ক ----
-function fbAutoSyncTick() {
+function fbAutoSyncTick(force) {
+  if (force !== true && Date.now() - lastSyncAt < 5 * 60 * 1000) return;
   if (typeof fauth !== 'undefined' && fauth && fauth.currentUser && isAllowedEmail(fauth.currentUser.email) && navigator.onLine) {
     fbSyncNow(fauth.currentUser);
   }
 }
-setInterval(fbAutoSyncTick, 3 * 60 * 1000);
+setInterval(fbAutoSyncTick, 10 * 60 * 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) fbAutoSyncTick(); });
 async function fbAutoOnline() {
   try { await fbInit(); } catch (e) { fbStatusRender(); return; }
@@ -2563,8 +2564,14 @@ async function fbWriteList(name, items, keyOf = defaultKeyOf) {
   });
   if (repaired) { try { localStorage.setItem(STORE_KEY, JSON.stringify(db)); } catch (e) {} }
   const ops = [];
-  Object.keys(next).forEach(k => { if (prev[k] !== next[k]) ops.push({ k, data: JSON.parse(next[k]) }); });
-  Object.keys(prev).forEach(k => { if (!(k in next)) ops.push({ k, del: true }); });
+  const main = isMainUser();
+  const createOnly = !main && (name === 'delRequests' || name === 'activityLog');
+  const done = Object.assign({}, prev);   // সার্ভারে যা থাকবে
+  Object.keys(next).forEach(k => {
+    if (k in prev && (createOnly || canonJson(JSON.parse(prev[k])) === canonJson(JSON.parse(next[k])))) return;
+    ops.push({ k, data: JSON.parse(next[k]) }); done[k] = next[k];
+  });
+  if (main) Object.keys(prev).forEach(k => { if (!(k in next)) { ops.push({ k, del: true }); delete done[k]; } });
   for (let i = 0; i < ops.length; i += 400) {
     const batch = fdb.batch();
     ops.slice(i, i + 400).forEach(op => {
@@ -2573,7 +2580,7 @@ async function fbWriteList(name, items, keyOf = defaultKeyOf) {
     });
     await batch.commit();
   }
-  lastSnap[name] = next;
+  lastSnap[name] = done;
 }
 async function fbWriteConfig(name, value) {
   const json = JSON.stringify(value);
@@ -2616,6 +2623,43 @@ function fbAllIds() {
   const s = donorApi.store();
   DONOR_KEYS.forEach(key => { ids['donor_' + key] = donorFlat(s, key).map(donorKey); });
   return ids;
+}
+
+// বেস-এ শুধু সেই আইডি যা সত্যিই সার্ভারে আছে (না-পাঠানো এন্ট্রি যেন "মোছা" ধরা না হয়)
+// সাধারণ অ্যাকাউন্টে: লোকালে না থাকলে বেস-এও নয়, তাই সার্ভারের কপি আবার ফিরে আসে
+function fbServerIds() {
+  const main = isMainUser(), local = fbAllIds(), out = {};
+  Object.keys(local).forEach(n => {
+    const srv = lastSnap[n] || {};
+    out[n] = main ? Object.keys(srv) : local[n].filter(id => id in srv);
+  });
+  return out;
+}
+
+// ---- ম্যানুয়াল নগদ: সারি ধরে মিলানো, যাতে এক ডিভাইস অন্যেরটা মুছে না ফেলে ----
+const fbRowMap = c => Object.fromEntries(((c && c.rows) || []).map(x => [x.id, canonJson(x)]));
+function fbMergeCash(base, local, remote) {
+  const rm = new Map((remote.rows || []).map(x => [x.id, x]));
+  const rows = merge3(Object.keys(base), local.rows || [], remote.rows || [], x => x.id)
+    .map(x => (rm.has(x.id) && base[x.id] === canonJson(x)) ? rm.get(x.id) : x);
+  return Object.assign({}, remote, local, { opening: isMainUser() ? local.opening : remote.opening, rows });
+}
+async function fbWriteManualCash() {
+  const ref = MOSQUE.collection('config').doc('manualCash');
+  const base = JSON.parse(localStorage.getItem(BASE_KEY) || '{}').manualRows || {};
+  let out, seen;
+  await fdb.runTransaction(async t => {
+    const s = await t.get(ref);
+    const local = db.manualCash || { opening: 0, rows: [] };
+    seen = fbRowMap(local);
+    const remote = s.exists ? JSON.parse(s.data().data) : null;
+    out = remote ? fbMergeCash(base, local, remote) : JSON.parse(JSON.stringify(local));
+    if (!remote || canonJson(remote) !== canonJson(out)) t.set(ref, { data: JSON.stringify(out) });
+  });
+  db.manualCash = fbMergeCash(seen, db.manualCash || { rows: [] }, out);   // লেখার ফাঁকে করা বদল রাখা
+  localStorage.setItem(STORE_KEY, JSON.stringify(db));
+  lastSnap.cfg_manualCash = JSON.stringify(out);
+  fbSetBase({ manualRows: fbRowMap(out) });
 }
 
 
@@ -2675,7 +2719,6 @@ function logDescribe(key, it) {
   return { what: '', amount: null };
 }
 function logDiffSave() {
-  if (window.fbSyncing) return;                  // সিঙ্কের আনা পরিবর্তন আবার লগ হবে না
   let snap = null;
   try { snap = JSON.parse(localStorage.getItem(LOG_SNAP_KEY) || 'null'); } catch (e) { snap = null; }
   const now = logSnapshotNow();
@@ -2811,7 +2854,9 @@ function canonJson(v) {
 function loadContentBase() { try { return JSON.parse(localStorage.getItem(CBASE_KEY) || '{}'); } catch (e) { return {}; } }
 function snapContentBase() {
   const o = {};
-  LIST_KEYS.forEach(k => { o[k] = {}; (db[k] || []).forEach(it => { o[k][it.id] = canonJson(it); }); });
+  LIST_KEYS.forEach(k => { o[k] = {}; (db[k] || []).forEach(it => { if (lastSnap[k] && it.id in lastSnap[k]) o[k][it.id] = canonJson(it); }); });
+  const ds = donorApi.store();
+  DONOR_KEYS.forEach(key => { const n = 'donor_' + key; o[n] = {}; donorFlat(ds, key).forEach(it => { if (lastSnap[n] && donorKey(it) in lastSnap[n]) o[n][donorKey(it)] = canonJson(it); }); });
   localStorage.setItem(CBASE_KEY, JSON.stringify(o));
   if (typeof logSnapshotNow === 'function') localStorage.setItem(LOG_SNAP_KEY, JSON.stringify(logSnapshotNow()));
 }
@@ -2938,10 +2983,20 @@ function askPasswordThen(run) {
 }
 
 // ---- সিঙ্ক ----
-async function fbSyncNow(user) {
-  window.fbSyncing = true;
-  try { return await fbSyncNowInner(user); }
-  finally { window.fbSyncing = false; }
+let syncJob = null, syncAgain = false, lastSyncAt = 0;
+function fbSyncNow(user) {
+  if (syncJob) { syncAgain = true; return syncJob; }
+  syncJob = (async () => {
+    window.fbSyncing = true;
+    try { do { syncAgain = false; await fbSyncNowInner((fauth && fauth.currentUser) || user); } while (syncAgain && window.fbOnline); }
+    finally { window.fbSyncing = false; syncJob = null; lastSyncAt = Date.now(); }
+  })();
+  return syncJob;
+}
+// ভূমিকা: ভিউয়ার কিছু সেভ করতে পারে না
+function isViewer() {
+  try { const c = JSON.parse(localStorage.getItem('baitun_role') || 'null'); return !!c && c.role === 'viewer' && c.email === whoDeletedNow(); }
+  catch (e) { return false; }
 }
 async function fbSyncNowInner(user) {
   if (!isAllowedEmail(user.email)) {
@@ -2953,7 +3008,16 @@ async function fbSyncNowInner(user) {
   fbMsg('সিঙ্ক হচ্ছে…');
   try {
     const base = JSON.parse(localStorage.getItem(BASE_KEY) || '{}');
+    const main = normMail(user.email) === MAIN_USER_EMAIL;
+    let role = 'main';
+    if (!main) {
+      const a = await MOSQUE.collection('roles').doc('access').get();
+      role = ((a.exists && a.data().general) || []).includes(user.email) ? 'general' : 'viewer';
+    }
+    localStorage.setItem('baitun_role', JSON.stringify({ email: normMail(user.email), role }));
     const remote = await fbFetchMain();
+    if (!main && remote.snap.cfg_settings) db.settings = remote.data.settings;
+    if (role === 'viewer' && remote.snap.cfg_manualCash) db.manualCash = remote.data.manualCash;
     const rDonor = await fbFetchDonor();
     lastSnap = Object.assign({}, remote.snap, rDonor.snap);
 
@@ -2965,7 +3029,13 @@ async function fbSyncNowInner(user) {
     });
     const ds = donorApi.store();
     DONOR_KEYS.forEach(key => {
-      const merged = merge3(base['donor_' + key] || [], donorFlat(ds, key), rDonor.items[key], donorKey);
+      const rm = new Map(rDonor.items[key].map(it => [donorKey(it), it]));
+      const was = cbase['donor_' + key] || {};
+      const mine = donorFlat(ds, key).map(it => {
+        const x = rm.get(donorKey(it));
+        return x && (!main || was[donorKey(it)] === canonJson(it)) ? x : it;   // নিজে না বদলালে সার্ভারেরটা
+      });
+      const merged = merge3(base['donor_' + key] || [], mine, rDonor.items[key], donorKey);
       const lists = {};
       Object.keys(ds[key].lists).forEach(y => { lists[y] = []; });
       merged.forEach(it => {
@@ -2978,6 +3048,7 @@ async function fbSyncNowInner(user) {
     });
     localStorage.setItem(STORE_KEY, JSON.stringify(db));
     localStorage.setItem(DONOR_STORAGE_KEY, JSON.stringify(ds));
+    localStorage.setItem(LOG_SNAP_KEY, JSON.stringify(logSnapshotNow()));   // সার্ভার থেকে আসা বদল লগ হবে না
 
     window.fbOnline = true;
     // ডেটা এখনই দেখাও, লেখার কাজ পরে পেছনে চলবে
@@ -2986,7 +3057,7 @@ async function fbSyncNowInner(user) {
     fbStatusRender();
     await fbPushAll();
     await dlSyncAll();
-    fbSetBase(fbAllIds());
+    fbSetBase(fbServerIds());
     snapContentBase();
     conflictRefresh();
     donorApi.reload();
@@ -3004,12 +3075,14 @@ async function fbSyncNowInner(user) {
 // সাধারণ অ্যাকাউন্ট শুধু যা লিখতে পারে তাই পাঠায় (সার্ভারের নিয়মের সাথে মিলিয়ে)
 const GENERAL_PUSH_LISTS = ['transactions', 'receiptEntries', 'voucherEntries', 'delRequests', 'activityLog'];
 async function fbPushAll() {
+  if (isViewer()) return;
   const main = isMainUser();
   const s = donorApi.store();
   const lists = main ? LIST_KEYS : LIST_KEYS.filter(k => GENERAL_PUSH_LISTS.includes(k));
   await Promise.all([
     ...lists.map(k => fbWriteList(k, db[k] || [])),
-    ...(main ? CONFIG_KEYS.map(k => fbWriteConfig(k, db[k])) : [fbWriteConfig('manualCash', db.manualCash)]),
+    ...(main ? [fbWriteConfig('settings', db.settings)] : []),
+    fbWriteManualCash(),
     ...(main ? DONOR_KEYS.map(key => fbWriteList('donor_' + key, donorFlat(s, key), donorKey)) : []),
     ...(main ? DONOR_KEYS.map(key => fbWriteConfig('donor_' + key, { activeYear: s[key].activeYear })) : [])
   ]);
@@ -3024,15 +3097,17 @@ function loadLocalDB() {
   return emptyDB();
 }
 function saveDB() {
+  if (isViewer()) { db = loadLocalDB(); alert('ভিউয়ার অ্যাকাউন্টে কিছু সেভ করা যায় না।'); return; }
   if (typeof logDiffSave === 'function') logDiffSave();
   localStorage.setItem(STORE_KEY, JSON.stringify(db));
   if (typeof conflictRefresh === 'function') conflictRefresh();
   if (window.fbOnline) {
-    const ids = {};
-    LIST_KEYS.forEach(k => { ids[k] = (db[k] || []).map(it => it.id); });
-    const jobs = LIST_KEYS.map(k => fbWriteList(k, db[k] || []));
-    if (isMainUser()) CONFIG_KEYS.forEach(k => jobs.push(fbWriteConfig(k, db[k])));
-    Promise.all(jobs).then(() => { fbSetBase(ids); snapContentBase(); }).catch(e => {
+    const main = isMainUser();
+    const lists = main ? LIST_KEYS : LIST_KEYS.filter(k => GENERAL_PUSH_LISTS.includes(k));   // 2: ভূমিকা অনুযায়ী
+    const jobs = lists.map(k => fbWriteList(k, db[k] || []));
+    if (main) jobs.push(fbWriteConfig('settings', db.settings));
+    if (lastSnap.cfg_manualCash !== JSON.stringify(db.manualCash)) jobs.push(fbWriteManualCash());
+    Promise.all(jobs).then(() => { fbSetBase(fbServerIds()); snapContentBase(); }).catch(e => {
       console.error(e);
       fbMsg('সার্ভারে সেভ হয়নি। সেটিংস থেকে সিঙ্ক করুন।', true);
     });
@@ -3040,12 +3115,12 @@ function saveDB() {
   if (typeof homeRender === 'function') homeRender();
 }
 window.fbPushDonorLive = s => {
+  if (!isMainUser()) return;
   DONOR_KEYS.forEach(key => {
     const items = donorFlat(s, key);
-    const ids = { ['donor_' + key]: items.map(donorKey) };
     fbWriteList('donor_' + key, items, donorKey)
       .then(() => fbWriteConfig('donor_' + key, { activeYear: s[key].activeYear }))
-      .then(() => fbSetBase(ids))
+      .then(() => fbSetBase({ ['donor_' + key]: Object.keys(lastSnap['donor_' + key]) }))
       .catch(e => { console.error(e); fbMsg('সার্ভারে সেভ হয়নি। সেটিংস থেকে সিঙ্ক করুন।', true); });
   });
 };
@@ -3855,7 +3930,7 @@ function txCancelEdit(silent) {
 }
 // ===== মুছে ফেলা এন্ট্রির তালিকা (কে, কখন, কী মুছেছে; ফিরিয়ে আনা যায়) =====
 function whoDeletedNow() {
-    const u = window.fauth && fauth.currentUser;
+    const u = fauth && fauth.currentUser;
     if (u && u.email) return normMail(u.email);
     return normMail(localStorage.getItem(ACCOUNT_KEY)) || 'অফলাইনে (অজানা)';
 }
@@ -3886,6 +3961,7 @@ function requestDelete(kind, targetId, what, amount, mode) {
     delReqRender();
 }
 function approveDelete(reqId) {
+    if ((db.delRequests || []).some(x => x.id === reqId && x.kind === 'entry') && !onlineGuard('এন্ট্রি মোছা')) return;
     { const __r = (db.delRequests || []).find(x => x.id === reqId); if (__r) logAction('ডিলিট', __r.what, __r.amount, whoDeletedNow()); }
     const r = (db.delRequests || []).find(x => x.id === reqId);
     if (!r) return;
@@ -4011,7 +4087,7 @@ function txRestore(snap) {
 // Edit-save: the old row goes, the new row comes (same rules as a fresh entry); if the new one is refused the old one is put back.
 function txReplace(id, d) {
     const snap = txRemoveForEdit(id);
-    const r = txCommit(d);
+    const r = txCommit(snap && snap.t ? Object.assign({}, d, { keepId: id }) : d);
     if (!r.ok) txRestore(snap);
     return r;
 }
@@ -4040,7 +4116,7 @@ function txEditDelete() {
         requestDelete('entry', txEditingId, cur ? (cur.note || cur.catText || '') : '', cur ? cur.amount : null);
         appShowAnim('মোছার অনুরোধ পাঠানো হয়েছে।', 'delete');
     } else {
-        const delSnap = txRemoveForEdit(txEditingId); trashPush(delSnap); saveDB();
+        const delSnap = txRemoveForEdit(txEditingId); if (!delSnap) return; trashPush(delSnap); saveDB();
         appShowAnim('ডিলিট হয়েছে।', 'delete');
     }
     txCancelEdit(true);
@@ -4387,7 +4463,7 @@ function txCommit(d) {
         const pn = Math.round(Number(d.pageNo));
         if (pn > 0) { pageNo = pn; hasPage = true; }
     }
-    const txId = 'tx_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+    const txId = d.keepId || 'tx_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
     db.transactions.push({
         id: txId,
         type: isIncome ? 'income' : 'expense',
@@ -8831,6 +8907,12 @@ mxInitYM();
 // ===== অনলাইনে দাতার তথ্য: নাম + বাড়ি + রসিদ নং + সাল মিললে শুধু ওই দাতার ওই বছরের পেমেন্ট =====
 // প্রতি রসিদ নম্বরের জন্য একটি লুকআপ ডকুমেন্ট; ডকুমেন্টের আইডি ওই চারটি তথ্যের হ্যাশ
 const DL_COLL = 'donor_lookup';
+async function dlPut(coll, id, data) {
+  const key = 'dl_sent_v1', sent = JSON.parse(localStorage.getItem(key) || '{}'), k = coll + '/' + id;
+  if (sent[k] === data.json) return;
+  await MOSQUE.collection(coll).doc(id).set(Object.assign({ updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, data));
+  const now = JSON.parse(localStorage.getItem(key) || '{}'); now[k] = data.json; localStorage.setItem(key, JSON.stringify(now));
+}
 function dlNorm(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().toLowerCase(); }
 async function dlHash(name, house, receipt, year) {
   const str = [dlNorm(name), dlNorm(house), String(receipt).trim(), String(year)].join('|');
@@ -8838,6 +8920,7 @@ async function dlHash(name, house, receipt, year) {
   return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
 }
 async function dlSyncAll() {
+  if (!isMainUser()) return;
   const st = donorApi.store();
   for (const key of Object.keys(st)) {
     const lists = (st[key] && st[key].lists) || {};
@@ -8848,6 +8931,7 @@ async function dlSyncAll() {
 }
 // সালের দাতা-তালিকা (শুধু নাম ও বাড়ি, টাকা নয়): খোঁজার পাতার ড্রপডাউনের জন্য
 async function dlWriteDirectory(year) {
+  if (!isMainUser()) return;
   try {
     if (!fdb || !MOSQUE) return;
     const y = fromBn(String(year)).trim();
@@ -8868,14 +8952,12 @@ async function dlWriteDirectory(year) {
         });
       });
     });
-    await MOSQUE.collection('donor_directory').doc(y).set({
-      json: JSON.stringify(people),
-      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-    });
+    await dlPut('donor_directory', y, { json: JSON.stringify(people) });
   } catch (e) { console.warn('donor directory', e); }
 }
 // একজন দাতার এই বছরের সব পেমেন্ট ক্লাউডে লেখা; আগের যে রসিদ আর নেই সেটির ডকুমেন্ট মুছে যায়
 async function dlSyncMember(bookKey, memberId, year) {
+  if (!isMainUser()) return;
   try {
     if (!fdb || !MOSQUE) throw new Error('ক্লাউড সংযোগ নেই (লগইন করুন)');
     year = fromBn(String(year)).trim();
@@ -8929,15 +9011,10 @@ async function dlSyncMember(bookKey, memberId, year) {
     for (const rc of receipts) {
       const id = await dlHash(m.name, m.house, rc, year);
       ids.push(id);
-      await MOSQUE.collection(DL_COLL).doc(id).set({
-        year: String(year),
-        json: JSON.stringify({ name: m.name || '', house: m.house || '', year: String(year), payments, history }),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-      });
+      await dlPut(DL_COLL, id, { year: String(year), json: JSON.stringify({ name: m.name || '', house: m.house || '', year: String(year), payments, history }) });
     }
     (m.lookupIds || []).filter(id => !ids.includes(id)).forEach(id => { MOSQUE.collection(DL_COLL).doc(id).delete().catch(() => {}); });
-    m.lookupIds = ids;
-    donorApi.saveStore();
+    if (JSON.stringify(m.lookupIds || []) !== JSON.stringify(ids)) { m.lookupIds = ids; donorApi.saveStore(); }
     await dlWriteDirectory(year);
   } catch (e) { console.warn('donor lookup sync', e); if (typeof txShowMsg === 'function') txShowMsg('অনলাইনে দাতার তথ্য যায়নি: ' + (e && e.message ? e.message : 'সমস্যা হয়েছে'), true); }
 }
@@ -9031,7 +9108,7 @@ document.addEventListener('touchend', function (e) {
 <script>
 // নেট বন্ধ হলে বা ফিরলে বাতি তখনই বদলাবে
 window.addEventListener('offline', () => { if (typeof fbStatusRender === 'function') fbStatusRender(); });
-window.addEventListener('online', () => { if (typeof fbStatusRender === 'function') fbStatusRender(); if (typeof fbAutoSyncTick === 'function') fbAutoSyncTick(); });
+window.addEventListener('online', () => { if (typeof fbStatusRender === 'function') fbStatusRender(); if (typeof fbAutoSyncTick === 'function') fbAutoSyncTick(true); });
 </script>
 <script>if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }</script>
 </body>
