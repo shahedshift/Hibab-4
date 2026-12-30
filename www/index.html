@@ -3001,13 +3001,17 @@ async function fbSyncNowInner(user) {
   }
   fbStatusRender();
 }
+// সাধারণ অ্যাকাউন্ট শুধু যা লিখতে পারে তাই পাঠায় (সার্ভারের নিয়মের সাথে মিলিয়ে)
+const GENERAL_PUSH_LISTS = ['transactions', 'receiptEntries', 'voucherEntries', 'delRequests', 'activityLog'];
 async function fbPushAll() {
+  const main = isMainUser();
   const s = donorApi.store();
+  const lists = main ? LIST_KEYS : LIST_KEYS.filter(k => GENERAL_PUSH_LISTS.includes(k));
   await Promise.all([
-    ...LIST_KEYS.map(k => fbWriteList(k, db[k] || [])),
-    ...(isMainUser() ? CONFIG_KEYS.map(k => fbWriteConfig(k, db[k])) : []),
-    ...DONOR_KEYS.map(key => fbWriteList('donor_' + key, donorFlat(s, key), donorKey)),
-    ...DONOR_KEYS.map(key => fbWriteConfig('donor_' + key, { activeYear: s[key].activeYear }))
+    ...lists.map(k => fbWriteList(k, db[k] || [])),
+    ...(main ? CONFIG_KEYS.map(k => fbWriteConfig(k, db[k])) : [fbWriteConfig('manualCash', db.manualCash)]),
+    ...(main ? DONOR_KEYS.map(key => fbWriteList('donor_' + key, donorFlat(s, key), donorKey)) : []),
+    ...(main ? DONOR_KEYS.map(key => fbWriteConfig('donor_' + key, { activeYear: s[key].activeYear })) : [])
   ]);
 }
 
