@@ -1148,12 +1148,7 @@ html, body { height: 100%; overflow: hidden; }
 body { display: flex; flex-direction: column; padding-top: 0 !important; padding-bottom: 0 !important; }
 header.no-print { position: relative !important; top: auto !important; flex: none; z-index: 30; }
 #app-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
-#tx-action-bar {
-    position: fixed; left: 0; right: 0; margin: 0 auto; max-width: 36rem;
-    bottom: var(--bar-bottom, 84px); z-index: 44;
-    padding: 10px 12px 10px; background: #f3f4f6; border-top: 1px solid #e2e8f0;
-    box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.06);
-}
+/* সেভ/নোট বাটন আগের মতো বিবরণের নিচেই থাকবে */
 </style>
 </head>
 <body class="text-gray-800">
@@ -1416,18 +1411,18 @@ header.no-print { position: relative !important; top: auto !important; flex: non
 
                 <div id="tx-page-wrap">
                    <label class="block text-[13px] font-bold text-slate-800 mb-1"><span id="tx-lbl-page">রশিদ নাম্বার</span> <span id="tx-page-star" class="text-red-600">*</span></label>
-                       <div class="relative cb-wrap"><input id="tx-page" type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off" placeholder="রশিদ নং লিখুন" onclick="cbShow('tx-page')" oninput="txPageChanged(); cbShow('tx-page')" class="w-full h-11 border border-gray-300 rounded-xl px-3 text-sm bg-white focus:border-emerald-600 outline-none pr-10"><button type="button" id="tx-page-arrow" tabindex="-1" onclick="cbToggle('tx-page')" class="cb-arrow absolute right-0 top-0 h-11 w-14 rounded-r-xl bg-slate-50 text-slate-600 text-sm font-bold invisible">▼</button><div id="tx-page-dd" onmousedown="event.preventDefault()" class="hidden absolute z-30 left-0 right-0 mt-1 max-h-56 overflow-auto bg-white border border-gray-300 rounded-xl shadow-lg"></div></div>
+                       <div class="relative cb-wrap"><input id="tx-page" type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off" placeholder="রশিদ নং লিখুন" onclick="cbShow('tx-page')" onfocus="cbShow('tx-page')" oninput="txPageChanged(); cbShow('tx-page')" class="w-full h-11 border border-gray-300 rounded-xl px-3 text-sm bg-white focus:border-emerald-600 outline-none pr-10"><button type="button" id="tx-page-arrow" tabindex="-1" onclick="cbToggle('tx-page')" class="cb-arrow absolute right-0 top-0 h-11 w-14 rounded-r-xl bg-slate-50 text-slate-600 text-sm font-bold invisible">▼</button><div id="tx-page-dd" onmousedown="event.preventDefault()" class="hidden absolute z-30 left-0 right-0 mt-1 max-h-56 overflow-auto bg-white border border-gray-300 rounded-xl shadow-lg"></div></div>
                   </div>
 
                 <div id="tx-book-wrap">
                     <label class="block text-[13px] font-bold text-slate-800 mb-1">বই নাম্বার <span id="tx-book-star" class="text-red-600">*</span></label>
-                    <div class="relative cb-wrap"><input id="tx-book" type="text" inputmode="numeric" autocomplete="off" placeholder="বই নং লিখুন" onclick="cbShow('tx-book')" oninput="txBookChanged(); cbShow('tx-book')" class="w-full h-11 border border-gray-300 rounded-xl px-3 text-sm bg-white focus:border-emerald-600 outline-none pr-10"><button type="button" tabindex="-1" onclick="cbToggle('tx-book')" class="cb-arrow absolute right-0 top-0 h-11 w-14 rounded-r-xl bg-slate-50 text-slate-600 text-sm font-bold">▼</button><div id="tx-book-dd" onmousedown="event.preventDefault()" class="hidden absolute z-30 left-0 right-0 mt-1 max-h-56 overflow-auto bg-white border border-gray-300 rounded-xl shadow-lg"></div></div>
+                    <div class="relative cb-wrap"><input id="tx-book" type="text" inputmode="numeric" autocomplete="off" placeholder="বই নং লিখুন" onclick="cbShow('tx-book')" onfocus="cbShow('tx-book')" oninput="txBookChanged(); cbShow('tx-book')" class="w-full h-11 border border-gray-300 rounded-xl px-3 text-sm bg-white focus:border-emerald-600 outline-none pr-10"><button type="button" tabindex="-1" onclick="cbToggle('tx-book')" class="cb-arrow absolute right-0 top-0 h-11 w-14 rounded-r-xl bg-slate-50 text-slate-600 text-sm font-bold">▼</button><div id="tx-book-dd" onmousedown="event.preventDefault()" class="hidden absolute z-30 left-0 right-0 mt-1 max-h-56 overflow-auto bg-white border border-gray-300 rounded-xl shadow-lg"></div></div>
                 </div>
 
                 <div class="col-span-2">
                     <label class="block text-[13px] font-bold text-slate-700 mb-1"><span id="tx-lbl-cat">জমার খাত</span> <span class="text-red-600">*</span></label>
                     <div class="relative cb-wrap">
-                        <input id="tx-cat-text" type="text" inputmode="text" autocomplete="off" placeholder="খাত লিখুন বা বাছুন" onclick="cbShow('tx-cat-text')" oninput="txCatTyped(); cbShow('tx-cat-text')" class="w-full h-11 border border-slate-300 rounded-xl px-3 text-sm bg-white focus:border-emerald-600 outline-none pr-10">
+                        <input id="tx-cat-text" type="text" inputmode="text" autocomplete="off" placeholder="খাত লিখুন বা বাছুন" onclick="cbShow('tx-cat-text')" onfocus="cbShow('tx-cat-text')" oninput="txCatTyped(); cbShow('tx-cat-text')" class="w-full h-11 border border-slate-300 rounded-xl px-3 text-sm bg-white focus:border-emerald-600 outline-none pr-10">
                         <button type="button" tabindex="-1" onclick="cbToggle('tx-cat-text')" class="cb-arrow absolute right-0 top-0 h-11 w-14 rounded-r-xl bg-slate-50 text-slate-600 text-sm font-bold">▼</button>
                         <div id="tx-cat-text-dd" onmousedown="event.preventDefault()" class="hidden absolute z-30 left-0 right-0 mt-1 max-h-56 overflow-auto bg-white border border-slate-300 rounded-xl shadow-lg"></div>
                     </div>
@@ -4413,6 +4408,14 @@ function txGoAfterPageEnter() {
     const now = Date.now();
     if (now - txPageEnterAt < 350) return;           // keydown ও keyup একই Enter-এ দুবার না চলে
     txPageEnterAt = now;
+    setTimeout(() => {
+        const scroller = document.getElementById('app-scroll');
+        const pg = document.getElementById('tx-page');
+        const row = pg && pg.closest('.grid');
+        if (!scroller || !row) return;
+        const top = row.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+        scroller.scrollTo({ top: Math.max(0, top - 8), behavior: 'smooth' });
+    }, 120);
     txPageChanged(true);
     // Enter দিলে রশিদ নং-এর সাজেশন বক্স পুরোপুরি বন্ধ হবে
     cbHideAll();
@@ -6263,10 +6266,10 @@ function cbRender(id, filtered) {
     const opts = cbOptions(id, filtered);
     const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     dd.innerHTML = opts.length ? opts.map(o => o.book
-        ? `<button type="button" data-cb="${id}" data-v="${esc(o.v)}" onclick="cbPick(this)" class="w-full text-left px-2.5 py-1.5 border-b border-gray-100 hover:bg-emerald-50" style="display:flex;align-items:center;gap:8px"><b style="font-size:20px;line-height:1;min-width:26px;text-align:center;flex-shrink:0;color:${txKind === 'expense' ? '#be123c' : '#047857'}">${esc(o.v)}</b><span style="display:block;min-width:0;line-height:1.45"><span style="display:block;font-size:11.5px;color:#334155">${esc(o.range)}</span><span style="display:block;font-size:10.5px;color:#64748b">${esc(o.cat)}</span></span></button>`
+        ? `<button type="button" data-cb="${id}" data-v="${esc(o.v)}" onpointerdown="event.preventDefault(); cbPick(this)" class="w-full text-left px-2.5 py-1.5 border-b border-gray-100 hover:bg-emerald-50" style="display:flex;align-items:center;gap:8px"><b style="font-size:20px;line-height:1;min-width:26px;text-align:center;flex-shrink:0;color:${txKind === 'expense' ? '#be123c' : '#047857'}">${esc(o.v)}</b><span style="display:block;min-width:0;line-height:1.45"><span style="display:block;font-size:11.5px;color:#334155">${esc(o.range)}</span><span style="display:block;font-size:10.5px;color:#64748b">${esc(o.cat)}</span></span></button>`
         : o.hint
         ? `<div class="px-3 py-2 text-[12px] text-slate-500">${esc(o.hint)}</div>`
-        : `<button type="button" data-cb="${id}" data-v="${esc(o.v)}" onclick="cbPick(this)" class="w-full text-left ${id === 'tx-page' ? 'px-3 py-1.5 text-xs' : 'px-3 py-2.5 text-sm'} border-b border-gray-100 hover:bg-emerald-50">${esc(o.label)}</button>`).join('')
+        : `<button type="button" data-cb="${id}" data-v="${esc(o.v)}" onpointerdown="event.preventDefault(); cbPick(this)" class="w-full text-left ${id === 'tx-page' ? 'px-3 py-1.5 text-xs' : 'px-3 py-2.5 text-sm'} border-b border-gray-100 hover:bg-emerald-50">${esc(o.label)}</button>`).join('')
         : '<div class="px-3 py-2 text-[12px] text-slate-500">কিছু পাওয়া যায়নি।</div>';
 }
 function cbHideAll() { document.querySelectorAll('[id$="-dd"]').forEach(d => d.classList.add('hidden')); }
@@ -9431,7 +9434,7 @@ function dnCommit(d) {
         const bar = document.getElementById('tx-action-bar');
         const inTx = !!txTab && !txTab.classList.contains('hidden') && !!bar;
         const scroller = document.getElementById('app-scroll');
-        if (scroller) scroller.style.paddingBottom = (inTx ? bar.offsetHeight + bottom + 16 : 85) + 'px';
+        if (scroller) scroller.style.paddingBottom = (open ? 24 : navH + 16) + 'px';
     }
     window.addEventListener('resize', layout);
     if (vv) { vv.addEventListener('resize', layout); vv.addEventListener('scroll', layout); }
