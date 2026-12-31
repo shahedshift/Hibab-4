@@ -1780,6 +1780,10 @@ async function downloadPDF(action) {
     const host = document.createElement('div');
     host.style.cssText = 'position:fixed;left:-10000px;top:0;';
     host.appendChild(clone); document.body.appendChild(host);
+    // কনটেন্ট যদি একটি পৃষ্ঠার ভেতরে থাকে, তবে উচ্চতা সামান্য কম করি যাতে রাউন্ডিংয়ের কারণে
+    // খালি অতিরিক্ত পৃষ্ঠা তৈরি না হয়
+    const fitH = h * pages;
+    if (clone.scrollHeight <= fitH) { clone.style.minHeight = '0'; clone.style.height = (fitH - 2) + 'px'; clone.style.overflow = 'hidden'; }
 
     const filename = pdfFileName();
     html2pdf().set({
