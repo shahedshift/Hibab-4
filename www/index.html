@@ -1142,6 +1142,17 @@ select:not(#tx-category) {
   cursor: pointer;
 }
 </style>
+<style>
+/* ===== স্থির লেআউট: সবুজ হেডার স্থির, পেজ নিচ দিয়ে স্ক্রল, সেভ/নোট বাটন নিচে আটকানো ===== */
+header.no-print { position: fixed !important; top: 0; left: 0; right: 0; z-index: 30; }
+body { padding-top: var(--hdr-h, 72px); }
+#tx-action-bar {
+    position: fixed; left: 0; right: 0; margin: 0 auto; max-width: 36rem;
+    bottom: var(--bar-bottom, 84px); z-index: 44;
+    padding: 10px 12px 10px; background: #f3f4f6; border-top: 1px solid #e2e8f0;
+    box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.06);
+}
+</style>
 </head>
 <body class="text-gray-800">
     <!-- Top Header -->
@@ -1454,7 +1465,7 @@ select:not(#tx-category) {
                 </div>
             </div>
 
-            <div class="grid grid-cols-[2fr_3fr] gap-2.5 pt-2">
+            <div id="tx-action-bar" class="grid grid-cols-[2fr_3fr] gap-2.5 pt-2">
                 <button type="button" id="tx-note-keep-btn" onclick="txNoteKeep()" class="h-12 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 active:scale-[0.99] text-amber-900 text-sm font-bold transition-all">✎ নোট রাখুন</button>
                 <button type="button" id="tx-edit-del-btn" onclick="txEditDelete()" class="hidden h-12 rounded-xl bg-rose-100 hover:bg-rose-200 active:scale-[0.99] text-rose-700 text-sm font-bold transition-colors">মুছুন</button>
                 <button type="button" id="tx-save-btn" onclick="txSave()" class="h-12 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] text-white text-sm font-bold shadow-sm transition-all">জমা সেভ করুন</button>
@@ -4350,7 +4361,9 @@ function txPageChanged(forceMatch = false) {
             if (!Array.from(catSel.options).some(o => o.value === b.categoryId) && typeof txFillCategories === 'function') {
                 txFillCategories();
             }
-            catSel.value = b.categoryId;
+            const catOpt = Array.from(catSel.options).find(o => o.value === b.categoryId)
+                || Array.from(catSel.options).find(o => o.value && o.text.trim() === txCatName(b.categoryId).trim());
+            if (catOpt) catSel.value = catOpt.value;
             if (typeof txCatSync === 'function') txCatSync();
             if (typeof txCategoryChanged === 'function') txCategoryChanged();
         }
@@ -9355,11 +9368,39 @@ function dnCommit(d) {
         const need = save.getBoundingClientRect().bottom - (height() - 14);
         const room = el.getBoundingClientRect().top - top - 30;   // লেখার ঘর যেন ঢাকা না পড়ে
         const move = Math.min(need, room);
-        if (move > 4) window.scrollBy({ top: move, behavior: 'smooth' });
+        /* স্ক্রল করানো বন্ধ: বাটন নিজে স্থির থাকে */
     }
     const later = () => setTimeout(fit, 350);
     (vv || window).addEventListener('resize', later);
     document.addEventListener('focusin', later);
+})();
+</script>
+<script>
+// স্থির লেআউট: হেডারের উচ্চতা ও নিচের বাটন বারের অবস্থান কিবোর্ড অনুযায়ী মাপা হয়
+(function () {
+    const vv = window.visualViewport;
+    function layout() {
+        const hdr = document.querySelector('header');
+        if (hdr) document.documentElement.style.setProperty('--hdr-h', hdr.offsetHeight + 'px');
+        const nav = document.getElementById('main-bottom-nav');
+        const navH = nav ? nav.offsetHeight : 84;
+        const kb = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
+        const open = kb > 150;
+        document.body.classList.toggle('kb-open', open);
+        const bottom = open ? kb : navH;
+        document.documentElement.style.setProperty('--bar-bottom', bottom + 'px');
+        const txTab = document.getElementById('tab-transactions');
+        const bar = document.getElementById('tx-action-bar');
+        const inTx = !!txTab && !txTab.classList.contains('hidden') && !!bar;
+        document.body.style.paddingBottom = (inTx ? bar.offsetHeight + bottom + 16 : 85) + 'px';
+    }
+    window.addEventListener('resize', layout);
+    if (vv) { vv.addEventListener('resize', layout); vv.addEventListener('scroll', layout); }
+    document.addEventListener('focusin', () => setTimeout(layout, 300));
+    document.addEventListener('focusout', () => setTimeout(layout, 300));
+    document.addEventListener('click', () => setTimeout(layout, 50));
+    setTimeout(layout, 0);
+    window.__layoutFixed = layout;
 })();
 </script>
 </body>
