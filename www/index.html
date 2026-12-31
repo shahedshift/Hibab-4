@@ -9221,7 +9221,8 @@ function logRowsHTML(limit) {
     const two = n => String(n).padStart(2, '0');
     return list.map(x => {
         const gone = x.action === 'ডিলিট' || x.action === 'মোছা';
-        const [icon, fg, bg] = gone ? ['🗑', '#ffffff', '#64748b'] : look[x.kind] || ['≡', '#475569', '#f1f5f9'];
+        const TRASH_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>';
+        const [icon, fg, bg] = gone ? [TRASH_SVG, '#e11d48', '#ffe4e6'] : look[x.kind] || ['≡', '#475569', '#f1f5f9'];
         const act = gone || (x.action === 'যোগ' && x.kind) ? '' : x.action;
         const title = [act, x.what].filter(Boolean).join(' · ') || 'এন্ট্রি';
         const money = x.amount == null ? '' : (x.prev != null && x.prev !== x.amount ? '৳' + toBn(x.prev) + ' → ' : '') + '৳' + toBn(x.amount);
