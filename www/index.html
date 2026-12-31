@@ -6215,7 +6215,7 @@ function cbRender(id, filtered) {
         ? `<button type="button" data-cb="${id}" data-v="${esc(o.v)}" onclick="cbPick(this)" class="w-full text-left px-2.5 py-1.5 border-b border-gray-100 hover:bg-emerald-50" style="display:flex;align-items:center;gap:8px"><b style="font-size:20px;line-height:1;min-width:26px;text-align:center;flex-shrink:0;color:${txKind === 'expense' ? '#be123c' : '#047857'}">${esc(o.v)}</b><span style="display:block;min-width:0;line-height:1.45"><span style="display:block;font-size:11.5px;color:#334155">${esc(o.range)}</span><span style="display:block;font-size:10.5px;color:#64748b">${esc(o.cat)}</span></span></button>`
         : o.hint
         ? `<div class="px-3 py-2 text-[12px] text-slate-500">${esc(o.hint)}</div>`
-        : `<button type="button" data-cb="${id}" data-v="${esc(o.v)}" onclick="cbPick(this)" class="w-full text-left px-3 py-1.5 text-xs border-b border-gray-100 hover:bg-emerald-50">${esc(o.label)}</button>`).join('')
+        : `<button type="button" data-cb="${id}" data-v="${esc(o.v)}" onclick="cbPick(this)" class="w-full text-left ${id === 'tx-page' ? 'px-3 py-1.5 text-xs' : 'px-3 py-2.5 text-sm'} border-b border-gray-100 hover:bg-emerald-50">${esc(o.label)}</button>`).join('')
         : '<div class="px-3 py-2 text-[12px] text-slate-500">কিছু পাওয়া যায়নি।</div>';
 }
 function cbHideAll() { document.querySelectorAll('[id$="-dd"]').forEach(d => d.classList.add('hidden')); }
