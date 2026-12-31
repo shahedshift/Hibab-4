@@ -3582,9 +3582,14 @@ function bkCreateSingle() {
 
 // ---- khat (categories of this book type) ----
 function bkRenderKhat() {
-  const list = bkCats();
+  // একই নামের খাত একবারই দেখাবে; ব্যবহার/মোছার হিসাব সব একই নামের আইডি মিলিয়ে হবে
+  const all = bkCats();
+  const keyOf = c => String(c.name || '').trim();
+  const seenK = new Set();
+  const list = all.filter(c => { const k = keyOf(c); if (!k || seenK.has(k)) return false; seenK.add(k); return true; });
   bkG('bk-kh-list').innerHTML = list.length ? list.map(c => {
-    const used = (db.transactions || []).some(x => x.categoryId === c.id) || (db.books || []).some(b => b.categoryId === c.id) || (db.voucherBooks || []).some(b => b.categoryId === c.id);
+    const idset = new Set(all.filter(x => keyOf(x) === keyOf(c)).map(x => x.id));
+    const used = (db.transactions || []).some(x => idset.has(x.categoryId)) || (db.books || []).some(b => idset.has(b.categoryId)) || (db.voucherBooks || []).some(b => idset.has(b.categoryId));
     return `<div class="bk-khrow"><span>${bkEsc(c.name)}</span>${used ? '<span class="muted">ব্যবহৃত</span>' : `<button type="button" onclick="bkDelKhat('${c.id}')" class="bk-del">মুছুন</button>`}</div>`;
   }).join('') : '<div class="bk-empty">এখনও কোনো খাত নেই।</div>';
 }
@@ -3599,10 +3604,14 @@ function bkAddKhat() {
 
 
 function bkDelKhat(id) {
-  const used = (db.transactions || []).some(x => x.categoryId === id) || (db.books || []).some(b => b.categoryId === id) || (db.voucherBooks || []).some(b => b.categoryId === id);
+  const target = (db.categories || []).find(c => c.id === id);
+  const nm = target ? String(target.name || '').trim() : '';
+  const ids = new Set((db.categories || []).filter(c => String(c.name || '').trim() === nm && (!target || c.type === target.type)).map(c => c.id));
+  ids.add(id);
+  const used = (db.transactions || []).some(x => ids.has(x.categoryId)) || (db.books || []).some(b => ids.has(b.categoryId)) || (db.voucherBooks || []).some(b => ids.has(b.categoryId));
   if (used) return bkMsg('এই খাত ব্যবহৃত আছে, মোছা যাবে না।', true);
   if (!isMainUser()) return bkMsg('খাত মোছার অধিকার শুধু মূল অ্যাকাউন্টের।', true);
-  db.categories = db.categories.filter(c => c.id !== id);
+  db.categories = db.categories.filter(c => !ids.has(c.id));
   appShowAnim('ডিলিট হয়েছে।', 'delete');
   saveDB(); bkFillCategories(); bkRenderKhat();
 }
@@ -9478,6 +9487,47 @@ function dnCommit(d) {
     }, { passive: true });
 
     document.addEventListener('touchcancel', () => { tracking = false; }, { passive: true });
+})();
+</script>
+<script>
+// মাসিক স্টেটমেন্ট (খাতভিত্তিক / এন্ট্রি ওয়াইজ) ও হিসাব বই (রশিদ / ভাউচার): বাম-ডান সোয়াইপে বদল
+(function () {
+    const IGNORE = 'input, textarea, select, table, .cb-wrap, .overflow-auto, .overflow-x-auto, [data-noswipe]';
+    function attach(rootId, order, current, setTo, blocked) {
+        let sx = 0, sy = 0, st = 0, on = false;
+        document.addEventListener('touchstart', e => {
+            on = false;
+            const root = document.getElementById(rootId);
+            if (!root || root.classList.contains('hidden') || !root.contains(e.target)) return;
+            if (document.body.classList.contains('kb-open') || blocked()) return;
+            if (e.target.closest && e.target.closest(IGNORE)) return;
+            if (e.touches.length !== 1) return;
+            sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); on = true;
+        }, { passive: true });
+        document.addEventListener('touchend', e => {
+            if (!on) return; on = false;
+            if (!e.changedTouches.length) return;
+            const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+            if (Date.now() - st > 600 || Math.abs(dx) < 70 || Math.abs(dx) < 1.6 * Math.abs(dy)) return;
+            const cur = order.indexOf(current());
+            if (cur < 0) return;
+            const next = dx < 0 ? Math.min(cur + 1, order.length - 1) : Math.max(cur - 1, 0);
+            if (next !== cur) setTo(order[next]);
+        }, { passive: true });
+        document.addEventListener('touchcancel', () => { on = false; }, { passive: true });
+    }
+
+    // মাসিক লেনদেন স্টেটমেন্ট: খাতভিত্তিক <-> এন্ট্রি ওয়াইজ
+    attach('st-view', ['group', 'entry'],
+        () => (typeof stMode !== 'undefined' ? stMode : 'group'),
+        m => { if (typeof stSetMode === 'function') stSetMode(m); },
+        () => (typeof stEditOn !== 'undefined' && !!stEditOn));
+
+    // হিসাব বই: রশিদ বই <-> ভাউচার বই
+    attach('lg-books', ['receipt', 'voucher'],
+        () => (typeof bkMode !== 'undefined' ? bkMode : 'receipt'),
+        m => { if (typeof bkSwitch === 'function') bkSwitch(m); },
+        () => (typeof bkStage !== 'undefined' && !!bkStage));
 })();
 </script>
 </body>
