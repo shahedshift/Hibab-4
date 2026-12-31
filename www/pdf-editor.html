@@ -1745,12 +1745,12 @@ function renderAll() {
   // নোট ১০: ডাউনলোড নাকি শেয়ার
 function pdfChoose() {
   const box = document.createElement('div');
-  box.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;';
+  box.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;';
   const btn = 'display:block;width:100%;padding:14px;margin-top:8px;border:0;border-radius:12px;font:700 16px inherit;font-family:inherit;';
-  box.innerHTML = `<div style="background:#fff;width:100%;max-width:420px;border-radius:16px 16px 0 0;padding:12px 16px 24px">
+  box.innerHTML = `<div style="background:#fff;width:100%;max-width:420px;border-radius:16px;padding:16px">
     <button data-a="download" style="${btn}background:#047857;color:#fff">ডাউনলোড</button>
     <button data-a="share" style="${btn}background:#e0f2fe;color:#075985">শেয়ার</button>
-    <button data-a="" style="${btn}background:#f1f5f9;color:#334155">বাতিল</button></div>`;
+  </div>`;
   box.onclick = e => { const a = e.target.dataset.a; if (e.target !== box && a === undefined) return; box.remove(); if (a) downloadPDF(a); };
   document.body.appendChild(box);
 }
