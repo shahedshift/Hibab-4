@@ -100,6 +100,15 @@
             min-height: 36px;
         }
 
+        /* Default (non-custom) dropdowns: pull them off the right edge and make them easier to tap */
+        #hm-month, #hm-year, #st-month, #st-year, #mc-month, #mc-year, #dn-year,
+        #tx-mode, #tx-account, #tx-mexp-month, #tx-mexp-year, #tr-from, #tr-to,
+        #se-cat, #ac-type, #newListSourceType, #copyFromYearSelect, #mx-year {
+            position: relative;
+            right: 16px;
+            min-height: 40px;
+        }
+
         /* Explicit solid backgrounds matching each button's color family (no gradient) */
         .macos-btn-emerald {
             background-color: #dcfce7 !important;
