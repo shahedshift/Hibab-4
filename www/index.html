@@ -1,5 +1,11 @@
 <!DOCTYPE html>
 <html lang="bn">
+<!--
+  বাকি কাজের নোট (TODO)
+  নোট ১০ [বাকি — PDF]: PDF ডাউনলোড বাটনে চাপ দিলে দুইটা অপশন দেখাবে:
+    ১) সরাসরি ডাউনলোড   ২) শেয়ার
+  "PDF-এর কোনো কাজ বাকি আছে কিনা" জিজ্ঞেস করলে এই নোটটি দেখতে হবে।
+-->
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -1121,6 +1127,12 @@
 #st-thead th, #st-thead td { position: sticky; top: 0; z-index: 5; background: #f1f5f9; box-shadow: 0 1px 0 #cbd5e1; }
 </style>
 <link rel="stylesheet" href="fonts/fonts.css">
+<style>/* নোট ১: তীরের অংশেও বক্সের বর্ডার */
+.cb-wrap .cb-arrow{top:1px;right:1px;height:calc(2.75rem - 2px);border-left:1px solid #d1d5db;border-radius:0 11px 11px 0}</style>
+<style>/* নোট ৩: টাকার ঘরের রং */
+.amt{--c:#047857;--bd:#34d399;--bg:#ecfdf5}.amt.amt-ex{--c:#be123c;--bd:#fb7185;--bg:#fff1f2}.amt.amt-tr{--c:#1d4ed8;--bd:#60a5fa;--bg:#eff6ff}
+.amt>span{color:var(--c)!important}.amt>input{color:var(--c)!important;background:var(--bg)!important;border:2px solid var(--bd)!important}
+.amt>input:focus{border-color:var(--c)!important}.amt>input::placeholder{color:var(--c);opacity:.45}</style>
 </head>
 <body class="text-gray-800">
     <!-- Top Header -->
@@ -1249,9 +1261,10 @@
 
                     <div id="st-bar" class="bg-slate-100 px-3 py-2.5 flex items-center justify-between gap-2 flex-wrap text-xs font-bold">
                         <span id="st-totals" class="text-slate-800"></span>
-                        <button type="button" onclick="stToggleDetail()" class="px-2.5 py-1 rounded-lg bg-white border border-gray-200">▼ বিস্তারিত</button>
+                        
                     </div>
                 </div>
+                <div><button type="button" id="st-sum-btn" onclick="stToggleDetail()" class="px-3 py-2 rounded-lg bg-white border border-gray-300 text-xs font-bold text-slate-800">▼ সংক্ষিপ্ত হিসাব</button></div>
                 <div id="st-detail" class="hidden bg-slate-100 rounded-2xl border border-gray-200 p-4 text-xs text-slate-700 space-y-3"></div>
                 <div id="st-edit" class="hidden bg-white p-4 rounded-2xl shadow-sm border border-gray-200 space-y-2"></div>
             </div>
@@ -1282,7 +1295,7 @@
           <div><label class="block text-[13px] font-bold text-slate-800 mb-1">কোথা থেকে</label><select id="tr-from" onchange="trSyncTo()" class="w-full h-11 border border-slate-300 rounded-xl px-3 text-sm bg-white"></select></div>
           <div><label class="block text-[13px] font-bold text-slate-800 mb-1">কোথায়</label><select id="tr-to" class="w-full h-11 border border-slate-300 rounded-xl px-3 text-sm bg-white"></select></div>
         </div>
-        <div><label class="block text-[13px] font-bold text-slate-800 mb-1">টাকার পরিমাণ</label><input id="tr-amount" type="text" inputmode="numeric" placeholder="টাকা লিখুন" class="w-full h-11 border border-slate-300 rounded-xl px-3 text-sm bg-white"></div>
+        <div><label class="block text-[13px] font-bold text-slate-800 mb-1">টাকার পরিমাণ</label><div class="relative amt amt-tr"><span class="absolute text-2xl font-extrabold pointer-events-none" style="left:12px;top:50%;transform:translateY(-50%);">৳</span><input style="padding-left:36px;padding-right:12px;" id="tr-amount" type="text" inputmode="numeric" placeholder="০" class="w-full h-14 border-2 rounded-xl text-2xl outline-none font-extrabold"></div></div>
         <div><label class="block text-[13px] font-bold text-slate-800 mb-1">বিবরণ</label><input id="tr-note" type="text" placeholder="ঐচ্ছিক" class="w-full h-11 border border-slate-300 rounded-xl px-3 text-sm bg-white"></div>
         <button id="tr-save-btn" type="button" onclick="trSave()" class="w-full h-12 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold">ট্রান্সফার সেভ করুন</button>
       </div>
@@ -1425,7 +1438,7 @@
 
                 <div class="col-span-2">
                     <label class="block text-[13px] font-bold text-slate-700 mb-1">টাকার পরিমাণ <span class="text-red-600">*</span></label>
-                    <div class="relative">
+                    <div class="relative amt">
                         <span class="absolute text-2xl font-extrabold text-amber-700 pointer-events-none" style="left: 12px; top: 50%; transform: translateY(-50%);">৳</span>
                         <input style="padding-left: 36px; padding-right: 12px;" id="tx-amount" type="text" inputmode="decimal" placeholder="০" class="w-full h-14 border-2 border-amber-400 rounded-xl text-2xl bg-amber-50 focus:bg-white focus:border-emerald-600 outline-none font-extrabold text-slate-900">
                     </div>
@@ -1774,7 +1787,7 @@
 #mx-table th.mx-m, #mx-table td.mx-m { position: sticky; left: 0; z-index: 2; background: #fff; border-right: 1px solid #cbd5e1; box-shadow: 6px 0 8px -6px rgba(15,23,42,.22); }
 #mx-table thead th.mx-m { z-index: 3; background: #f1f5f9; }
 #mx-table tbody tr.mx-now td.mx-m { background: #ecfdf5; }
-#mx-table tfoot td.mx-m { z-index: 2; background: #065f46; border-right-color: #047857; }
+#mx-table tfoot td.mx-m { color: #fff; z-index: 2; background: #065f46; border-right-color: #047857; }
 </style>
 <!-- মাসভিত্তিক খরচ -->
 <div id="lg-mexp" class="hidden space-y-4">
@@ -2731,14 +2744,15 @@ function logDiffSave() {
       const byId = new Map(cur.map(it => [it.id, it]));
       Object.keys(after).forEach(id => {
         const it = byId.get(id);
-        if (!(id in before)) { const d = logDescribe(k, it); logAction('যোগ', d.what, d.amount, actor); }
-        else if (before[id] !== after[id]) { const d = logDescribe(k, it); logAction('সম্পাদনা', d.what, d.amount, actor); }
+        if (k.endsWith('Entries') && String(id).startsWith('pg_tx_')) return;   // লেনদেনের সাথেই লগ হয়
+        if (!(id in before)) { const d = logDescribe(k, it); logAction('যোগ', d.what, d.amount, actor, { ref: id, kind: d.kind }); }
+        else if (before[id] !== after[id]) { const d = logDescribe(k, it); let o = {}; try { o = JSON.parse(before[id]); } catch (e) {} logAction('সম্পাদনা', d.what, d.amount, actor, { ref: id, kind: d.kind, prev: o.amount }); }
       });
       Object.keys(before).forEach(id => {
-        if (id in after) return;
+        if (id in after || (k.endsWith('Entries') && String(id).startsWith('pg_tx_'))) return;
         if (trashStr.includes(id)) return;          // ট্র্যাশে গেলে সেটি ডিলিট হিসেবে আলাদাভাবে লগ হয়
         let old = null; try { old = JSON.parse(before[id]); } catch (e) { old = {}; }
-        const d = logDescribe(k, old); logAction('মোছা', d.what, d.amount, actor);
+        const d = logDescribe(k, old); logAction('মোছা', d.what, d.amount, actor, { ref: id, kind: d.kind });
       });
     });
   }
@@ -3948,7 +3962,7 @@ function trashPush(snap, by) {
 }
 // ===== মোছার অনুরোধ: সদস্য মুছতে চাইলে অনুরোধ যায়, মূল ব্যবহারকারী অনুমোদন দিলে তবেই মোছে =====
 function requestDelete(kind, targetId, what, amount, mode) {
-    logAction('মোছার অনুরোধ', what, amount);
+    logAction('মোছার অনুরোধ', what, amount, null, { ref: targetId });
     db.delRequests = db.delRequests || [];
     db.delRequests.unshift({
         id: 'rq_' + Date.now() + '_' + Math.floor(Math.random() * 100000),
@@ -3962,7 +3976,7 @@ function requestDelete(kind, targetId, what, amount, mode) {
 }
 function approveDelete(reqId) {
     if ((db.delRequests || []).some(x => x.id === reqId && x.kind === 'entry') && !onlineGuard('এন্ট্রি মোছা')) return;
-    { const __r = (db.delRequests || []).find(x => x.id === reqId); if (__r) logAction('ডিলিট', __r.what, __r.amount, whoDeletedNow()); }
+    { const __r = (db.delRequests || []).find(x => x.id === reqId); if (__r) logAction('ডিলিট', __r.what, __r.amount, whoDeletedNow(), { ref: __r.targetId }); }
     const r = (db.delRequests || []).find(x => x.id === reqId);
     if (!r) return;
     if (r.kind === 'entry') {
@@ -3984,7 +3998,7 @@ function approveDelete(reqId) {
     if (typeof bkFillCategories === 'function') bkFillCategories();
 }
 function rejectDelete(reqId) {
-    { const __r = (db.delRequests || []).find(x => x.id === reqId); if (__r) logAction('অনুরোধ বাতিল', __r.what, __r.amount, whoDeletedNow()); }
+    { const __r = (db.delRequests || []).find(x => x.id === reqId); if (__r) logAction('অনুরোধ বাতিল', __r.what, __r.amount, whoDeletedNow(), { ref: __r.targetId }); }
     db.delRequests = (db.delRequests || []).filter(x => x.id !== reqId);
     saveDB();
     delReqRender();
@@ -4018,12 +4032,12 @@ function delReqRender() {
              <button type="button" onclick="rejectDelete('${r.id}')" class="shrink-0 bg-slate-200 text-slate-800 rounded-md px-2 py-1 text-[11px] font-bold">রেস্টোর</button>`
           : `<span class="shrink-0 text-[11px] text-slate-500">অপেক্ষমাণ</span>`}
     </div>`).join('');
-    box.innerHTML = (list.length ? reqHTML : '<div class="text-slate-500 text-[12px]">কোনো অপেক্ষমাণ মোছার অনুরোধ নেই।</div>') + '<div class="pt-3 pb-1 text-[12px] font-bold text-slate-800">কার্যকলাপের লগ</div>' + logRowsHTML(50);
+    box.innerHTML = (list.length ? reqHTML : '<div class="text-slate-500 text-[12px]">কোনো অপেক্ষমাণ মোছার অনুরোধ নেই।</div>') + '<div class="pt-3 pb-1 text-[12px] font-bold text-slate-800">Activity Log</div>' + logRowsHTML(100);
 }
 function trashRestore(id) {
     const item = (db.trash || []).find(x => x.id === id);
     if (!item) return;
-    logAction('রেস্টোর', (item.snap && item.snap.t && item.snap.t.n) || 'এন্ট্রি', item.snap && item.snap.t ? item.snap.t.amount : null);
+    logAction('রেস্টোর', (item.snap && item.snap.t && item.snap.t.n) || 'এন্ট্রি', item.snap && item.snap.t ? item.snap.t.amount : null, null, { ref: item.snap && item.snap.t && item.snap.t.id });
     const ok = txRestore(item.snap);
     db.trash = db.trash.filter(x => x.id !== id);
     saveDB();
@@ -4116,7 +4130,7 @@ function txEditDelete() {
         requestDelete('entry', txEditingId, cur ? (cur.note || cur.catText || '') : '', cur ? cur.amount : null);
         appShowAnim('মোছার অনুরোধ পাঠানো হয়েছে।', 'delete');
     } else {
-        const delSnap = txRemoveForEdit(txEditingId); if (!delSnap) return; trashPush(delSnap); saveDB();
+        const delSnap = txRemoveForEdit(txEditingId); if (!delSnap) return; trashPush(delSnap); logAction('ডিলিট', logDescribe('transactions', delSnap.t).what, delSnap.t.amount, null, { ref: delSnap.t.id, kind: logDescribe('transactions', delSnap.t).kind }); saveDB();
         appShowAnim('ডিলিট হয়েছে।', 'delete');
     }
     txCancelEdit(true);
@@ -4238,7 +4252,7 @@ function txApplyKindUI(kind) {
     set('tx-lbl-mode', ex ? 'খরচের মাধ্যম' : 'জমার মাধ্যম');
     set('tx-lbl-page', ex ? 'ভাউচার নাম্বার' : 'রশিদ নাম্বার');
     document.getElementById('tx-book-star').classList.toggle('hidden', ex);
-    document.getElementById('tx-page-star').classList.toggle('hidden', ex);
+    document.getElementById('tx-page-star').classList.toggle('hidden', ex); document.getElementById('tx-amount').parentNode.classList.toggle('amt-ex', ex);
     set('tx-lbl-cat', ex ? 'খরচের খাত' : 'জমার খাত');
     set('tx-save-btn', ex ? 'খরচ সেভ করুন' : 'জমা সেভ করুন');
 
@@ -4252,7 +4266,7 @@ function txApplyKindUI(kind) {
     if (title) title.className = 'text-base font-bold ' + (ex ? 'text-rose-800' : 'text-emerald-800');
     if (saveBtn) saveBtn.className = 'h-12 rounded-xl text-white text-sm font-bold shadow-sm active:scale-[0.99] transition-all ' + (ex ? 'bg-rose-700 hover:bg-rose-800' : 'bg-emerald-700 hover:bg-emerald-800');
 
-    document.getElementById('tx-page-star').classList.toggle('hidden', ex);
+    document.getElementById('tx-page-star').classList.toggle('hidden', ex); document.getElementById('tx-amount').parentNode.classList.toggle('amt-ex', ex);
     document.getElementById('tx-page').placeholder = ex ? 'ভাউচার নং লিখুন' : 'রশিদ নং লিখুন';
     document.querySelectorAll('.cb-arrow').forEach(b => {
         b.classList.toggle('bg-rose-50/70', ex); b.classList.toggle('text-rose-700', ex); b.classList.toggle('bg-slate-50', !ex);
@@ -4433,7 +4447,7 @@ function txCommit(d) {
     const miss = [];
     if (!d.date) miss.push('তারিখ');
     if (isNaN(d.amount) || d.amount <= 0) miss.push('টাকা');
-    if (!d.cat && d.kind !== 'expense') miss.push('খাত');
+    if (!d.cat && d.kind !== 'expense' && !(d.crossBook && d.catText)) miss.push('খাত');   // নোট ৪: ক্রসবুকে লেখা খাত চলবে
     if (miss.length) return { ok: false, msg: miss.join(', ') + ' লিখুন।' };
     const isIncome = d.kind !== 'expense';
     const isCash = !d.mode || d.mode === 'cash';
@@ -4613,7 +4627,11 @@ function stBtnStyle() {
 
 }
 function stToggleEdit() { if (stMode !== 'entry') return; stEditOn = !stEditOn; stRender(); }
-function stToggleDetail() { stDetailOpen = !stDetailOpen; document.getElementById('st-detail').classList.toggle('hidden', !stDetailOpen); }
+function stDetailApply() {
+    document.getElementById('st-detail').classList.toggle('hidden', !stDetailOpen);
+    document.getElementById('st-sum-btn').textContent = (stDetailOpen ? '▲' : '▼') + ' সংক্ষিপ্ত হিসাব';
+}
+function stToggleDetail() { stDetailOpen = !stDetailOpen; stDetailApply(); }
 // মাসিক লেনদেন স্টেটমেন্টে যে মাস বাছা আছে, সেই মাসই তার PDF ও পাবলিক কপির মাস
 function stSelMonth() {
     return { y: parseInt(document.getElementById('st-year').value, 10), m: parseInt(document.getElementById('st-month').value, 10) };
@@ -4802,10 +4820,7 @@ const step = (delta) => {
     }
 
     document.getElementById('st-totals').textContent = `জমা: ৳ ${toBn(inc)} • খরচ: ৳ ${toBn(exp)} • অগ্রিম: ৳ ${toBn(adv)} • ট্রান্সফার: ৳ ${toBn(trf)}`;
-    document.getElementById('st-detail').innerHTML = (db.accounts || []).length
-        ? (db.accounts.map(a => `<div>${a.name}: ${(a.type === 'bank' ? sel.bank : sel.mfs) ? 'চালু' : 'বন্ধ'}</div>`).join(''))
-        : 'কোনো ব্যাংক/MFS অ্যাকাউন্ট নেই।';
-    if (!sel.cash) document.getElementById('st-detail').insertAdjacentHTML('afterbegin', '<div>ক্যাশ: বন্ধ</div>');
+    stRenderSummary(sel, from, to);
 }
 
 function stRenderRowCells(dateText, bookText, descHtml, inc, amount, bal, sel, extraBtnHtml = '') {
@@ -4868,10 +4883,13 @@ function stRenderKhat(sel, from, to) {
     thead.innerHTML = '';
     const box = html => `<div class="bg-white rounded-2xl shadow-sm border border-gray-300 overflow-hidden"><table class="w-full border-collapse" style="font-size:11px">${html}</table></div>`;
     document.getElementById('st-groups').innerHTML = box(section('জমার খাত', 'bg-emerald-200 text-emerald-900', k.inc, k.incTotal, 'bg-emerald-100 text-emerald-900'))
-        + box(section('খরচের খাত', 'bg-rose-200 text-rose-900', k.exp, k.expTotal, 'bg-rose-100 text-rose-900'))
-        + '<div><button type="button" onclick="stToggleDetail()" class="px-3 py-2 rounded-lg bg-white border border-gray-300 text-xs font-bold text-slate-800">▼ বিস্তারিত</button></div>';
+        + box(section('খরচের খাত', 'bg-rose-200 text-rose-900', k.exp, k.expTotal, 'bg-rose-100 text-rose-900'));
     body.innerHTML = '';
 
+    stRenderSummary(sel, from, to);
+}
+function stRenderSummary(sel, from, to) {
+    const money = v => (v < 0 ? '-' : '') + toBn(Math.abs(v));
     // বিস্তারিত: জমা, খরচ, অগ্রিম, ট্রান্সফার (আলাদা কার্ড)
     const rows = stEntries();
     let inc = 0, exp = 0, adv = 0, trf = 0;
@@ -4902,7 +4920,7 @@ function stRenderKhat(sel, from, to) {
             ${frow('সর্বমোট', open, close, 'font-bold')}
         </table>
         <div class="text-[12px] font-bold text-slate-800 pt-1">${oneLine}</div>`;
-    det.classList.remove('hidden');
+    stDetailApply();
 }
 function stRenderEntries(rows, body, step, sel) {
     const trMap = new Map();
@@ -4974,6 +4992,7 @@ function stSyncMfsBox() {
 }
 
 function stOpen() {
+    stDetailOpen = false;   // প্রতিবার ঢুকলে বন্ধ
     const { y, m } = hmSel();
     document.getElementById('st-year').innerHTML = document.getElementById('hm-year').innerHTML;
     document.getElementById('st-month').innerHTML = document.getElementById('hm-month').innerHTML;
@@ -6169,8 +6188,9 @@ function cbOptions(id, filtered) {
         // আগে শুধু বাছাই করা খাতের বই; তেমন বই না থাকলে একই পরিবারের খাতের বই
         const own = all.filter(b => txCatName(b.categoryId).trim() === txCatName(selCat).trim());
         const list = !selCat ? all : own.length ? own : all.filter(b => dnSameGroup(b.categoryId, selCat));
-        return list.filter(b => !filtered || !typed || String(b.bookNo).startsWith(typed))
-            .map(b => ({ v: toBn(b.bookNo), label: `${txBookLabel(b)} · ${txCatName(b.categoryId)}` }));
+        return list.filter(b => (!filtered || !typed || String(b.bookNo).startsWith(typed)) && txBookFree(b).length)   // শেষ বই বাদ
+            .map(b => { const f = txBookFree(b); return { v: toBn(b.bookNo), book: true, cat: txCatName(b.categoryId),
+                range: (f.length > 1 ? toBn(f[0]) + '–' + toBn(f[f.length - 1]) : toBn(f[0])) + ' পাতা' }; });
     }
     if (id === 'tx-page') {
         const no = fromBn(document.getElementById('tx-book').value.trim());
@@ -6191,7 +6211,9 @@ function cbRender(id, filtered) {
     const dd = document.getElementById(id + '-dd');
     const opts = cbOptions(id, filtered);
     const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    dd.innerHTML = opts.length ? opts.map(o => o.hint
+    dd.innerHTML = opts.length ? opts.map(o => o.book
+        ? `<button type="button" data-cb="${id}" data-v="${esc(o.v)}" onclick="cbPick(this)" class="w-full text-left px-3 py-2 border-b border-gray-100 hover:bg-emerald-50"><b style="font-size:20px;margin-right:10px;color:${txKind === 'expense' ? '#be123c' : '#047857'}">${esc(o.v)}</b><span class="text-sm">${esc(o.range)}</span><span class="block text-[12px] text-slate-500">${esc(o.cat)}</span></button>`
+        : o.hint
         ? `<div class="px-3 py-2 text-[12px] text-slate-500">${esc(o.hint)}</div>`
         : `<button type="button" data-cb="${id}" data-v="${esc(o.v)}" onclick="cbPick(this)" class="w-full text-left px-3 py-2.5 text-sm border-b border-gray-100 hover:bg-emerald-50">${esc(o.label)}</button>`).join('')
         : '<div class="px-3 py-2 text-[12px] text-slate-500">কিছু পাওয়া যায়নি।</div>';
@@ -9111,5 +9133,106 @@ window.addEventListener('offline', () => { if (typeof fbStatusRender === 'functi
 window.addEventListener('online', () => { if (typeof fbStatusRender === 'function') fbStatusRender(); if (typeof fbAutoSyncTick === 'function') fbAutoSyncTick(true); });
 </script>
 <script>if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }</script>
+<style>.cb-wrap.tx-bad input{background:#fff1f2!important;border-color:#e11d48!important}.tx-warn{font-size:12px;color:#be123c;margin-top:4px}</style>
+<script>
+// নোট ২: বইয়ের খালি পাতা ও লেখার সাথে সাথে সতর্কবার্তা
+function txBookFree(b) {
+    const own = txEditingId ? 'pg_' + txEditingId : null;   // সম্পাদনার নিজের পাতা খালি ধরা হবে
+    const used = new Set(txPageRows().filter(e => e.bookId === b.id && e.id !== own).map(e => Number(e.pageNo)));
+    return (b.pages || []).map(Number).filter(p => !used.has(p)).sort((x, y) => x - y);
+}
+function txWarnSet(id, msg) {
+    const wrap = document.getElementById(id).closest('.cb-wrap');
+    let el = wrap.parentNode.querySelector('.tx-warn');
+    if (!el) { el = document.createElement('div'); el.className = 'tx-warn'; wrap.parentNode.appendChild(el); }
+    el.textContent = msg; wrap.classList.toggle('tx-bad', !!msg);
+}
+function txWarnCheck() {
+    if (!document.getElementById('tx-book') || !document.getElementById('tx-page')) return;
+    const val = id => fromBn(document.getElementById(id).value.trim());
+    const no = val('tx-book'), page = val('tx-page');
+    const books = txBooks().filter(b => String(b.bookNo) === no);
+    let bookMsg = '', pageMsg = '';
+    if (no && !books.length) bookMsg = 'এই নম্বরের কোনো বই নেই';
+    else if (no && !books.some(b => txBookFree(b).length)) bookMsg = 'এই বইয়ের সব পাতা শেষ';
+    else if (no && page) {
+        const n = parseInt(page, 10);
+        if (!books.some(b => (b.pages || []).map(Number).includes(n))) pageMsg = 'এই পাতা বইটিতে নেই';
+        else if (!books.some(b => txBookFree(b).includes(n))) pageMsg = 'এই পাতা আগে থেকেই ব্যবহৃত';
+    }
+    txWarnSet('tx-book', bookMsg); txWarnSet('tx-page', pageMsg);
+}
+['input', 'click', 'keyup'].forEach(t => document.addEventListener(t, () => setTimeout(txWarnCheck, 0)));
+</script>
+<script>
+// নোট ৮ ও ৯: Activity Log
+const LOG_NAMES = { 'shahed3265@gmail.com': 'শাহেদ', 'shahedzero1@gmail.com': 'সাধারণ' };
+const logFresh = x => Date.now() - Date.parse(x.at) < 10 * 864e5;
+function logDescribe(key, it) {
+    const lists = { books: 'রসিদ বই', voucherBooks: 'ভাউচার বই', accounts: 'অ্যাকাউন্ট', manualRows: 'ম্যানুয়াল নগদ' };
+    if (lists[key]) return { kind: '', what: lists[key] + ' ' + toBn(it.bookNo || it.name || it.date || ''),
+        amount: key === 'accounts' ? it.opening : key === 'manualRows' ? (Number(it.cash) || 0) + (Number(it.bank) || 0) : null };
+    const t = it.type || it.kind;
+    const kind = t === 'transfer' ? 'ট্রান্সফার' : (t === 'income' || key === 'receiptEntries') ? 'জমা' : 'খরচ';
+    const row = [...(db.receiptEntries || []), ...(db.voucherEntries || [])].find(e => e.id === 'pg_' + it.id) || it;
+    const book = [...(db.books || []), ...(db.voucherBooks || [])].find(b => b.id === row.bookId);
+    const no = it.bookNo || (book && book.bookNo), page = it.pageNo || row.pageNo;
+    const place = (no ? 'বই ' + toBn(no) : '') + (page ? ', পাতা ' + toBn(page) : '');
+    return { kind, what: place || it.catText || it.note || it.donorName || '', amount: it.amount };
+}
+function logAction(action, what, amount, by, extra) {
+    db.activityLog = db.activityLog || [];
+    const t = extra && (db.transactions || []).find(x => x.id === extra.ref);
+    if (t) { const d = logDescribe('transactions', t); extra = Object.assign({}, extra, { kind: d.kind }); what = d.what; }
+    db.activityLog.unshift(Object.assign({ id: 'log_' + Date.now() + '_' + Math.floor(Math.random() * 100000), at: new Date().toISOString(), by: by || whoDeletedNow(), action, what: what || '', amount: amount != null ? amount : null }, JSON.parse(JSON.stringify(extra || {}))));
+    db.activityLog = db.activityLog.filter(logFresh).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 500);
+}
+let logOpenId = null, logArmed = false;
+function logOpen(id) { logOpenId = logOpenId === id ? null : id; logArmed = false; delReqRender(); }
+function logDo(act, ref) {
+    const req = (db.delRequests || []).find(x => x.targetId === ref);
+    const tr = (db.trash || []).find(x => x.snap && x.snap.t && x.snap.t.id === ref);
+    if (act === 'edit') return txEditStart(ref);
+    if (act === 'ok' && req) approveDelete(req.id);
+    if (act === 'no' && req) rejectDelete(req.id);
+    if (act === 'back' && tr) trashRestore(tr.id);
+    if (act === 'del') {
+        if (!logArmed) { logArmed = true; return delReqRender(); }
+        const snap = txRemoveForEdit(ref);
+        if (snap && snap.t) { trashPush(snap); logAction('ডিলিট', logDescribe('transactions', snap.t).what, snap.t.amount, null, { ref, kind: logDescribe('transactions', snap.t).kind }); saveDB(); }
+    }
+    logOpenId = null; logArmed = false; delReqRender();
+}
+function logButtons(x) {
+    if (whoDeletedNow() !== MAIN_USER_EMAIL) return '';
+    const b = (act, text, color) => `<button type="button" onclick="event.stopPropagation();logDo('${act}','${x.ref}')" style="background:${color};color:#fff;border-radius:6px;padding:4px 12px;font-size:12px;font-weight:700">${text}</button>`;
+    const t = (db.transactions || []).find(y => y.id === x.ref);
+    let out = '';
+    if ((db.delRequests || []).some(y => y.targetId === x.ref)) out = b('ok', 'অনুমোদন', '#be123c') + b('no', 'বাতিল', '#475569');
+    else if (t) out = (t.type !== 'transfer' ? b('edit', 'সম্পাদনা', '#047857') : '') + b('del', logArmed ? 'নিশ্চিত করুন' : 'মুছুন', '#be123c');
+    else if ((db.trash || []).some(y => y.snap && y.snap.t && y.snap.t.id === x.ref)) out = b('back', 'ফিরিয়ে আনুন', '#047857');
+    return `<div style="display:flex;gap:8px;margin-top:6px">${out || '<span style="font-size:11px;color:#64748b">এই লাইনে করার কিছু নেই</span>'}</div>`;
+}
+function logRowsHTML(limit) {
+    const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    const list = (db.activityLog || []).filter(logFresh).sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit || 100);
+    if (!list.length) return '<div class="text-slate-500 text-[12px]">গত ১০ দিনে কোনো কাজ নেই।</div>';
+    const look = { 'জমা': ['↓', '#047857', '#d1fae5'], 'খরচ': ['↑', '#be123c', '#ffe4e6'], 'ট্রান্সফার': ['⇄', '#1d4ed8', '#dbeafe'] };
+    const two = n => String(n).padStart(2, '0');
+    return list.map(x => {
+        const [icon, fg, bg] = look[x.kind] || ['≡', '#475569', '#f1f5f9'];
+        const act = x.action === 'যোগ' ? (x.kind ? '' : 'যোগ') : x.action;
+        const title = [x.kind, act].filter(Boolean).join(' ') + (x.what ? ' · ' + x.what : '');
+        const money = x.amount == null ? '' : (x.prev != null && x.prev !== x.amount ? '৳' + toBn(x.prev) + ' → ' : '') + '৳' + toBn(x.amount);
+        const d = new Date(x.at);
+        const when = toBn(`${two(d.getDate())}/${two(d.getMonth() + 1)}/${two(d.getFullYear() % 100)} - ${two(d.getHours())}:${two(d.getMinutes())}`);
+        const who = LOG_NAMES[String(x.by).toLowerCase()] || String(x.by).split('@')[0];
+        return `<div onclick="logOpen('${x.id}')" style="display:flex;gap:10px;cursor:pointer">
+          <div style="display:flex;flex-direction:column;align-items:center"><div style="width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:${fg};background:${bg}">${icon}</div><div style="flex:1;width:1px;background:#e2e8f0"></div></div>
+          <div style="flex:1;min-width:0;padding:2px 0 14px"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:700"><span>${esc(title)}</span><span style="white-space:nowrap">${money}</span></div>
+          <div style="font-size:11px;color:#64748b">${esc(who)} · ${when}</div>${logOpenId === x.id && x.ref ? logButtons(x) : ''}</div></div>`;
+    }).join('');
+}
+</script>
 </body>
 </html>
