@@ -1417,7 +1417,7 @@ function renderAll() {
       if (!confirm('সব কিছু মুছে নতুন করে শুরু করবেন?')) return;
       snap(); S = defaultState(); UI.tbl = 0; renderAll();
     },
-    download() { downloadPDF(); },
+    download() { pdfChoose(); },
 
     fmt(cmd) {
       if (UI.cell) { const o = cellObj(); snap(); o[cmd] = !o[cmd]; renderAll(); return; }
@@ -1742,7 +1742,25 @@ function renderAll() {
     x.fillText(text, 4 * k, th / 2);
     return { url: c.toDataURL('image/png'), w: tw / k / 96, h: th / k / 96 };
   }
-  async function downloadPDF() {
+  // নোট ১০: ডাউনলোড নাকি শেয়ার
+function pdfChoose() {
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;';
+  const btn = 'display:block;width:100%;padding:14px;margin-top:8px;border:0;border-radius:12px;font:700 16px inherit;font-family:inherit;';
+  box.innerHTML = `<div style="background:#fff;width:100%;max-width:420px;border-radius:16px 16px 0 0;padding:12px 16px 24px">
+    <button data-a="download" style="${btn}background:#047857;color:#fff">ডাউনলোড</button>
+    <button data-a="share" style="${btn}background:#e0f2fe;color:#075985">শেয়ার</button>
+    <button data-a="" style="${btn}background:#f1f5f9;color:#334155">বাতিল</button></div>`;
+  box.onclick = e => { const a = e.target.dataset.a; if (e.target !== box && a === undefined) return; box.remove(); if (a) downloadPDF(a); };
+  document.body.appendChild(box);
+}
+function pdfFileName() {
+  const t = String((S.header && S.header.title) || '').replace(/<[^>]*>|&nbsp;/g, ' ').replace(/\s*:\s*/g, ' - ')
+    .replace(/[\\\/*?"<>|\n]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+  const d = new Date();
+  return (t || 'বায়তুন নাজাত ' + bn(d.getDate() + '-' + (d.getMonth() + 1) + '-' + d.getFullYear())) + '.pdf';
+}
+async function downloadPDF(action) {
     if (!donorQrSrc) await loadDonorQr();
     if (typeof html2pdf === 'undefined') { alert('PDF লাইব্রেরি লোড হয়নি। ইন্টারনেট সংযোগ দেখুন।'); return; }
     syncAllText();
@@ -1763,7 +1781,7 @@ function renderAll() {
     host.style.cssText = 'position:fixed;left:-10000px;top:0;';
     host.appendChild(clone); document.body.appendChild(host);
 
-    const filename = `PDF_${S.page.size}_${S.page.orient}.pdf`;
+    const filename = pdfFileName();
     html2pdf().set({
       margin:0, filename,
       image:{ type:'jpeg', quality:.98 },
@@ -1788,8 +1806,13 @@ function renderAll() {
       const inApp = window.parent && window.parent !== window;
       if (inApp) {
         const reader = new FileReader();
-        reader.onload = () => window.parent.postMessage({ type: 'pdf-open', name: filename, dataUrl: reader.result }, '*');
+        reader.onload = () => window.parent.postMessage({ type: 'pdf-open', action, name: filename, dataUrl: reader.result }, '*');
         reader.readAsDataURL(pdfBlob);
+        return;
+      }
+      const file = new File([pdfBlob], filename, { type: 'application/pdf' });
+      if (action === 'share' && navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: filename }).catch(() => {});
         return;
       }
       // কম্পিউটার ও সাধারণ ব্রাউজারে সরাসরি ডাউনলোড (ডিফল্ট: Downloads ফোল্ডার)
