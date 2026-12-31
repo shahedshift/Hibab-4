@@ -1131,6 +1131,17 @@
 .amt{--c:#047857;--bd:#34d399;--bg:#ecfdf5}.amt.amt-ex{--c:#be123c;--bd:#fb7185;--bg:#fff1f2}.amt.amt-tr{--c:#1d4ed8;--bd:#60a5fa;--bg:#eff6ff}
 .amt>span{color:var(--c)!important}.amt>input{color:var(--c)!important;background:var(--bg)!important;border:2px solid var(--bd)!important}
 .amt>input:focus{border-color:var(--c)!important}.amt>input::placeholder{color:var(--c);opacity:.45}</style>
+<style>/* সাধারণ ড্রপ ডাউন: তীরটি বক্সের ভেতরে একটু বাম দিকে, সহজে ক্লিকযোগ্য */
+select:not(#tx-category) {
+  -webkit-appearance: none; appearance: none;
+  padding-right: 34px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 14px center !important;
+  background-size: 12px 8px !important;
+  cursor: pointer;
+}
+</style>
 </head>
 <body class="text-gray-800">
     <!-- Top Header -->
