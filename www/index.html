@@ -1144,8 +1144,10 @@ select:not(#tx-category) {
 </style>
 <style>
 /* ===== স্থির লেআউট: সবুজ হেডার স্থির, পেজ নিচ দিয়ে স্ক্রল, সেভ/নোট বাটন নিচে আটকানো ===== */
-header.no-print { position: fixed !important; top: 0; left: 0; right: 0; z-index: 30; }
-body { padding-top: var(--hdr-h, 72px); }
+html, body { height: 100%; overflow: hidden; }
+body { display: flex; flex-direction: column; padding-top: 0 !important; padding-bottom: 0 !important; }
+header.no-print { position: relative !important; top: auto !important; flex: none; z-index: 30; }
+#app-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 #tx-action-bar {
     position: fixed; left: 0; right: 0; margin: 0 auto; max-width: 36rem;
     bottom: var(--bar-bottom, 84px); z-index: 44;
@@ -1168,6 +1170,7 @@ body { padding-top: var(--hdr-h, 72px); }
             <button type="button" id="net-btn" onclick="netBtnClick()" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center" title="লগইন"></button>
         </div>
     </header>
+<div id="app-scroll">
 
 
 <div id="login-page" class="hidden max-w-xl mx-auto p-3 space-y-4 no-print" style="font-size:17px;">
@@ -2319,6 +2322,7 @@ body { padding-top: var(--hdr-h, 72px); }
     </div>
 </div>
 
+</div>
 <nav id="main-bottom-nav" class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-300 flex justify-around items-center py-2 z-[45] no-print shadow-2xl" style="position: fixed !important; bottom: 0 !important; left: 0 !important; right: 0 !important; display: flex !important; visibility: visible !important; opacity: 1 !important; pointer-events: auto !important; z-index: 45 !important;">
         <button type="button" onclick="switchMainTab('dashboard')" id="nav-dashboard" class="flex flex-col items-center gap-0.5 text-emerald-700 font-bold text-[11px]">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5.5v-6h-5v6H4a1 1 0 01-1-1v-9.5z"/></svg>
@@ -9426,7 +9430,8 @@ function dnCommit(d) {
         const txTab = document.getElementById('tab-transactions');
         const bar = document.getElementById('tx-action-bar');
         const inTx = !!txTab && !txTab.classList.contains('hidden') && !!bar;
-        document.body.style.paddingBottom = (inTx ? bar.offsetHeight + bottom + 16 : 85) + 'px';
+        const scroller = document.getElementById('app-scroll');
+        if (scroller) scroller.style.paddingBottom = (inTx ? bar.offsetHeight + bottom + 16 : 85) + 'px';
     }
     window.addEventListener('resize', layout);
     if (vv) { vv.addEventListener('resize', layout); vv.addEventListener('scroll', layout); }
