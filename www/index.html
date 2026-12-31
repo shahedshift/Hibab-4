@@ -9445,5 +9445,40 @@ function dnCommit(d) {
     window.__layoutFixed = layout;
 })();
 </script>
+<script>
+// জমা / খরচ / ট্রান্সফার / রাফ নোট: বাম-ডান সোয়াইপে ট্যাব বদল
+(function () {
+    const ORDER = ['income', 'expense', 'transfer', 'note'];
+    const SEC_ID = 'tab-transactions';
+    let sx = 0, sy = 0, st = 0, tracking = false;
+    const isTextish = el => el.closest && el.closest('input, textarea, select, table, .cb-wrap, .overflow-auto, .overflow-x-auto, [data-noswipe]');
+
+    document.addEventListener('touchstart', e => {
+        tracking = false;
+        const sec = document.getElementById(SEC_ID);
+        if (!sec || sec.classList.contains('hidden')) return;
+        if (document.body.classList.contains('kb-open')) return;
+        if (typeof txEditingId !== 'undefined' && txEditingId) return;
+        if (e.touches.length !== 1 || isTextish(e.target)) return;
+        sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now();
+        tracking = true;
+    }, { passive: true });
+
+    document.addEventListener('touchend', e => {
+        if (!tracking) return;
+        tracking = false;
+        if (!e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - sx;
+        const dy = e.changedTouches[0].clientY - sy;
+        const dt = Date.now() - st;
+        if (dt > 600 || Math.abs(dx) < 70 || Math.abs(dx) < 1.6 * Math.abs(dy)) return;
+        const cur = ORDER.indexOf(typeof txKind !== 'undefined' ? txKind : 'income');
+        const next = dx < 0 ? Math.min(cur + 1, ORDER.length - 1) : Math.max(cur - 1, 0);
+        if (next !== cur && typeof txSwitch === 'function') txSwitch(ORDER[next]);
+    }, { passive: true });
+
+    document.addEventListener('touchcancel', () => { tracking = false; }, { passive: true });
+})();
+</script>
 </body>
 </html>
