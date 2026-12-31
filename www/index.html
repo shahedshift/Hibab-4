@@ -3128,6 +3128,7 @@ function loadLocalDB() {
 }
 function saveDB() {
   if (isViewer()) { db = loadLocalDB(); alert('ভিউয়ার অ্যাকাউন্টে কিছু সেভ করা যায় না।'); return; }
+  try { dedupeKhats(); } catch (e) {}
   if (typeof logDiffSave === 'function') logDiffSave();
   localStorage.setItem(STORE_KEY, JSON.stringify(db));
   if (typeof conflictRefresh === 'function') conflictRefresh();
@@ -3735,6 +3736,39 @@ function bkEntrySave() {
 
 
   
+// আজকের তারিখ স্থানীয় সময় অনুযায়ী (toISOString UTC দেয়, বাংলাদেশে ভোর ৬টা পর্যন্ত আগের দিন দেখায়)
+function localISODate(d = new Date()) {
+  const z = n => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate());
+}
+// একই ধরনের ও একই নামের খাত একবারই থাকবে; বাকি খাতের সব রেফারেন্স কেবল রাখা খাতের আইডিতে যাবে
+function dedupeKhats() {
+  if (!db || !Array.isArray(db.categories)) return;
+  const groups = {};
+  db.categories.forEach(c => {
+    const key = (c.type || '') + '|' + String(c.name || '').trim();
+    (groups[key] = groups[key] || []).push(c);
+  });
+  const remap = {};
+  Object.keys(groups).forEach(k => {
+    const g = groups[k];
+    if (g.length < 2) return;
+    const keep = g.find(c => /_seed_\d+$/.test(c.id)) || g[0];
+    g.forEach(c => { if (c !== keep) remap[c.id] = keep.id; });
+  });
+  const ids = Object.keys(remap);
+  if (!ids.length) return;
+  db.categories = db.categories.filter(c => !remap[c.id]);
+  const walk = o => {
+    if (Array.isArray(o)) return o.forEach(walk);
+    if (o && typeof o === 'object') Object.keys(o).forEach(key => {
+      const v = o[key];
+      if ((key === 'categoryId' || key === 'cat') && typeof v === 'string' && remap[v]) o[key] = remap[v];
+      else walk(v);
+    });
+  };
+  Object.keys(db).forEach(key => { if (key !== 'categories') walk(db[key]); });
+}
 function seedDefaultReceiptKhats() {
   if (typeof db === 'undefined' || !db || !Array.isArray(db.categories)) return;
   if (typeof bkKind !== 'function') return;
@@ -3762,7 +3796,7 @@ function seedDefaultReceiptKhats() {
     const exists = db.categories.some(c => c.type === kind && String(c.name || '').trim() === name);
     if (!exists) {
       db.categories.push({
-        id: prefix + Date.now() + '_' + idx + '_' + Math.floor(Math.random() * 1000),
+        id: prefix + 'seed_' + idx,
         name,
         type: kind
       });
@@ -3826,12 +3860,12 @@ function bkEditHtml(b) {
       <div><label class="bk-lbl">খাত</label><select id="bk-x-cat" class="bk-in" onchange="bkStageSyncMeta()">${catOpts}</select></div>
     </div>
     <div class="bk-sect">বইয়ের সকল পাতা (${toBn(bkEffPages(b).length)}টি):</div>
-    <div class="bk-note">এন্ট্রি থাকা পাতা ডিলিট করতে আগে এন্ট্রি বাদ দিতে হবে। পরিবর্তনগুলো "Save" চাপলে সেভ হবে।</div>
+    ${isMainUser() ? `<div class="bk-note">এন্ট্রি থাকা পাতা ডিলিট করতে আগে এন্ট্রি বাদ দিতে হবে। পরিবর্তনগুলো "Save" চাপলে সেভ হবে।</div>` : ''}
     ${rows || '<div class="bk-empty">কোনো পাতা নেই।</div>'}
     <div class="bk-sect">+ নতুন পাতা যুক্ত করুন</div>
-    <div class="bk-inline"><input id="bk-x-newpg" class="bk-in" placeholder="পাতা নং, যেমন: 151"><button class="bk-btn grey" onclick="bkStageAddPage()">+ পাতা যোগ করুন</button></div>
-    <div class="bk-sect" style="margin-top:18px">বই ডিলিট</div>
-    <button class="bk-btn red" onclick="bkToggleDel()">পুরো বই ডিলিট</button>
+    ${isMainUser() ? `<div class="bk-inline"><input id="bk-x-newpg" class="bk-in" placeholder="পাতা নং, যেমন: 151"><button class="bk-btn grey" onclick="bkStageAddPage()">+ পাতা যোগ করুন</button></div>` : ''}
+    ${isMainUser() ? `<div class="bk-sect" style="margin-top:18px">বই ডিলিট</div>` : ''}
+    ${isMainUser() ? `<button class="bk-btn red" onclick="bkToggleDel()">পুরো বই ডিলিট</button>` : ''}
     ${bkDelOpen ? `<div class="bk-danger">
       <div class="muted" style="margin-bottom:6px">নিশ্চিত করতে লিখুন: <b>Delete ${toBn(b.bookNo)}</b></div>
       <div class="bk-inline"><input id="bk-x-del" class="bk-in" placeholder="Delete ${toBn(b.bookNo)}"><button class="bk-btn danger" onclick="bkDeleteBook()">ডিলিট করুন</button></div>
@@ -4169,7 +4203,7 @@ function trSyncTo() {
 function trFill() {
     const opts = trOptions();
     document.getElementById('tr-from').innerHTML = opts.map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
-    document.getElementById('tr-date').value = document.getElementById('tx-date').value || new Date().toISOString().slice(0, 10);
+    document.getElementById('tr-date').value = document.getElementById('tx-date').value || localISODate();
     trSyncTo();
 }
 let trEditingId = null, trEditReturn = null;
@@ -4520,7 +4554,7 @@ function txCommit(d) {
     saveDB();
     return { ok: true };
 }
-document.addEventListener('DOMContentLoaded', () => { document.getElementById('tx-date').value = new Date().toISOString().slice(0, 10); txSwitch('income'); });
+document.addEventListener('DOMContentLoaded', () => { document.getElementById('tx-date').value = localISODate(); txSwitch('income'); });
 </script>
 
 <script>
@@ -5103,7 +5137,7 @@ function seSaveReal() {
 function seBackup() {
     const donor = (window.donorApi && donorApi.store()) || null;
     const text = JSON.stringify(Object.assign({}, db, { donorKhatib: donor }), null, 2);
-    const stamp = new Date().toISOString().slice(0, 10);
+    const stamp = localISODate();
     const name = `Baitun_Najat_Backup_${stamp}.json`;
     const blob = new Blob([text], { type: 'application/json' });
     const file = new File([blob], name, { type: 'application/json' });
@@ -8396,7 +8430,7 @@ function txResetForm() {
     });
 
     const dateEl = document.getElementById('tx-date');
-    if (dateEl) dateEl.value = new Date().toISOString().slice(0, 10);
+    if (dateEl) dateEl.value = localISODate();
 
     const modeEl = document.getElementById('tx-mode');
     if (modeEl) {
