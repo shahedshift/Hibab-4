@@ -9533,5 +9533,30 @@ function dnCommit(d) {
         () => (typeof bkStage !== 'undefined' && !!bkStage));
 })();
 </script>
+<script>
+// জমা এন্ট্রি: Enter-এ পরের ঘরে যাওয়ার সময় মসৃণভাবে স্ক্রল, আর হেডার নড়লে আবার জায়গায় বসানো
+(function () {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    // ব্রাউজার পেজটি উপরে সরালে (হেডার চলে গেলে) আবার শূন্যে ফিরিয়ে আনা
+    vv.addEventListener('scroll', () => {
+        if (vv.offsetTop > 0 || vv.pageTop > 0) window.scrollTo(0, 0);
+    }, { passive: true });
+    document.addEventListener('focusin', e => {
+        const el = e.target;
+        if (!el || !el.closest || !el.closest('#tab-transactions')) return;
+        if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)) return;
+        setTimeout(() => {
+            const s = document.getElementById('app-scroll');
+            if (!s) return;
+            const limit = vv.height - 36;           // কিবোর্ডের ঠিক উপরে একটু ফাঁক রেখে
+            const r = el.getBoundingClientRect();
+            const top = s.getBoundingClientRect().top + 8;
+            if (r.bottom > limit) s.scrollBy({ top: r.bottom - limit, behavior: 'smooth' });
+            else if (r.top < top) s.scrollBy({ top: r.top - top, behavior: 'smooth' });
+        }, 260);
+    });
+})();
+</script>
 </body>
 </html>
