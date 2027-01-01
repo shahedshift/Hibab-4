@@ -1591,6 +1591,7 @@ body.kb-open #tab-transactions.tx-focus-mode > .grid.grid-cols-4 { display: none
     </div>
 <div class="bk-sub-grid">
   <button type="button" id="bk-st-list" class="bk-sub on-rcpt" onclick="bkSub('list')">বইয়ের তালিকা</button>
+  <button type="button" id="bk-st-new" class="bk-sub" onclick="bkSub('new')">+ নতুন বই</button>
   <button type="button" id="bk-st-khat" class="bk-sub" onclick="bkSub('khat')">জমা খাত</button>
 </div>
 
@@ -3266,7 +3267,13 @@ function bkSub(name) {
   const show = { list: 'bk-sec-list', new: 'bk-sec-new', khat: 'bk-sec-khat', book: 'bk-sec-book' };
   document.querySelectorAll('#lg-books .bk-sub-grid').forEach(e => e.classList.toggle('hidden', name === 'book'));
   Object.keys(show).forEach(k => bkG(show[k]).classList.toggle('hidden', k !== name));
-  ['list', 'new', 'khat'].forEach(k => { bkG('bk-st-' + k).className = 'bk-sub ' + (k === name ? 'on-' + (bkMode === 'receipt' ? 'rcpt' : 'vch') : ''); });
+  const mainAcc = isMainUser();
+  document.querySelectorAll('#lg-books .bk-sub-grid').forEach(g => { g.style.gridTemplateColumns = mainAcc ? 'repeat(3, 1fr)' : 'repeat(2, 1fr)'; });
+  ['list', 'new', 'khat'].forEach(k => {
+    const el = bkG('bk-st-' + k); if (!el) return;
+    if (k === 'new') el.classList.toggle('hidden', !mainAcc);
+    el.className = (k === 'new' && !mainAcc ? 'hidden ' : '') + 'bk-sub ' + (k === name ? 'on-' + (bkMode === 'receipt' ? 'rcpt' : 'vch') : '');
+  });
   if (name === 'list') { bkDetailId = null; bkRenderList(); }
   if (name === 'new') { bkSetNewMode(bkNewMode); }
   if (name === 'khat') bkRenderKhat();
@@ -3751,6 +3758,7 @@ function localISODate(d = new Date()) {
 }
 // একই ধরনের ও একই নামের খাত একবারই থাকবে; বাকি খাতের সব রেফারেন্স কেবল রাখা খাতের আইডিতে যাবে
 function dedupeKhats() {
+  if (!isMainUser()) return; // খাত বদলানোর অধিকার শুধু মূল অ্যাকাউন্টের
   if (!db || !Array.isArray(db.categories)) return;
   const groups = {};
   db.categories.forEach(c => {
@@ -3778,6 +3786,7 @@ function dedupeKhats() {
   Object.keys(db).forEach(key => { if (key !== 'categories') walk(db[key]); });
 }
 function seedDefaultReceiptKhats() {
+  if (!isMainUser()) return; // খাত তৈরি শুধু মূল অ্যাকাউন্ট করতে পারে
   if (typeof db === 'undefined' || !db || !Array.isArray(db.categories)) return;
   if (typeof bkKind !== 'function') return;
 
