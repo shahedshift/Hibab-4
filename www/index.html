@@ -6,7 +6,7 @@
 -->
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
     <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>বায়তুন নাজাত জামে মসজিদ - হিসাবরক্ষণ</title>
@@ -1149,6 +1149,7 @@ body { display: flex; flex-direction: column; padding-top: 0 !important; padding
 header.no-print { position: relative !important; top: auto !important; flex: none; z-index: 30; }
 #app-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 /* সেভ/নোট বাটন আগের মতো বিবরণের নিচেই থাকবে */
+#tab-transactions.tx-focus-mode > .grid.grid-cols-4 { display: none !important; }
 </style>
 </head>
 <body class="text-gray-800">
@@ -4262,6 +4263,7 @@ function trEditStart(id, ret) {
     document.getElementById('tr-save-btn').textContent = 'ট্রান্সফার আপডেট করুন';
 }
 function txSwitch(kind) {
+    const txSecEl = document.getElementById('tab-transactions'); if (txSecEl) txSecEl.classList.remove('tx-focus-mode');
     if (txEditingId) txCancelEdit(true);
     if (kind !== 'expense' && kind !== 'note' && kind !== 'transfer') kind = 'income';
     const prevKind = txKind;
@@ -4417,13 +4419,15 @@ function txGoAfterPageEnter() {
     const now = Date.now();
     if (now - txPageEnterAt < 350) return;           // keydown ও keyup একই Enter-এ দুবার না চলে
     txPageEnterAt = now;
+    const txSec = document.getElementById('tab-transactions');
+    if (txSec) txSec.classList.add('tx-focus-mode');
     setTimeout(() => {
         const scroller = document.getElementById('app-scroll');
-        const pg = document.getElementById('tx-page');
-        const row = pg && pg.closest('.grid');
-        if (!scroller || !row) return;
-        const top = row.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
-        scroller.scrollTo({ top: Math.max(0, top - 8), behavior: 'smooth' });
+        const dateEl = document.getElementById('tx-date');
+        const card = dateEl && dateEl.closest('.bg-white');
+        if (!scroller || !card) return;
+        const top = card.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+        scroller.scrollTo({ top: Math.max(0, top - 4), behavior: 'smooth' });
     }, 120);
     txPageChanged(true);
     // Enter দিলে রশিদ নং-এর সাজেশন বক্স পুরোপুরি বন্ধ হবে
@@ -9443,7 +9447,7 @@ function dnCommit(d) {
         const bar = document.getElementById('tx-action-bar');
         const inTx = !!txTab && !txTab.classList.contains('hidden') && !!bar;
         const scroller = document.getElementById('app-scroll');
-        if (scroller) scroller.style.paddingBottom = (open ? 24 : navH + 16) + 'px';
+        if (scroller) scroller.style.paddingBottom = (open ? 0 : navH + 16) + 'px';
     }
     window.addEventListener('resize', layout);
     if (vv) { vv.addEventListener('resize', layout); vv.addEventListener('scroll', layout); }
