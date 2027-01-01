@@ -1444,19 +1444,13 @@ body.kb-open #tab-transactions.tx-focus-mode > .grid.grid-cols-4 { display: none
                 </div>
 
                 <div id="tx-dev-wrap" class="hidden col-span-2 space-y-3">
-                    <div class="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2.5 text-[12px] text-emerald-900 leading-relaxed">
-                        <b>মসজিদ উন্নয়ন এন্ট্রির নিয়ম:</b> তারিখ দিন, বিবরণে লিখুন (যেমন: 12 mm রড, 50 বস্তা সিমেন্ট), মোট টাকা দিন, মাধ্যম বাছুন। অগ্রিম হলে "অগ্রিম" টিক দিন।
-                    </div>
+                    
                     <div>
                         <label class="block text-[13px] font-bold text-slate-700 mb-1">তলা <span class="text-red-600">*</span></label>
                         <select id="tx-floor" class="w-full h-11 border border-slate-300 rounded-xl px-3 text-sm bg-white focus:border-emerald-600 outline-none">
                             <option value="ground">নিচতলা</option>
                             <option value="second">দ্বিতীয় তলা</option>
                         </select>
-                    </div>
-                    <div>
-                        <label class="block text-[13px] font-bold text-slate-700 mb-1">পরিমাণ</label>
-                        <input id="tx-dev-qty" type="text" placeholder="যেমন: 50 কেজি / 50 বস্তা" class="w-full h-11 border border-slate-300 rounded-xl px-3 text-sm bg-white focus:border-emerald-600 outline-none">
                     </div>
                 </div>
 
@@ -1472,6 +1466,10 @@ body.kb-open #tab-transactions.tx-focus-mode > .grid.grid-cols-4 { display: none
                     <div class="col-span-2">
                         <label class="block text-[13px] font-bold text-slate-700 mb-1">বিবরণ</label>
                         <input id="tx-note" type="text" placeholder="জমার বিবরণ বা নোট লিখুন" class="w-full h-11 border border-slate-300 rounded-xl px-3 text-sm bg-white focus:border-emerald-600 outline-none">
+                    </div>
+                    <div id="tx-dev-qty-wrap" class="hidden col-span-2">
+                        <label class="block text-[13px] font-bold text-slate-700 mb-1">পরিমাণ</label>
+                        <input id="tx-dev-qty" type="text" placeholder="যেমন: 50 কেজি / 50 বস্তা" class="w-full h-11 border border-slate-300 rounded-xl px-3 text-sm bg-white focus:border-emerald-600 outline-none">
                     </div>
                 <div id="tx-mexp-wrap" class="hidden col-span-2 grid grid-cols-2 gap-x-3 gap-y-3">
                     <div>
@@ -4366,7 +4364,16 @@ function txApplyKindUI(kind) {
     txCatSync();
 }
 
+function ensureDevCat() {
+    // "মসজিদ উন্নয়ন" খরচের খাত না থাকলে (মূল অ্যাকাউন্ট) যোগ হবে, যাতে ড্রপডাউনে সবসময় দেখা যায়
+    if (!isMainUser() || !db || !Array.isArray(db.categories)) return;
+    if (!db.categories.some(c => c.type === 'expense' && String(c.name || '').trim() === 'মসজিদ উন্নয়ন')) {
+        db.categories.push({ id: 'exp_dev_mosque', name: 'মসজিদ উন্নয়ন', type: 'expense' });
+        saveDB();
+    }
+}
 function txFillCategories() {
+    ensureDevCat();
     const want = txKind === 'income' ? 'income' : 'expense';
     const sel = document.getElementById('tx-category');
     const cur = sel.value;
@@ -9641,6 +9648,7 @@ function txDevActive() {
 function txDevSync() {
     const on = txDevActive();
     const w = document.getElementById('tx-dev-wrap'); if (w) w.classList.toggle('hidden', !on);
+    const qw = document.getElementById('tx-dev-qty-wrap'); if (qw) qw.classList.toggle('hidden', !on);
     ['tx-donor', 'tx-address'].forEach(id => {
         const col = document.getElementById(id) && document.getElementById(id).closest('div');
         if (col) col.classList.toggle('hidden', on);
@@ -9704,51 +9712,63 @@ function mxDevOpenFloor(k) {
     const dev = document.getElementById('mx-dev');
     const rows = mxDevRows(k);
     const tot = rows.reduce((a, t) => a + (Number(t.amount) || 0), 0);
-    const today = new Date(); const iso = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
-    const list = rows.length ? rows.map(t => `
-        <div class="flex items-start justify-between gap-2 py-2 border-b border-gray-100 text-[13px]">
-          <div class="min-w-0">
-            <div class="font-bold text-slate-900">${mxEsc(t.note || '')}${t.qty ? ' <span class="font-normal text-slate-600">· ' + mxEsc(t.qty) + '</span>' : ''}</div>
-            <div class="text-[11px] text-slate-500">${mxEsc(t.date || '')} · ${MX_MODE[t.mode] || ''}${t.isAdvance ? ' · অগ্রিম' : ''}${t.voucherNo ? ' · ভাউচার ' + mxEsc(t.voucherNo) : ''}</div>
-          </div>
-          <div class="font-bold text-slate-900 whitespace-nowrap">${mxTk(t.amount)}</div>
-        </div>`).join('') : '<div class="text-[12px] text-slate-500 py-3">এই বইয়ে এখনো কোনো এন্ট্রি নেই।</div>';
+    const body = rows.length ? rows.map((t, i) => `
+        <tr class="${i % 2 ? 'bg-rose-50/40' : 'bg-white'}">
+          <td class="px-1.5 py-2 text-[11px] text-slate-600">${mxEsc(t.date || '')}</td>
+          <td class="px-2 py-2 text-[13px] font-semibold text-slate-900">${mxEsc(t.note || '')}${t.isAdvance ? ' <span class="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded px-1">অগ্রিম</span>' : ''}</td>
+          <td class="px-2 py-2 text-[12px] text-slate-700">${mxEsc(t.qty || '')}</td>
+          <td class="px-1.5 py-2 text-[12px] font-bold text-right text-slate-900">${mxTk(t.amount)}</td>
+          <td class="px-1.5 py-2 text-[11px] text-slate-600">${MX_MODE[t.mode] || ''}</td>
+          <td class="px-1.5 py-2 text-[11px] text-slate-600">${mxEsc(t.voucherNo || '')}</td>
+        </tr>`).join('')
+        : '<tr><td colspan="6" class="px-2 py-4 text-center text-[12px] text-slate-500">এই বইয়ে এখনো কোনো এন্ট্রি নেই।</td></tr>';
     dev.innerHTML = `
       <div class="bg-white p-4 md:p-5 rounded-2xl shadow-sm border border-gray-200 space-y-3">
-        <div class="flex items-center gap-2 pb-2 border-b border-gray-200">
-          <button type="button" class="mx-back-btn" onclick="mxDevShowBooks()" title="বই তালিকায় ফিরুন">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
-          </button>
-          <div class="text-sm font-bold text-slate-900">মসজিদ উন্নয়ন · ${mxDevFloorName(k)}</div>
+        <div class="flex items-center justify-between gap-2 pb-2 border-b border-gray-200">
+          <div class="flex items-center gap-2 min-w-0">
+            <button type="button" class="mx-back-btn" onclick="mxDevShowBooks()" title="বই তালিকায় ফিরুন">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            </button>
+            <div class="text-sm font-bold text-slate-900 truncate">মসজিদ উন্নয়ন · ${mxDevFloorName(k)}</div>
+          </div>
+          <button type="button" onclick="mxDevAddExpense()" class="shrink-0 px-3.5 py-2 rounded-xl bg-rose-700 text-white text-sm font-bold">+ খরচ</button>
         </div>
-
-        <div class="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-[12px] text-emerald-900">তারিখ দিন, বিবরণে লিখুন (যেমন: 12 mm রড, 50 বস্তা সিমেন্ট), মোট টাকা দিন। অগ্রিম হলে টিক দিন।</div>
-
-        <div class="grid grid-cols-2 gap-2.5">
-          <div><label class="block text-[12px] font-bold text-slate-700 mb-1">তারিখ</label>
-            <input id="mxdev-date" type="date" value="${iso}" class="w-full h-10 border border-slate-300 rounded-xl px-3 text-sm bg-white"></div>
-          <div><label class="block text-[12px] font-bold text-slate-700 mb-1">মাধ্যম</label>
-            <select id="mxdev-mode" class="w-full h-10 border border-slate-300 rounded-xl px-3 text-sm bg-white">
-              <option value="cash">ক্যাশ</option><option value="bank">ব্যাংক</option></select></div>
-          <div class="col-span-2"><label class="block text-[12px] font-bold text-slate-700 mb-1">বিবরণ</label>
-            <input id="mxdev-desc" type="text" placeholder="যেমন: 12 mm রড" class="w-full h-10 border border-slate-300 rounded-xl px-3 text-sm bg-white"></div>
-          <div class="col-span-2"><label class="block text-[12px] font-bold text-slate-700 mb-1">পরিমাণ</label>
-            <input id="mxdev-qty" type="text" placeholder="যেমন: 50 কেজি / 50 বস্তা" class="w-full h-10 border border-slate-300 rounded-xl px-3 text-sm bg-white"></div>
-          <div><label class="block text-[12px] font-bold text-slate-700 mb-1">মোট টাকা</label>
-            <input id="mxdev-amt" type="text" inputmode="decimal" placeholder="০" class="w-full h-10 border border-slate-300 rounded-xl px-3 text-sm bg-white"></div>
-          <div><label class="block text-[12px] font-bold text-slate-700 mb-1">ভাউচার নং</label>
-            <input id="mxdev-vno" type="text" placeholder="যেমন: ভা-০১" class="w-full h-10 border border-slate-300 rounded-xl px-3 text-sm bg-white"></div>
-          <div class="col-span-2"><label class="flex items-center gap-2 text-[13px] font-bold text-amber-900">
-            <input id="mxdev-adv" type="checkbox" class="accent-amber-600"> অগ্রিম (Advance)</label></div>
-        </div>
-        <button type="button" onclick="mxDevSave()" class="w-full h-11 rounded-xl bg-emerald-700 text-white font-bold">এন্ট্রি সেভ করুন</button>
-        <div id="mxdev-msg" class="text-[12px] font-bold text-rose-700"></div>
-
-        <div class="pt-2">
-          <div class="flex items-center justify-between text-[13px] font-bold text-slate-800 pb-1 border-b border-gray-200"><span>এন্ট্রি (${toBn(rows.length)} টি)</span><span>${mxTk(tot)}</span></div>
-          ${list}
+        <div class="overflow-x-auto rounded-xl border border-rose-200">
+          <table class="w-full border-collapse text-left">
+            <thead>
+              <tr class="bg-rose-900 text-white text-[12px]">
+                <th class="px-2 py-2 font-bold">তারিখ</th>
+                <th class="px-2 py-2 font-bold">বিবরণ</th>
+                <th class="px-2 py-2 font-bold">পরিমাণ</th>
+                <th class="px-1.5 py-2 font-bold text-right">মোট</th>
+                <th class="px-2 py-2 font-bold">মাধ্যম</th>
+                <th class="px-2 py-2 font-bold">ভাউচার</th>
+              </tr>
+            </thead>
+            <tbody>${body}</tbody>
+            <tfoot>
+              <tr class="bg-rose-100 font-bold text-rose-900">
+                <td class="px-2 py-2 text-[12px]" colspan="3">মোট (${toBn(rows.length)} টি)</td>
+                <td class="px-2 py-2 text-right text-[13px] whitespace-nowrap">${mxTk(tot)}</td>
+                <td colspan="2"></td>
+              </tr>
+            </tfoot>
+          </table>
         </div>
       </div>`;
+}
+
+// "+ খরচ": খরচ এন্ট্রির ফর্ম খুলবে, খাত ও তলা আগে থেকে বাছা থাকবে
+function mxDevAddExpense() {
+    const floor = mxDevFloor || 'ground';
+    if (typeof switchMainTab === 'function') switchMainTab('transactions');
+    if (typeof txSwitch === 'function') txSwitch('expense');
+    if (typeof txFillCategories === 'function') txFillCategories();
+    const cat = document.getElementById('tx-category');
+    if (cat) cat.value = mxDevCatId();
+    if (typeof txCatSync === 'function') txCatSync();
+    const fl = document.getElementById('tx-floor'); if (fl) fl.value = floor;
+    if (typeof txDevSync === 'function') txDevSync();
 }
 
 function mxDevSave() {
