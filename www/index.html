@@ -9577,5 +9577,24 @@ function dnCommit(d) {
     });
 })();
 </script>
+<script>
+// সাধারণ ড্রপ ডাউন (select): প্রথম একবার ট্যাপেই তালিকা খুলবে
+(function () {
+    let openingSelect = null;
+    document.addEventListener('pointerdown', e => {
+        const sel = e.target && e.target.closest && e.target.closest('select');
+        if (!sel || sel.disabled || sel.id === 'tx-category' || typeof sel.showPicker !== 'function') return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        e.preventDefault();          // ব্রাউজারের ডিফল্ট (ফোকাস-মাত্র) আটকে দিই
+        openingSelect = sel;
+        sel.focus({ preventScroll: true });
+        try { sel.showPicker(); } catch (_) { /* ব্রাউজার অনুমতি না দিলে ডিফল্ট আচরণই থাকবে */ }
+    }, { capture: true });
+    document.addEventListener('click', e => {
+        if (openingSelect && e.target === openingSelect) { e.preventDefault(); }
+        openingSelect = null;
+    }, { capture: true });
+})();
+</script>
 </body>
 </html>
