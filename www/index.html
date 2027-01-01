@@ -2831,14 +2831,14 @@ function logDiffSave() {
       Object.keys(after).forEach(id => {
         const it = byId.get(id);
         if (k.endsWith('Entries') && String(id).startsWith('pg_tx_')) return;   // লেনদেনের সাথেই লগ হয়
-        if (!(id in before)) { const d = logDescribe(k, it); logAction('যোগ', d.what, d.amount, actor, { ref: id, kind: d.kind }); }
-        else if (before[id] !== after[id]) { const d = logDescribe(k, it); let o = {}; try { o = JSON.parse(before[id]); } catch (e) {} let nw = {}; try { nw = typeof after[id] === 'string' ? JSON.parse(after[id]) : after[id]; } catch (e) {} logAction('সম্পাদনা', d.what, d.amount, actor, { ref: id, kind: d.kind, voucher: d.voucher, prev: o.amount, changes: logChanges(o, nw) }); }
+        if (!(id in before)) { const d = logDescribe(k, it); logAction('যোগ', d.what, d.amount, actor, { ref: id, kind: d.kind, voucher: d.voucher, heading: d.heading, info: d.info }); }
+        else if (before[id] !== after[id]) { const d = logDescribe(k, it); let o = {}; try { o = JSON.parse(before[id]); } catch (e) {} let nw = {}; try { nw = typeof after[id] === 'string' ? JSON.parse(after[id]) : after[id]; } catch (e) {} logAction('সম্পাদনা', d.what, d.amount, actor, { ref: id, kind: d.kind, voucher: d.voucher, heading: d.heading, info: d.info, prev: o.amount, changes: logChanges(o, nw) }); }
       });
       Object.keys(before).forEach(id => {
         if (id in after || (k.endsWith('Entries') && String(id).startsWith('pg_tx_'))) return;
         if (trashStr.includes(id)) return;          // ট্র্যাশে গেলে সেটি ডিলিট হিসেবে আলাদাভাবে লগ হয়
         let old = null; try { old = JSON.parse(before[id]); } catch (e) { old = {}; }
-        const d = logDescribe(k, old); logAction('মোছা', d.what, d.amount, actor, { ref: id, kind: d.kind });
+        const d = logDescribe(k, old); logAction('মোছা', d.what, d.amount, actor, { ref: id, kind: d.kind, voucher: d.voucher, heading: d.heading, info: d.info });
       });
     });
   }
@@ -9347,12 +9347,15 @@ function logDescribe(key, it) {
     const book = [...(db.books || []), ...(db.voucherBooks || [])].find(b => b.id === row.bookId);
     const no = it.bookNo || (book && book.bookNo), page = it.pageNo || row.pageNo;
     const place = (no ? 'বই ' + toBn(no) : '') + (page ? ', পাতা ' + toBn(page) : '');
-    return { kind, what: place || it.catText || it.note || it.donorName || '', amount: it.amount, voucher: String(row.voucherNo || it.voucherNo || '') };
+    const src = Object.assign({}, it, row);
+    const cat = (db.categories || []).find(c => c.id === (src.categoryId));
+    const info = { donor: src.donorName || '', address: src.donorAddress || '', purpose: src.note || src.catText || '', book: no ? 'বই ' + toBn(no) : '', page: page ? 'পাতা ' + toBn(page) : '', amount: it.amount };
+    return { kind, what: src.donorName || src.note || src.catText || place, amount: it.amount, voucher: String(row.voucherNo || it.voucherNo || ''), heading: cat ? cat.name : (src.catText || ''), info };
 }
 function logAction(action, what, amount, by, extra) {
     db.activityLog = db.activityLog || [];
     const t = extra && (db.transactions || []).find(x => x.id === extra.ref);
-    if (t) { const d = logDescribe('transactions', t); extra = Object.assign({}, extra, { kind: d.kind, voucher: d.voucher }); what = d.what; }
+    if (t) { const d = logDescribe('transactions', t); extra = Object.assign({}, extra, { kind: d.kind, voucher: d.voucher, heading: d.heading, info: d.info }); what = d.what; }
     db.activityLog.unshift(Object.assign({ id: 'log_' + Date.now() + '_' + Math.floor(Math.random() * 100000), at: new Date().toISOString(), by: by || whoDeletedNow(), action, what: what || '', amount: amount != null ? amount : null }, JSON.parse(JSON.stringify(extra || {}))));
     db.activityLog = db.activityLog.filter(logFresh).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 500);
 }
@@ -9368,7 +9371,7 @@ function logDo(act, ref) {
     if (act === 'del') {
         if (!logArmed) { logArmed = true; return delReqRender(); }
         const snap = txRemoveForEdit(ref);
-        if (snap && snap.t) { trashPush(snap); logAction('ডিলিট', logDescribe('transactions', snap.t).what, snap.t.amount, null, { ref, kind: logDescribe('transactions', snap.t).kind }); saveDB(); }
+        if (snap && snap.t) { trashPush(snap); logAction('ডিলিট', logDescribe('transactions', snap.t).what, snap.t.amount, null, Object.assign({ ref }, logDescribe('transactions', snap.t))); saveDB(); }
     }
     logOpenId = null; logArmed = false; delReqRender();
 }
@@ -9379,8 +9382,21 @@ function logChanges(o, n) {
     return LOG_FIELDS.filter(([k]) => JSON.stringify(o[k] == null ? null : o[k]) !== JSON.stringify(n[k] == null ? null : n[k]))
         .map(([k, label]) => k === 'amount' ? 'অ্যামাউন্ট ৳' + toBn(o.amount || 0) + ' → ৳' + toBn(n.amount || 0) : label);
 }
+function logDetailHTML(x) {
+    const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    const i = x.info || {}, line = (t, c) => `<div style="font-size:12px;color:${c || '#334155'};line-height:1.6">${t}</div>`;
+    let h = '';
+    if (x.heading) h += `<div style="font-size:14px;font-weight:800;color:#0f172a;margin-top:6px">${esc(x.heading)}</div>`;
+    if (i.donor) h += line('দাতা: ' + esc(i.donor));
+    if (i.address) h += line('ঠিকানা: ' + esc(i.address));
+    if (i.purpose) h += line('কাজ: ' + esc(i.purpose));
+    const where = [i.book, i.page].filter(Boolean).join(', ');
+    if (where || i.amount != null) h += line(esc([where, i.amount != null ? 'মোট ৳' + toBn(i.amount) : ''].filter(Boolean).join(' · ')), '#475569');
+    if (x.changes && x.changes.length) h += `<div style="font-size:12px;color:#7c3aed;margin-top:6px;font-weight:700">বদলেছে:</div>` + x.changes.map(c => line('• ' + esc(c), '#7c3aed')).join('');
+    return h ? `<div style="margin-top:4px;padding:6px 8px;background:#f8fafc;border-radius:8px">${h}</div>` : '';
+}
 function logEditBtn(ref) {
-    return `<button type="button" title="সম্পাদনা" onclick="event.stopPropagation();logDo('edit','${ref}')" style="background:#f3e8ff;color:#7c3aed;border:1px solid #d8b4fe;border-radius:6px;padding:4px 10px;display:inline-flex;align-items:center;cursor:pointer">${LOG_PENCIL}</button>`;
+    return `<button type="button" title="সম্পাদনা" onclick="event.stopPropagation();logDo('edit','${ref}')" style="background:#f3e8ff;color:#7c3aed;border:1px solid #d8b4fe;border-radius:6px;padding:3px 8px;display:inline-flex;align-items:center;cursor:pointer">${LOG_PENCIL.replace('width="16" height="16"', 'width="13" height="13"')}</button>`;
 }
 function logButtons(x) {
     if (whoDeletedNow() !== MAIN_USER_EMAIL) return '';
@@ -9412,7 +9428,7 @@ function logRowsHTML(limit) {
         return `<div onclick="logOpen('${x.id}')" style="display:flex;gap:10px;cursor:pointer">
           <div style="display:flex;flex-direction:column;align-items:center"><div style="width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:${fg};background:${bg}">${icon}</div><div style="flex:1;width:1px;background:#e2e8f0"></div></div>
           <div style="flex:1;min-width:0;padding:2px 0 14px"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;font-size:13px;font-weight:700"><span style="flex:1;min-width:0;word-break:break-word">${esc(title)}</span>${x.voucher ? `<span style="white-space:nowrap;font-size:12px;color:#334155">${esc(toBn(x.voucher))}</span>` : ''}<span style="white-space:nowrap">${money}</span></div>
-          <div style="font-size:11px;color:#64748b">${[x.kind || '', when, esc(who)].filter(Boolean).join(' · ')}</div>${logOpenId === x.id && x.changes && x.changes.length ? `<div style="font-size:12px;color:#7c3aed;margin-top:4px">কী বদলানো হয়েছে: ${x.changes.map(c => esc(c)).join(', ')}</div>` : ''}${logOpenId === x.id && x.ref ? logButtons(x) : ''}</div></div>`;
+          <div style="font-size:11px;color:#64748b">${[x.kind || '', when, esc(who)].filter(Boolean).join(' · ')}</div>${logOpenId === x.id ? logDetailHTML(x) : ''}${logOpenId === x.id && x.ref ? logButtons(x) : ''}</div></div>`;
     }).join('');
 }
 </script>
