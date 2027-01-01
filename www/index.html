@@ -1145,7 +1145,8 @@ body { display: flex; flex-direction: column; padding-top: 0 !important; padding
 header.no-print { position: relative !important; top: auto !important; flex: none; z-index: 30; }
 #app-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 /* সেভ/নোট বাটন আগের মতো বিবরণের নিচেই থাকবে */
-body.kb-open #tab-transactions.tx-focus-mode > .grid.grid-cols-4 { display: none !important; }
+body.kb-open #tab-transactions > .grid.grid-cols-4,
+body.kb-open #tx-form-card > div:first-child { display: none !important; }
 </style>
 <style>
 /* হিসাব বই তালিকা: বাম দিকে আইকন, ডান দিকে লেখা (উপর থেকে নিচে একই তালিকা) */
@@ -9718,6 +9719,14 @@ function dnCommit(d) {
         }, 260);
     });
 })();
+</script>
+<script>
+// এন্ট্রি ফর্মে ফোকাস বদলালে ব্রাউজার পুরো পেজ উপরে সরালে (সবুজ হেডার চলে গেলে) আবার শূন্যে ফিরিয়ে আনা
+document.addEventListener('focusin', e => {
+    if (!e.target || !e.target.closest || !e.target.closest('#tab-transactions')) return;
+    const fix = () => { if (window.scrollY || document.documentElement.scrollTop) window.scrollTo(0, 0); };
+    fix(); setTimeout(fix, 60); setTimeout(fix, 300);
+}, true);
 </script>
 <script>
 // সাধারণ ড্রপ ডাউন (select): প্রথম একবার ট্যাপেই তালিকা খুলবে
