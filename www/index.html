@@ -9721,6 +9721,23 @@ function dnCommit(d) {
 })();
 </script>
 <script>
+// সবুজ হেডার সবসময় দৃশ্যমান: কিবোর্ড এলে ব্রাউজার দৃশ্যমান অংশ (visual viewport) উপরে সরালেও হেডারকে সেই অংশের উপরে আটকে রাখা
+(function () {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const pin = () => {
+        const hdr = document.querySelector('header.no-print');
+        if (!hdr) return;
+        const top = Math.max(0, vv.offsetTop || 0);
+        hdr.style.transform = top ? 'translateY(' + top + 'px)' : '';
+        hdr.style.willChange = 'transform';
+    };
+    vv.addEventListener('scroll', pin, { passive: true });
+    vv.addEventListener('resize', pin);
+    pin();
+})();
+</script>
+<script>
 // এন্ট্রি ফর্মে ফোকাস বদলালে ব্রাউজার পুরো পেজ উপরে সরালে (সবুজ হেডার চলে গেলে) আবার শূন্যে ফিরিয়ে আনা
 document.addEventListener('focusin', e => {
     if (!e.target || !e.target.closest || !e.target.closest('#tab-transactions')) return;
