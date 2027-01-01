@@ -9314,6 +9314,12 @@ function logRowsHTML(limit) {
 <script>
 // নোট ১১: এক রসিদে একাধিক বছরের মাস (প্রতি বছরের আলাদা ধার্য)
 function dnParts(ref) { return (ref.parts || [ref]).map(p => Object.assign({ bookKey: ref.bookKey }, p)); }
+// বর্তমান বছরের টিক (মাসের তালিকা) সবসময় dn.picks-এ সংরক্ষণ হবে: বছর বা দাতা বদলালেও যেন না হারায়
+function dnSavePicks() {
+    dn.picks = dn.picks || {};
+    if (dn.member && dn.ticks && dn.ticks.size) dn.picks[dn.year] = { memberId: dn.member.id, months: [...dn.ticks].sort((a, b) => a - b) };
+    else if (dn.year) delete dn.picks[dn.year];
+}
 function dnPartFor(ref, memberId, year) {
     return dnParts(ref).find(p => p.memberId === memberId && Number(fromBn(String(p.year))) === Number(fromBn(String(year)))) || null;
 }
@@ -9344,11 +9350,11 @@ dnPick = function (id) {
     const m = dnMembersOf(dn.bookKey, dn.year).find(x => x.id === id);
     if (m && dn.who && dn.who !== dnWho(m)) dn.picks = {};   // অন্য দাতা বাছলে আগের টিক বাদ
     if (m) dn.who = dnWho(m);
+    dnSavePicks();                                          // আগের ঘরের টিক সংরক্ষণ
     dnPickOne(id);
 };
 function dnYearChanged() {
-    dn.picks = dn.picks || {};
-    if (dn.member) { if (dn.ticks.size) dn.picks[dn.year] = { memberId: dn.member.id, months: [...dn.ticks] }; else delete dn.picks[dn.year]; }
+    dnSavePicks();
     dn.year = document.getElementById('dn-year').value;
     const list = dnMembersOf(dn.bookKey, dn.year), saved = dn.picks[dn.year];
     dn.member = (saved && list.find(x => x.id === saved.memberId)) || list.find(x => dnWho(x) === dn.who) || null;
@@ -9368,12 +9374,12 @@ function dnReady() {
 }
 function dnLoadForEdit(ref) {
     const parts = dnParts(ref);
-    dn.bookKey = ref.bookKey; dn.year = parts[0].year; dn.picks = {}; dn.who = '';
+    dn.bookKey = ref.bookKey; dn.year = parts[0].year; dn.picks = {}; dn.who = ''; dn.member = null; dn.ticks = new Set();
     dnRefresh();
     const m = dnFindMember(parts[0]); if (!m) return;
     dnPick(m.id);
-    parts.forEach(p => { dn.picks[p.year] = { memberId: p.memberId, months: p.months || [p.monthIdx] }; });
-    dn.ticks = new Set(dn.picks[dn.year].months);
+    parts.forEach(p => { dn.picks[p.year] = { memberId: p.memberId, months: (p.months || [p.monthIdx]).slice().sort((a, b) => a - b) }; });
+    dn.ticks = new Set((dn.picks[dn.year] && dn.picks[dn.year].months) || []);
     dnRenderMonths(); dnSyncAmount();
 }
 function dnCommit(d) {
