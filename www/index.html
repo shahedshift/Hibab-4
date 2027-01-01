@@ -1154,6 +1154,15 @@ body.kb-open #tab-transactions.tx-focus-mode > .grid.grid-cols-4 { display: none
 .lg-ic svg{width:20px;height:20px}
 .lg-lbl{min-width:0}
 </style>
+<style>
+/* সব এডিট বাটন: একই স্টাইল, কাস্টম পেন্সিল আইকন, লেখা "Edit" */
+.edit-c{display:inline-flex!important;align-items:center;justify-content:center;gap:6px;border:1.5px solid #d8b4fe!important;background:#faf5ff!important;color:#6b21a8!important;font-weight:700;font-size:13px;line-height:1;padding:7px 12px;border-radius:10px;cursor:pointer;white-space:nowrap}
+.edit-c svg{width:15px;height:15px;flex:none}
+.edit-c-sm{font-size:11px;padding:4px 9px;border-radius:8px}
+.edit-c-sm svg{width:12px;height:12px}
+.edit-c-icon{width:34px;height:34px;padding:0;border-radius:10px}
+.edit-c-icon svg{width:16px;height:16px}
+</style>
 </head>
 <body class="text-gray-800">
     <!-- Top Header -->
@@ -1245,7 +1254,7 @@ body.kb-open #tab-transactions.tx-focus-mode > .grid.grid-cols-4 { display: none
                  </button>
 
                     <div class="flex items-center gap-2">
-                        <button type="button" id="st-edit-toggle" onclick="stToggleEdit()" class="px-3 py-2 rounded-xl bg-purple-50 border border-purple-200 text-purple-800 text-xs font-bold">✎ Edit</button>
+                        <button type="button" id="st-edit-toggle" onclick="stToggleEdit()" class="edit-c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-4.3L16 4.9a2.1 2.1 0 0 1 3 3L8.2 18.7z"/><path d="M14.5 6.5l3 3"/></svg><span>Edit</span></button>
                         <button type="button" onclick="stReportOpen()" class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">PDF</button>
                     </div>
                 </div>
@@ -1687,7 +1696,7 @@ body.kb-open #tab-transactions.tx-focus-mode > .grid.grid-cols-4 { display: none
         <polyline points="15 18 9 12 15 6"></polyline>
     </svg>
 </button>
-                    <button type="button" id="mc-edit-btn" onclick="mcToggleEdit()" class="px-2.5 py-1.5 rounded 1/2                     border border-violet-200 bg-violet-50 text-violet-800 text-sm font-bold">✎ এডিট</button>
+                    <button type="button" id="mc-edit-btn" onclick="mcToggleEdit()" class="edit-c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-4.3L16 4.9a2.1 2.1 0 0 1 3 3L8.2 18.7z"/><path d="M14.5 6.5l3 3"/></svg><span>Edit</span></button>
                 </div>
                 <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-200 space-y-3">
                     <div class="flex items-center justify-between gap-2 pb-3 border-b border-gray-200">
@@ -1863,12 +1872,7 @@ body.kb-open #tab-transactions.tx-focus-mode > .grid.grid-cols-4 { display: none
       </button>
 
       <div class="top-right-actions">
-        <button type="button" id="editModeBtn" class="rect-action-btn btn-edit-toggle" onclick="toggleEditPanel()">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 20h9"></path>
-            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
-          </svg>
-          <span>এডিট</span>
+        <button type="button" id="editModeBtn" class="edit-c" onclick="toggleEditPanel()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-4.3L16 4.9a2.1 2.1 0 0 1 3 3L8.2 18.7z"/><path d="M14.5 6.5l3 3"/></svg><span>Edit</span>
         </button>
 
         <button type="button" class="rect-action-btn btn-pdf" onclick="exportPDF()">
@@ -3672,7 +3676,7 @@ function bkBookHtml(b) {
   return `<div class="topbar">
       <button class="bk-ghost" onclick="bkSub('list')">← বই তালিকায় ফিরুন</button>
       <div class="bk-acts">
-        <button class="bk-btn orange" onclick="bkSetView('edit')">Edit</button>
+        ${isMainUser() ? `<button class="edit-c" onclick="bkSetView('edit')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-4.3L16 4.9a2.1 2.1 0 0 1 3 3L8.2 18.7z"/><path d="M14.5 6.5l3 3"/></svg><span>Edit</span></button>` : ''}
         <button class="bk-btn green" onclick="bkSetView('entry')">এন্ট্রি</button>
         <button class="bk-btn grey" onclick="bkToggleCalc()">ক্যালকুলেটর</button>
       </div>
@@ -4701,7 +4705,7 @@ function stBtnStyle() {
     document.getElementById('st-btn-entry').className = 'px-3 py-1.5 rounded-lg font-bold ' + (stMode === 'entry' ? on : off);
     const eb = document.getElementById('st-edit-toggle');
     eb.disabled = stMode !== 'entry';
-    eb.className = 'px-3 py-2 rounded-xl text-xs font-bold ' + (stMode === 'entry' ? 'bg-purple-50 border border-purple-200 text-purple-800' : 'bg-gray-100 border border-gray-200 text-gray-400 cursor-not-allowed');
+    eb.className = 'edit-c' + (stMode === 'entry' ? '' : ' !opacity-40 !cursor-not-allowed');
 
 }
 function stToggleEdit() { if (stMode !== 'entry') return; stEditOn = !stEditOn; stRender(); }
@@ -5015,7 +5019,7 @@ function stRenderEntries(rows, body, step, sel) {
 
     const seenTr = new Set();
     rows.forEach(t => {
-        const btn = stEditOn ? `<button type="button" onclick="stEdit('${t.id}')" class="text-[11px] px-2 py-1 rounded bg-purple-600 text-white font-bold">এডিট</button>` : '';
+        const btn = stEditOn ? `<button type="button" onclick="stEdit('${t.id}')" class="edit-c edit-c-sm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-4.3L16 4.9a2.1 2.1 0 0 1 3 3L8.2 18.7z"/><path d="M14.5 6.5l3 3"/></svg><span>Edit</span></button>` : '';
 
         if (t.isTr) {
             const trKey = t.id || [t.date, t.fromMode, t.toMode, t.amount, t.note || ''].join('|');
@@ -5981,7 +5985,7 @@ function noteRender() {
         return `<div class="border ${wrap} rounded-xl p-3 space-y-2">
             <div class="flex items-start gap-2">
                 <div class="flex-1 min-w-0 text-[13px] whitespace-pre-wrap text-slate-800 leading-relaxed">${attEsc(text)}</div>
-                <button type="button" onclick="noteEdit('${id}')" aria-label="এডিট" class="shrink-0 w-8 h-8 rounded-lg text-orange-700 hover:bg-orange-50 flex items-center justify-center">${ATT_ICON.edit}</button>
+                <button type="button" onclick="noteEdit('${id}')" aria-label="Edit" class="edit-c edit-c-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-4.3L16 4.9a2.1 2.1 0 0 1 3 3L8.2 18.7z"/><path d="M14.5 6.5l3 3"/></svg></button>
                 <button type="button" onclick="noteDelete('${id}')" aria-label="নোট মুছুন" class="shrink-0 w-8 h-8 rounded-lg text-rose-700 hover:bg-rose-50 flex items-center justify-center">${ATT_ICON.trash}</button>
             </div>
             ${atts.length ? `<div class="space-y-1.5">${atts.map(a => attCardHTML(a, n.id, hasVoice)).join('')}</div>` : ''}
@@ -6403,7 +6407,7 @@ function mcFillPeriod() {
     document.getElementById('mc-month').value = mcM; document.getElementById('mc-year').value = mcY;
 }
 function mcPeriod() { mcM = parseInt(document.getElementById('mc-month').value, 10); mcY = parseInt(document.getElementById('mc-year').value, 10); mcRender(); }
-function mcToggleEdit() { mcEditMode = !mcEditMode; document.getElementById('mc-edit-btn').textContent = mcEditMode ? '✓ সম্পন্ন' : '✎ এডিট'; mcRender(); }
+function mcToggleEdit() { mcEditMode = !mcEditMode; document.getElementById('mc-edit-btn').innerHTML = mcEditMode ? '<span>Done</span>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-4.3L16 4.9a2.1 2.1 0 0 1 3 3L8.2 18.7z"/><path d="M14.5 6.5l3 3"/></svg><span>Edit</span>'; mcRender(); }
 
 // ---- the one entry form ----
 function mcFormKindSet(kind) {
