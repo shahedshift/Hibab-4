@@ -2832,7 +2832,7 @@ function logDiffSave() {
         const it = byId.get(id);
         if (k.endsWith('Entries') && String(id).startsWith('pg_tx_')) return;   // লেনদেনের সাথেই লগ হয়
         if (!(id in before)) { const d = logDescribe(k, it); logAction('যোগ', d.what, d.amount, actor, { ref: id, kind: d.kind }); }
-        else if (before[id] !== after[id]) { const d = logDescribe(k, it); let o = {}; try { o = JSON.parse(before[id]); } catch (e) {} logAction('সম্পাদনা', d.what, d.amount, actor, { ref: id, kind: d.kind, prev: o.amount }); }
+        else if (before[id] !== after[id]) { const d = logDescribe(k, it); let o = {}; try { o = JSON.parse(before[id]); } catch (e) {} let nw = {}; try { nw = typeof after[id] === 'string' ? JSON.parse(after[id]) : after[id]; } catch (e) {} logAction('সম্পাদনা', d.what, d.amount, actor, { ref: id, kind: d.kind, voucher: d.voucher, prev: o.amount, changes: logChanges(o, nw) }); }
       });
       Object.keys(before).forEach(id => {
         if (id in after || (k.endsWith('Entries') && String(id).startsWith('pg_tx_'))) return;
@@ -9347,12 +9347,12 @@ function logDescribe(key, it) {
     const book = [...(db.books || []), ...(db.voucherBooks || [])].find(b => b.id === row.bookId);
     const no = it.bookNo || (book && book.bookNo), page = it.pageNo || row.pageNo;
     const place = (no ? 'বই ' + toBn(no) : '') + (page ? ', পাতা ' + toBn(page) : '');
-    return { kind, what: place || it.catText || it.note || it.donorName || '', amount: it.amount };
+    return { kind, what: place || it.catText || it.note || it.donorName || '', amount: it.amount, voucher: String(row.voucherNo || it.voucherNo || '') };
 }
 function logAction(action, what, amount, by, extra) {
     db.activityLog = db.activityLog || [];
     const t = extra && (db.transactions || []).find(x => x.id === extra.ref);
-    if (t) { const d = logDescribe('transactions', t); extra = Object.assign({}, extra, { kind: d.kind }); what = d.what; }
+    if (t) { const d = logDescribe('transactions', t); extra = Object.assign({}, extra, { kind: d.kind, voucher: d.voucher }); what = d.what; }
     db.activityLog.unshift(Object.assign({ id: 'log_' + Date.now() + '_' + Math.floor(Math.random() * 100000), at: new Date().toISOString(), by: by || whoDeletedNow(), action, what: what || '', amount: amount != null ? amount : null }, JSON.parse(JSON.stringify(extra || {}))));
     db.activityLog = db.activityLog.filter(logFresh).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 500);
 }
@@ -9372,13 +9372,23 @@ function logDo(act, ref) {
     }
     logOpenId = null; logArmed = false; delReqRender();
 }
+const LOG_PENCIL = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg>';
+const LOG_FIELDS = [['amount', 'অ্যামাউন্ট'], ['note', 'বিবরণ'], ['date', 'তারিখ'], ['categoryId', 'খাত'], ['voucherNo', 'রসিদ/ভাউচার নম্বর'], ['pageNo', 'পাতা'], ['bookNo', 'বই'], ['qty', 'পরিমাণ'], ['mode', 'মাধ্যম'], ['donorName', 'দাতা'], ['floor', 'তলা']];
+function logChanges(o, n) {
+    if (!n || !Object.keys(n).length) return [];
+    return LOG_FIELDS.filter(([k]) => JSON.stringify(o[k] == null ? null : o[k]) !== JSON.stringify(n[k] == null ? null : n[k]))
+        .map(([k, label]) => k === 'amount' ? 'অ্যামাউন্ট ৳' + toBn(o.amount || 0) + ' → ৳' + toBn(n.amount || 0) : label);
+}
+function logEditBtn(ref) {
+    return `<button type="button" title="সম্পাদনা" onclick="event.stopPropagation();logDo('edit','${ref}')" style="background:#f3e8ff;color:#7c3aed;border:1px solid #d8b4fe;border-radius:6px;padding:4px 10px;display:inline-flex;align-items:center;cursor:pointer">${LOG_PENCIL}</button>`;
+}
 function logButtons(x) {
     if (whoDeletedNow() !== MAIN_USER_EMAIL) return '';
     const b = (act, text, color) => `<button type="button" onclick="event.stopPropagation();logDo('${act}','${x.ref}')" style="background:${color};color:#fff;border-radius:6px;padding:4px 12px;font-size:12px;font-weight:700">${text}</button>`;
     const t = (db.transactions || []).find(y => y.id === x.ref);
     let out = '';
     if ((db.delRequests || []).some(y => y.targetId === x.ref)) out = b('ok', 'অনুমোদন', '#be123c') + b('no', 'বাতিল', '#475569');
-    else if (t) out = (t.type !== 'transfer' ? b('edit', 'সম্পাদনা', '#047857') : '') + b('del', logArmed ? 'নিশ্চিত করুন' : 'মুছুন', '#be123c');
+    else if (t) out = (t.type !== 'transfer' ? logEditBtn(x.ref) : '') + b('del', logArmed ? 'নিশ্চিত করুন' : 'মুছুন', '#be123c');
     else if ((db.trash || []).some(y => y.snap && y.snap.t && y.snap.t.id === x.ref)) out = b('back', 'ফিরিয়ে আনুন', '#047857');
     return `<div style="display:flex;gap:8px;margin-top:6px">${out || '<span style="font-size:11px;color:#64748b">এই লাইনে করার কিছু নেই</span>'}</div>`;
 }
@@ -9391,8 +9401,9 @@ function logRowsHTML(limit) {
     return list.map(x => {
         const gone = x.action === 'ডিলিট' || x.action === 'মোছা';
         const TRASH_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>';
-        const [icon, fg, bg] = gone ? [TRASH_SVG, '#e11d48', '#ffe4e6'] : look[x.kind] || ['≡', '#475569', '#f1f5f9'];
-        const act = gone || (x.action === 'যোগ' && x.kind) ? '' : x.action;
+        const isEdit = x.action === 'সম্পাদনা';
+        const [icon, fg, bg] = gone ? [TRASH_SVG, '#e11d48', '#ffe4e6'] : isEdit ? [LOG_PENCIL, '#7c3aed', '#f3e8ff'] : look[x.kind] || ['≡', '#475569', '#f1f5f9'];
+        const act = gone || isEdit || (x.action === 'যোগ' && x.kind) ? '' : x.action;
         const title = [act, x.what].filter(Boolean).join(' · ') || 'এন্ট্রি';
         const money = x.amount == null ? '' : (x.prev != null && x.prev !== x.amount ? '৳' + toBn(x.prev) + ' → ' : '') + '৳' + toBn(x.amount);
         const d = new Date(x.at);
@@ -9400,8 +9411,8 @@ function logRowsHTML(limit) {
         const who = LOG_NAMES[String(x.by).toLowerCase()] || String(x.by).split('@')[0];
         return `<div onclick="logOpen('${x.id}')" style="display:flex;gap:10px;cursor:pointer">
           <div style="display:flex;flex-direction:column;align-items:center"><div style="width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:${fg};background:${bg}">${icon}</div><div style="flex:1;width:1px;background:#e2e8f0"></div></div>
-          <div style="flex:1;min-width:0;padding:2px 0 14px"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:700"><span>${esc(title)}</span><span style="white-space:nowrap">${money}</span></div>
-          <div style="font-size:11px;color:#64748b">${esc(who)} · ${when}</div>${logOpenId === x.id && x.ref ? logButtons(x) : ''}</div></div>`;
+          <div style="flex:1;min-width:0;padding:2px 0 14px"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;font-size:13px;font-weight:700"><span style="flex:1;min-width:0;word-break:break-word">${esc(title)}</span>${x.voucher ? `<span style="white-space:nowrap;font-size:12px;color:#334155">${esc(toBn(x.voucher))}</span>` : ''}<span style="white-space:nowrap">${money}</span></div>
+          <div style="font-size:11px;color:#64748b">${[x.kind || '', when, esc(who)].filter(Boolean).join(' · ')}</div>${logOpenId === x.id && x.changes && x.changes.length ? `<div style="font-size:12px;color:#7c3aed;margin-top:4px">কী বদলানো হয়েছে: ${x.changes.map(c => esc(c)).join(', ')}</div>` : ''}${logOpenId === x.id && x.ref ? logButtons(x) : ''}</div></div>`;
     }).join('');
 }
 </script>
