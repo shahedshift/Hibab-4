@@ -1493,7 +1493,7 @@ body.kb-open #tab-transactions.tx-focus-mode > .grid.grid-cols-4 { display: none
     #lg-books .bk-tab{flex:1;padding:8px;border-radius:10px;font-weight:700;font-size:14px;color:#374151}
     #lg-books .bk-tab.on-rcpt{background:#fff;color:#065f46}
     #lg-books .bk-tab.on-vch{background:#fff;color:#9f1239}
-    #lg-books .bk-sub-grid{display:grid;grid-template-columns:1.45fr 0.95fr 0.78fr;gap:6px;margin-top:10px; margin-bottom:10px}
+    #lg-books .bk-sub-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px; margin-bottom:10px}
     #lg-books .bk-sub{flex:1;  width:100%;padding:8px 6px;border-radius:9px;background:#e5e7eb;font-weight:700;font-size:12.5px;color:#374151;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
     #lg-books .bk-sub.on-rcpt{background:#065f46;color:#fff}
     #lg-books .bk-sub.on-vch{background:#9f1239;color:#fff}
@@ -1591,7 +1591,6 @@ body.kb-open #tab-transactions.tx-focus-mode > .grid.grid-cols-4 { display: none
     </div>
 <div class="bk-sub-grid">
   <button type="button" id="bk-st-list" class="bk-sub on-rcpt" onclick="bkSub('list')">বইয়ের তালিকা</button>
-  <button type="button" id="bk-st-new" class="bk-sub" onclick="bkSub('new')">+ নতুন বই</button>
   <button type="button" id="bk-st-khat" class="bk-sub" onclick="bkSub('khat')">জমা খাত</button>
 </div>
 
@@ -3871,7 +3870,7 @@ function bkEditHtml(b) {
     <div class="bk-sect">বইয়ের সকল পাতা (${toBn(bkEffPages(b).length)}টি):</div>
     ${isMainUser() ? `<div class="bk-note">এন্ট্রি থাকা পাতা ডিলিট করতে আগে এন্ট্রি বাদ দিতে হবে। পরিবর্তনগুলো "Save" চাপলে সেভ হবে।</div>` : ''}
     ${rows || '<div class="bk-empty">কোনো পাতা নেই।</div>'}
-    <div class="bk-sect">+ নতুন পাতা যুক্ত করুন</div>
+    ${isMainUser() ? `<div class="bk-sect">+ নতুন পাতা যুক্ত করুন</div>` : ''}
     ${isMainUser() ? `<div class="bk-inline"><input id="bk-x-newpg" class="bk-in" placeholder="পাতা নং, যেমন: 151"><button class="bk-btn grey" onclick="bkStageAddPage()">+ পাতা যোগ করুন</button></div>` : ''}
     ${isMainUser() ? `<div class="bk-sect" style="margin-top:18px">বই ডিলিট</div>` : ''}
     ${isMainUser() ? `<button class="bk-btn red" onclick="bkToggleDel()">পুরো বই ডিলিট</button>` : ''}
