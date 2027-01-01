@@ -9350,7 +9350,8 @@ function logDescribe(key, it) {
     const src = Object.assign({}, it, row);
     const cat = (db.categories || []).find(c => c.id === (src.categoryId));
     const info = { donor: src.donorName || '', address: src.donorAddress || '', purpose: src.note || src.catText || '', book: no ? 'বই ' + toBn(no) : '', page: page ? 'পাতা ' + toBn(page) : '', amount: it.amount };
-    return { kind, what: src.donorName || src.note || src.catText || place, amount: it.amount, voucher: String(row.voucherNo || it.voucherNo || ''), heading: cat ? cat.name : (src.catText || ''), info };
+    const h = cat ? cat.name : (src.catText || '');
+    return { kind, what: [h, src.donorName, src.donorAddress, src.note || src.catText].filter(Boolean).join(' · ') || place, amount: it.amount, voucher: String(row.voucherNo || it.voucherNo || ''), heading: h, info };
 }
 function logAction(action, what, amount, by, extra) {
     db.activityLog = db.activityLog || [];
@@ -9375,25 +9376,20 @@ function logDo(act, ref) {
     }
     logOpenId = null; logArmed = false; delReqRender();
 }
-const LOG_PENCIL = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg>';
-const LOG_FIELDS = [['amount', 'অ্যামাউন্ট'], ['note', 'বিবরণ'], ['date', 'তারিখ'], ['categoryId', 'খাত'], ['voucherNo', 'রসিদ/ভাউচার নম্বর'], ['pageNo', 'পাতা'], ['bookNo', 'বই'], ['qty', 'পরিমাণ'], ['mode', 'মাধ্যম'], ['donorName', 'দাতা'], ['floor', 'তলা']];
+const LOG_PENCIL = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L5 16L16 5L19 8L8 19Z"></path><path d="M14 7L17 10"></path></svg>';
+const LOG_FIELDS = [['amount', 'অ্যামাউন্ট'], ['note', 'বিবরণ'], ['donorName', 'দাতা'], ['donorAddress', 'ঠিকানা'], ['date', 'তারিখ'], ['categoryId', 'খাত'], ['voucherNo', 'রসিদ/ভাউচার নম্বর'], ['pageNo', 'পাতা'], ['bookNo', 'বই'], ['qty', 'পরিমাণ'], ['mode', 'মাধ্যম'], ['floor', 'তলা']];
 function logChanges(o, n) {
     if (!n || !Object.keys(n).length) return [];
+    const val = (k, v) => k === 'amount' ? '৳' + toBn(v || 0) : k === 'categoryId' ? ((db.categories || []).find(c => c.id === v) || {}).name || '' : (v == null ? '' : String(v));
     return LOG_FIELDS.filter(([k]) => JSON.stringify(o[k] == null ? null : o[k]) !== JSON.stringify(n[k] == null ? null : n[k]))
-        .map(([k, label]) => k === 'amount' ? 'অ্যামাউন্ট ৳' + toBn(o.amount || 0) + ' → ৳' + toBn(n.amount || 0) : label);
+        .map(([k, label]) => k === 'amount'
+            ? label + ': ' + (val(k, o[k]) || '—') + ' → ' + (val(k, n[k]) || '—')
+            : label + ': "' + (val(k, o[k]) || '—') + '" → "' + (val(k, n[k]) || '—') + '"');
 }
 function logDetailHTML(x) {
+    if (!(x.changes && x.changes.length)) return '';
     const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
-    const i = x.info || {}, line = (t, c) => `<div style="font-size:12px;color:${c || '#334155'};line-height:1.6">${t}</div>`;
-    let h = '';
-    if (x.heading) h += `<div style="font-size:14px;font-weight:800;color:#0f172a;margin-top:6px">${esc(x.heading)}</div>`;
-    if (i.donor) h += line('দাতা: ' + esc(i.donor));
-    if (i.address) h += line('ঠিকানা: ' + esc(i.address));
-    if (i.purpose) h += line('কাজ: ' + esc(i.purpose));
-    const where = [i.book, i.page].filter(Boolean).join(', ');
-    if (where || i.amount != null) h += line(esc([where, i.amount != null ? 'মোট ৳' + toBn(i.amount) : ''].filter(Boolean).join(' · ')), '#475569');
-    if (x.changes && x.changes.length) h += `<div style="font-size:12px;color:#7c3aed;margin-top:6px;font-weight:700">বদলেছে:</div>` + x.changes.map(c => line('• ' + esc(c), '#7c3aed')).join('');
-    return h ? `<div style="margin-top:4px;padding:6px 8px;background:#f8fafc;border-radius:8px">${h}</div>` : '';
+    return `<div style="margin-top:6px;padding:6px 8px;background:#faf5ff;border-radius:8px"><div style="font-size:12px;font-weight:700;color:#7c3aed;margin-bottom:2px">কী বদলেছে</div>${x.changes.map(c => `<div style="font-size:12px;color:#4c1d95;line-height:1.6">• ${esc(c)}</div>`).join('')}</div>`;
 }
 function logEditBtn(ref) {
     return `<button type="button" title="সম্পাদনা" onclick="event.stopPropagation();logDo('edit','${ref}')" style="background:#f3e8ff;color:#7c3aed;border:1px solid #d8b4fe;border-radius:6px;padding:3px 8px;display:inline-flex;align-items:center;cursor:pointer">${LOG_PENCIL.replace('width="16" height="16"', 'width="13" height="13"')}</button>`;
@@ -9428,7 +9424,7 @@ function logRowsHTML(limit) {
         return `<div onclick="logOpen('${x.id}')" style="display:flex;gap:10px;cursor:pointer">
           <div style="display:flex;flex-direction:column;align-items:center"><div style="width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:${fg};background:${bg}">${icon}</div><div style="flex:1;width:1px;background:#e2e8f0"></div></div>
           <div style="flex:1;min-width:0;padding:2px 0 14px"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;font-size:13px;font-weight:700"><span style="flex:1;min-width:0;word-break:break-word">${esc(title)}</span>${x.voucher ? `<span style="white-space:nowrap;font-size:12px;color:#334155">${esc(toBn(x.voucher))}</span>` : ''}<span style="white-space:nowrap">${money}</span></div>
-          <div style="font-size:11px;color:#64748b">${[x.kind || '', when, esc(who)].filter(Boolean).join(' · ')}</div>${logOpenId === x.id ? logDetailHTML(x) : ''}${logOpenId === x.id && x.ref ? logButtons(x) : ''}</div></div>`;
+          <div style="font-size:11px;color:#64748b">${[when, esc(who)].join(' · ')}</div>${logOpenId === x.id ? logDetailHTML(x) : ''}${logOpenId === x.id && x.ref ? logButtons(x) : ''}</div></div>`;
     }).join('');
 }
 </script>
