@@ -1501,7 +1501,7 @@ body.kb-open #tab-transactions.tx-focus-mode > .grid.grid-cols-4 { display: none
 
             <div id="tx-action-bar" class="grid grid-cols-[2fr_3fr] gap-2.5 pt-2">
                 <button type="button" id="tx-note-keep-btn" onclick="txNoteKeep()" class="h-12 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 active:scale-[0.99] text-amber-900 text-sm font-bold transition-all">✎ নোট রাখুন</button>
-                <button type="button" id="tx-edit-del-btn" onclick="txEditDelete()" class="hidden h-12 rounded-xl bg-rose-100 hover:bg-rose-200 active:scale-[0.99] text-rose-700 text-sm font-bold transition-colors">মুছুন</button>
+                <button type="button" id="tx-edit-del-btn" onclick="txEditDelete()" class="hidden h-12 rounded-xl bg-rose-100 hover:bg-rose-200 active:scale-[0.99] text-rose-700 text-sm font-bold transition-colors">ডিলিট</button>
                 <button type="button" id="tx-save-btn" onclick="txSave()" class="h-12 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] text-white text-sm font-bold shadow-sm transition-all">জমা সেভ করুন</button>
             </div>
             <div id="tx-msg" class="text-[12px] hidden"></div>
@@ -1518,7 +1518,7 @@ body.kb-open #tab-transactions.tx-focus-mode > .grid.grid-cols-4 { display: none
                 <button type="button" onclick="lgOpen('donors')" class="w-full flex items-center justify-between rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-left font-bold text-slate-900"><span class="lg-row-l"><span class="lg-ic" style="background:#d1fae5"><svg viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/><path d="M8.5 15l2.5 2.5L16 13"/></svg></span><span class="lg-lbl">মাসিক অনুদান তালিকা</span></span><span class="text-slate-500">→</span></button>
                 <button type="button" onclick="lgOpen('khatib')" class="w-full flex items-center justify-between rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-left font-bold text-slate-900"><span class="lg-row-l"><span class="lg-ic" style="background:#fef3c7"><svg viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21v-8a7 7 0 0 1 14 0v8"/><path d="M12 6V3"/><path d="M10.5 3.5h3"/><path d="M9 21v-4a3 3 0 0 1 6 0v4"/><path d="M2 12h1M21 12h1"/></svg></span><span class="lg-lbl">খতিব সম্মানী অনুদান তালিকা</span></span><span class="text-slate-500">→</span></button>
                 <button type="button" onclick="lgOpen('monthly')" class="w-full flex items-center justify-between rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-left font-bold text-slate-900"><span class="lg-row-l"><span class="lg-ic" style="background:#ffe4e6"><svg viewBox="0 0 24 24" fill="none" stroke="#be123c" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v9h9a9 9 0 1 1-9-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg></span><span class="lg-lbl">মাসভিত্তিক খরচ</span></span><span class="text-slate-500">→</span></button>
-                <button type="button" onclick="pdfOpen()" class="w-full flex items-center justify-between rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-left font-bold text-slate-900"><span class="lg-row-l"><span class="lg-ic" style="background:#fee2e2"><svg viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5"/><path d="M9 16h1.5a1.5 1.5 0 0 0 0-3H9v6M13 13v6h1.2a2 2 0 0 0 0-4H13"/></svg></span><span class="lg-lbl">পিডিএফ মেকার</span></span><span class="text-slate-500">→</span></button>
+                <button type="button" onclick="pdfOpen()" class="w-full flex items-center justify-between rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-left font-bold text-slate-900"><span class="lg-row-l"><span class="lg-ic" style="background:#fee2e2"><svg viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5"/><path d="M9 16h1.5a1.5 1.5 0 0 0 0-3H9v6M13 13v6h1.2a2 2 0 0 0 0-4H13"/></svg></span><span class="lg-lbl">Make PDF</span></span><span class="text-slate-500">→</span></button>
             </div>
 
 <!-- Books: রশিদ বই ও ভাউচার বই -->
@@ -3668,7 +3668,7 @@ function bkRenderKhat() {
   bkG('bk-kh-list').innerHTML = list.length ? list.map(c => {
     const idset = new Set(all.filter(x => keyOf(x) === keyOf(c)).map(x => x.id));
     const used = (db.transactions || []).some(x => idset.has(x.categoryId)) || (db.books || []).some(b => idset.has(b.categoryId)) || (db.voucherBooks || []).some(b => idset.has(b.categoryId));
-    return `<div class="bk-khrow"><span>${bkEsc(c.name)}</span>${used ? '<span class="muted">ব্যবহৃত</span>' : `<button type="button" onclick="bkDelKhat('${c.id}')" class="bk-del">মুছুন</button>`}</div>`;
+    return `<div class="bk-khrow"><span>${bkEsc(c.name)}</span>${used ? '<span class="muted">ব্যবহৃত</span>' : `<button type="button" onclick="bkDelKhat('${c.id}')" class="bk-del">ডিলিট</button>`}</div>`;
   }).join('') : '<div class="bk-empty">এখনও কোনো খাত নেই।</div>';
 }
 function bkAddKhat() {
@@ -4679,8 +4679,11 @@ const stCatName = id => { const c = db.categories.find(x => x.id === id); return
 // Description in the agreed format: খাত, টাকা, নাম, ঠিকানা, বিবরণ (missing parts skipped)
 function stDesc(t, withAmount) {
     const catObj = db.categories.find(x => x.id === t.categoryId);
-    return [catObj ? catObj.name : (t.catText || ''), withAmount ? toBn(t.amount) : '', (t.donorName || '').trim(), (t.donorAddress || '').trim(), (t.note || '').trim()]
-        .filter(p => p !== '').join(', ');
+    const parts = [catObj ? catObj.name : (t.catText || ''), (t.donorName || '').trim(), (t.donorAddress || '').trim(), (t.note || '').trim(), String(t.qty == null ? '' : t.qty).trim()];
+    const seen = new Set();
+    const out = parts.filter(p => p && !seen.has(p) && seen.add(p));
+    if (withAmount && t.amount != null && t.amount !== '') out.push(toBn(t.amount) + 'টাকা');
+    return out.join(', ');
 }
 function stBookLabel(t) {
     const p = t.pageNo != null && t.pageNo !== '' ? toBn(t.pageNo) : '';
@@ -5128,7 +5131,7 @@ function stRenderEntries(rows, body, step, sel) {
         const inc = t.type === 'income';
         const bal = step(inc ? Number(t.amount || 0) : -Number(t.amount || 0));
         const rowSel = Object.assign({}, sel, { _rowMode: stTxMode(t) });
-        const desc = `${stDesc(t, false)}${stAccTag(t)}`;
+        const desc = `${stDesc(t, true)}${stAccTag(t)}`;
         body.insertAdjacentHTML('beforeend', stRenderRowCells(t.date, stBookLabel(t), desc, inc, t.amount, bal, rowSel, btn));
     });
 }
@@ -5746,7 +5749,7 @@ function attCardHTML(a, ownerId, inside) {
     const own = attEsc(ownerId || '');
     const del = ownerId ? `attRemoveSaved('${own}','${id}')` : `noteRemoveDraftAttachment('${id}')`;
     const ren = `attRename('${own}','${id}')`;
-    const trash = `<button type="button" onclick="${del}" aria-label="মুছুন" class="shrink-0 w-8 h-8 rounded-lg text-rose-700 hover:bg-rose-100 flex items-center justify-center">${ATT_ICON.trash}</button>`;
+    const trash = `<button type="button" onclick="${del}" aria-label="ডিলিট" class="shrink-0 w-8 h-8 rounded-lg text-rose-700 hover:bg-rose-100 flex items-center justify-center">${ATT_ICON.trash}</button>`;
     if (kind === 'voice') {
         const box = inside ? 'bg-white/80 border border-rose-200' : 'bg-rose-50 border border-rose-200';
         return `<div data-vn-card="${id}" class="flex items-center gap-2 ${box} rounded-xl px-2.5 py-2">
@@ -6230,16 +6233,18 @@ function stReportOpen() {
   if (qrAuto && !pdfPendingQr) stAutoQr(y, m);
 }
 async function stAutoQr(y, m) {
+  qrLoaderShow(true);
   try {
     const q = await pubQrForMonth(y, m);
     pdfQrCache[y + '-' + m] = q;
     pdfPendingQr = q;
     const f = document.getElementById('pdf-frame');
     if (f && f.contentWindow && !f.onload) f.contentWindow.postMessage({ type: 'qr', qr: q }, '*');
-  } catch (e) { /* অফলাইন বা লগইন না থাকলে কিউআর বসবে না */ }
+  } catch (e) { /* অফলাইন বা লগইন না থাকলে কিউআর বসবে না */ } finally { qrLoaderShow(false); }
 }
 // PDF editor opens in its own frame so its styles and scripts stay separate from the app.
 function pdfOpenWith(data, showEditor) {
+    if (!data) pdfPendingQr = null;   // সাধারণ PDF-এ স্টেটমেন্টের QR যাবে না
     const frame = document.getElementById('pdf-frame');
     frame.onload = () => {
       if (data) frame.contentWindow.postMessage(Object.assign({ type: 'statement' }, data), '*');
@@ -6258,6 +6263,25 @@ function pdfClose() {
 }
 </script>
 
+<style>
+@keyframes qrSpin { to { transform: rotate(360deg); } }
+#qr-loader { position: fixed; top: 14px; right: 14px; z-index: 10000; width: 64px; height: 64px; background: #fff; border: 2px solid #000; border-radius: 12px; display: none; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+#qr-loader.show { display: flex; }
+#qr-loader .ring { width: 38px; height: 38px; border-radius: 50%; border: 5px solid #fff; border-top-color: #000; border-right-color: #000; box-shadow: 0 0 0 2px #000; animation: qrSpin .8s linear infinite; }
+</style>
+<script>
+// মাসিক স্টেটমেন্টের QR প্রস্তুত হওয়ার সময় সাদা-কালো লোডিং
+function qrLoaderShow(on) {
+    let el = document.getElementById('qr-loader');
+    if (!el) {
+        el = document.createElement('div');
+        el.id = 'qr-loader';
+        el.innerHTML = '<div class="ring"></div>';
+        document.body.appendChild(el);
+    }
+    el.classList.toggle('show', !!on);
+}
+</script>
 <script>
 // ===== Home: month/year, month totals, net, balances, monthly estimate, statement view =====
 const BN_MONTHS = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
@@ -6927,7 +6951,7 @@ function txEditStart(txId, ret) {
 
     txDelArmed = false;
     const delBtn = document.getElementById('tx-edit-del-btn');
-    if (delBtn) { delBtn.textContent = 'মুছুন'; delBtn.classList.remove('bg-rose-600', 'text-white'); }
+    if (delBtn) { delBtn.textContent = 'ডিলিট'; delBtn.classList.remove('bg-rose-600', 'text-white'); }
     if (!t.categoryId) setVal('tx-cat-text', t.catText || '');
     document.getElementById('tx-edit-banner')?.classList.remove('hidden');
     const saveBtn = document.getElementById('tx-save-btn');
@@ -8738,11 +8762,12 @@ window.addEventListener('message', async function (ev) {
     if (!ev.data || ev.data.type !== 'qr-db') return;
     const frame = document.getElementById('pdf-frame');
     try {
+        qrLoaderShow(true);
         const q = await pubQrForMonth(+ev.data.y, +ev.data.m);
         frame.contentWindow.postMessage({ type: 'qr', qr: q }, '*');
     } catch (e) {
         frame.contentWindow.postMessage({ type: 'qr-error', msg: (e && e.message) || 'ইন্টারনেট বা লগইন দেখুন' }, '*');
-    }
+    } finally { qrLoaderShow(false); }
 });
 // আপডেট বাটনের অবস্থা ও GitHub লিংক (উপরের APK_URL / APK_API ব্যবহার করে)
 let updMode = 'check';
@@ -9404,7 +9429,7 @@ function logButtons(x) {
     const t = (db.transactions || []).find(y => y.id === x.ref);
     let out = '';
     if ((db.delRequests || []).some(y => y.targetId === x.ref)) out = b('ok', 'অনুমোদন', '#be123c') + b('no', 'বাতিল', '#475569');
-    else if (t) out = (t.type !== 'transfer' ? logEditBtn(x.ref) : '') + b('del', logArmed ? 'নিশ্চিত করুন' : 'মুছুন', '#be123c');
+    else if (t) out = (t.type !== 'transfer' ? logEditBtn(x.ref) : '') + b('del', logArmed ? 'নিশ্চিত করুন' : 'ডিলিট', '#be123c');
     else if ((db.trash || []).some(y => y.snap && y.snap.t && y.snap.t.id === x.ref)) out = b('back', 'ফিরিয়ে আনুন', '#047857');
     return `<div style="display:flex;gap:8px;margin-top:6px">${out || '<span style="font-size:11px;color:#64748b">এই লাইনে করার কিছু নেই</span>'}</div>`;
 }
@@ -9900,7 +9925,7 @@ function usrRender(data) {
         box.innerHTML = (arr || []).length ? arr.map(e => `<div class="flex items-center justify-between gap-2 bg-gray-50 border border-gray-200 rounded-lg px-2.5 py-1.5">
             <span class="truncate flex-1">${mxEsc(e)}</span>
             <button type="button" data-e="${mxEsc(e)}" onclick="usrSendLink(this.dataset.e)" class="shrink-0 text-[12px] font-bold text-emerald-800 px-2 py-1 rounded-lg hover:bg-emerald-50">লিংক পাঠান</button>
-            <button type="button" onclick="usrRemove('${kind}','${mxEsc(e)}')" class="shrink-0 text-[12px] font-bold text-rose-700 px-2 py-1 rounded-lg hover:bg-rose-50">মুছুন</button></div>`).join('')
+            <button type="button" onclick="usrRemove('${kind}','${mxEsc(e)}')" class="shrink-0 text-[12px] font-bold text-rose-700 px-2 py-1 rounded-lg hover:bg-rose-50">ডিলিট</button></div>`).join('')
             : '<div class="text-[12px] text-slate-500">কেউ নেই</div>';
     };
     fill('usr-general', data.general, 'general');
