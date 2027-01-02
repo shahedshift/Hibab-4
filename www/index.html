@@ -9661,9 +9661,14 @@ function dnCommit(d) {
             const hold = () => { if (s.scrollTop !== p.scrollTop) s.scrollTop = p.scrollTop; };
             hold(); setTimeout(hold, 20); setTimeout(hold, 80);
             setTimeout(() => {
-                layout();
-                const delta = el.getBoundingClientRect().top - p.top;
-                s.scrollTo({ top: s.scrollTop + delta, behavior: 'smooth' });
+                layout();                                   // উপরের ট্যাব লুকানোর পরের অবস্থা
+                const vvh = vv ? vv.height : window.innerHeight;
+                s.style.paddingBottom = vvh + 'px';          // নিচের ঘরও যেন উপরে উঠতে পারে
+                const sr = s.getBoundingClientRect();
+                const contentTop = el.getBoundingClientRect().top - sr.top + s.scrollTop;
+                const target = Math.max(0, contentTop - (p.top - sr.top));   // ঘরটি আগের ঠিক জায়গায়
+                s.scrollTo({ top: target, behavior: 'smooth' });
+                setTimeout(layout, 650);                     // স্ক্রল শেষে প্যাডিং স্বাভাবিক হবে
             }, 120);
             return;
         }
