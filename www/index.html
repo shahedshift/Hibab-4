@@ -9591,7 +9591,7 @@ function dnCommit(d) {
         const navH = nav ? nav.offsetHeight : 84;
         if (nav) nav.style.setProperty('display', kbLatch ? 'none' : 'flex', 'important');
         const scroller = document.getElementById('app-scroll');
-        if (scroller) scroller.style.paddingBottom = (kbLatch ? 16 : navH + 16) + 'px';
+        if (scroller) scroller.style.paddingBottom = (kbLatch ? kb + 16 : navH + 16) + 'px';
     }
 
     // ফোকাস করা ঘর দৃশ্যমান এলাকায় না থাকলে শুধু ততটুকু স্ক্রল
@@ -9601,7 +9601,11 @@ function dnCommit(d) {
         const hdr = document.querySelector('header');
         const top = hdr ? hdr.getBoundingClientRect().bottom + 8 : 0;
         const bottom = (vv ? vv.offsetTop + vv.height : window.innerHeight) - 16;
-        const r = el.getBoundingClientRect();
+        const want = el.id === 'tx-note' ? document.getElementById('tx-amount')
+                   : el.id === 'tx-amount' ? document.getElementById('tx-save-btn')
+                   : el;
+        if (!want) return;
+        const r = want.getBoundingClientRect();
         if (r.bottom > bottom) s.scrollBy({ top: r.bottom - bottom, behavior: 'smooth' });
         else if (r.top < top) s.scrollBy({ top: r.top - top, behavior: 'smooth' });
     }
