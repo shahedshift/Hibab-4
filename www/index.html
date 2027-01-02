@@ -9565,7 +9565,7 @@ function dnCommit(d) {
     txShowMsg(`${toBn(count)} মাসের মোট ৳ ${toBn(total)} এক রশিদে জমা হয়েছে। ` + (next ? `পরবর্তী পাতা: ${toBn(next)}` : 'এই বইয়ের সব পাতা শেষ।'), !next);
 }
 </script>
-<style>body.kb-open #main-bottom-nav{transform:translateY(130%)!important}</style>
+<style>body.kb-open #main-bottom-nav{display:none!important}body.kb-open #app-scroll{padding-bottom:0!important}</style>
 <script>
 // কীবোর্ড খুললে নিচের বার লুকানো, আর সেভ বাটন কীবোর্ডের উপরে আনা
 (function () {
