@@ -1854,6 +1854,7 @@ body.kb-open #tx-form-card > div:first-child { display: none !important; }
       </button>
       <div class="text-sm font-bold text-slate-900 flex-1">মাসভিত্তিক খরচ</div>
        <button type="button" id="mx-add-role" onclick="mxAddRole()" class="hidden shrink-0 px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-bold">+ নতুন</button>
+       <button type="button" id="mx-del-role-toggle" onclick="mxRoleToggleDel()" class="hidden shrink-0 px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold">ডিলিট</button>
     </div>
     <div id="mx-list-items" class="space-y-2.5"></div>
   </div>
@@ -8952,9 +8953,35 @@ function mxShowList() {
   if (addBtn) addBtn.classList.toggle('hidden', !isMainUser());
   document.getElementById('mx-page').classList.add('hidden');
   document.getElementById('mx-list').classList.remove('hidden');
-  document.getElementById('mx-list-items').innerHTML = MX_ROLES.map(r =>
-    `<button type="button" onclick="mxOpen('${r.key}')" class="w-full flex items-center justify-between rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-left font-bold text-slate-900">${r.name}<span class="text-slate-500">→</span></button>`
-  ).join('');
+  const delBtn = document.getElementById('mx-del-role-toggle');
+  if (delBtn) {
+    delBtn.classList.toggle('hidden', !isMainUser());
+    delBtn.textContent = mxRoleDelMode ? 'বাতিল' : 'ডিলিট';
+    delBtn.className = 'shrink-0 px-3 py-1.5 rounded-xl text-white text-xs font-bold ' + (mxRoleDelMode ? 'bg-slate-700' : 'bg-rose-600');
+  }
+  document.getElementById('mx-list-items').innerHTML = MX_ROLES.map(r => {
+    const openBtn = `<button type="button" onclick="mxOpen('${r.key}')" class="flex-1 flex items-center justify-between rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-left font-bold text-slate-900">${r.name}<span class="text-slate-500">→</span></button>`;
+    const custom = (db.mxExtraRoles || []).some(x => x.key === r.key);
+    if (!(mxRoleDelMode && isMainUser() && custom)) return openBtn.replace('flex-1 flex', 'w-full flex');
+    return `<div class="flex items-center gap-2">${openBtn}<button type="button" onclick="mxRoleRemove('${r.key}')" class="shrink-0 h-10 px-3 rounded-xl bg-rose-600 text-white text-xs font-bold">ডিলিট</button></div>`;
+  }).join('');
+}
+let mxRoleDelMode = false;
+function mxRoleToggleDel() { mxRoleDelMode = !mxRoleDelMode; mxShowList(); }
+function mxRoleRemove(key) {
+  if (!isMainUser()) return;
+  const r = MX_ROLES.find(x => x.key === key);
+  if (!r) return;
+  const catId = 'exp_mx_' + key;
+  const used = (db.transactions || []).some(t => !t.voided && (t.categoryId === catId || (t.categoryId && db.categories.some(c => c.id === t.categoryId && String(c.name || '').trim() === r.cat))));
+  if (used) { alert('এই খাতে এন্ট্রি আছে। আগে এন্ট্রিগুলো সরান, তারপর ডিলিট করুন।'); return; }
+  if (!confirm('"' + r.name + '" ডিলিট করবেন?')) return;
+  db.mxExtraRoles = (db.mxExtraRoles || []).filter(x => x.key !== key);
+  db.categories = db.categories.filter(c => !(c.type === 'expense' && String(c.name || '').trim() === r.cat && (c.id === catId)));
+  const idx = MX_ROLES.indexOf(r);
+  if (idx >= 0) MX_ROLES.splice(idx, 1);
+  saveDB();
+  mxShowList();
 }
 function mxOpen(key) {
   mxRole = key;
@@ -9777,6 +9804,8 @@ if (typeof txSwitch === 'function') { const _txSwitchOrig = txSwitch; txSwitch =
 const MX_DEV_FLOORS_DEFAULT = [{ k: 'ground', n: 'নিচতলা' }, { k: 'second', n: 'দ্বিতীয় তলা' }];
 function mxDevFloorsList() { return (db && Array.isArray(db.mxDevFloors) && db.mxDevFloors.length) ? db.mxDevFloors : MX_DEV_FLOORS_DEFAULT; }
 let mxDevFloor = null;
+let mxDevDelMode = false;
+function mxDevToggleDelMode() { mxDevDelMode = !mxDevDelMode; mxDevShowBooks(); }
 const mxDevCatId = () => {
     const c = (db.categories || []).find(x => x.type === 'expense' && String(x.name || '').trim() === 'মসজিদ উন্নয়ন');
     return c ? c.id : 'exp_dev_mosque';
@@ -9823,7 +9852,7 @@ function mxDevShowBooks() {
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
           </button>
           <div class="text-sm font-bold text-slate-900 flex-1">মসজিদ উন্নয়ন</div>
-          ${isMainUser() ? `<button type="button" onclick="mxDevToggleAddFloor()" class="shrink-0 px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-bold">+ নতুন</button>` : ''}
+          ${isMainUser() ? `<button type="button" onclick="mxDevToggleAddFloor()" class="shrink-0 px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-bold">+ নতুন</button><button type="button" onclick="mxDevToggleDelMode()" class="shrink-0 px-3 py-1.5 rounded-xl ${mxDevDelMode ? 'bg-slate-700' : 'bg-rose-600'} text-white text-xs font-bold">${mxDevDelMode ? 'বাতিল' : 'ডিলিট'}</button>` : ''}
         </div>
         <div id="mxdev-addfloor" class="hidden flex gap-2 items-center">
           <input id="mxdev-fname" type="text" placeholder="তলার নাম, যেমন: তৃতীয় তলা" class="flex-1 h-10 border border-slate-300 rounded-xl px-3 text-sm bg-white">
@@ -9834,7 +9863,7 @@ function mxDevShowBooks() {
             <button type="button" onclick="mxDevOpenFloor('${f.k}')" class="flex-1 flex items-center justify-between rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-left font-bold text-slate-900">
               <span>${f.n}</span><span class="text-slate-500">→</span>
             </button>
-            ${isMainUser() ? `<button type="button" onclick="mxDevRemoveFloor('${f.k}')" class="shrink-0 h-10 px-3 rounded-xl bg-rose-600 text-white text-xs font-bold">ডিলিট</button>` : ''}
+            ${isMainUser() && mxDevDelMode ? `<button type="button" onclick="mxDevRemoveFloor('${f.k}')" class="shrink-0 h-10 px-3 rounded-xl bg-rose-600 text-white text-xs font-bold">ডিলিট</button>` : ''}
           </div>`).join('')}
       </div>`;
 }
