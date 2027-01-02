@@ -9567,117 +9567,49 @@ function dnCommit(d) {
 </script>
 <style>body.kb-open #main-bottom-nav{display:none!important}</style>
 <script>
-// কীবোর্ড ও ফোকাস: একটিমাত্র কন্ট্রোলার।
-// কীবোর্ড খোলা/বন্ধ শনাক্ত করে, নিচের নেভ বার লুকায়, সেভ বার কীবোর্ডের উপরে আটকায়,
-// এবং ফোকাস বদলালে স্ক্রল করে (Enter-এ নতুন ঘরটি আগের ঘরের জায়গায় উঠে আসে)।
+// কীবোর্ড ও ফোকাস (সরল): কীবোর্ড খোলা/বন্ধ শনাক্ত, স্ট্যাটাস বার ও হেডার স্থির,
+// নিচের নেভ বার লুকানো, এবং ফোকাস করা ঘরটি যেন দৃশ্যমান এলাকায় থাকে।
 (function () {
     const vv = window.visualViewport;
     const root = document.documentElement;
-    const $ = id => document.getElementById(id);
     let kbLatch = false;
-    let pendingEnter = null;
 
     const kbHeight = () => (vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0);
     const inTxForm = el => !!el && !!el.closest && !!el.closest('#tab-transactions') && ['INPUT', 'TEXTAREA'].includes(el.tagName);
-    const txVisible = () => { const t = $('tab-transactions'); return !!t && !t.classList.contains('hidden'); };
-
-    function placeActionBar(open, kb) {
-        const bar = $('tx-action-bar');
-        const scroller = $('app-scroll');
-        const nav = $('main-bottom-nav');
-        const navH = nav ? nav.offsetHeight : 84;
-        if (!scroller) return;
-        if (bar && open && txVisible()) {
-            if (!bar.dataset.fixed) {                       // আটকানোর আগে আসল জায়গার মাপ নিই
-                const r = bar.getBoundingClientRect();
-                bar.dataset.left = r.left;
-                bar.dataset.width = r.width;
-                bar.dataset.fixed = '1';
-            }
-            Object.assign(bar.style, {
-                position: 'fixed', left: bar.dataset.left + 'px', width: bar.dataset.width + 'px',
-                bottom: kb + 'px', zIndex: '40', background: '#fff', padding: '8px 0 10px'
-            });
-            scroller.style.paddingBottom = (bar.offsetHeight + 24) + 'px';
-        } else {
-            if (bar && bar.dataset.fixed) {
-                ['position', 'left', 'width', 'bottom', 'zIndex', 'background', 'padding'].forEach(k => { bar.style[k] = ''; });
-                delete bar.dataset.fixed;
-            }
-            scroller.style.paddingBottom = (open ? 16 : navH + 16) + 'px';
-        }
-    }
 
     function layout() {
         const hdr = document.querySelector('header');
         if (hdr) root.style.setProperty('--hdr-h', hdr.offsetHeight + 'px');
         root.style.setProperty('--vv-top', Math.max(0, vv ? vv.offsetTop : 0) + 'px');
+
         const kb = kbHeight();
         if (!kbLatch && kb > 200) kbLatch = true;
         else if (kbLatch && kb < 60) kbLatch = false;
-        const open = kbLatch;
-        document.body.classList.toggle('kb-open', open);
-        const nav = $('main-bottom-nav');
-        if (nav) nav.style.setProperty('display', open ? 'none' : 'flex', 'important');
-        placeActionBar(open, kb);
+        document.body.classList.toggle('kb-open', kbLatch);
+
+        const nav = document.getElementById('main-bottom-nav');
+        const navH = nav ? nav.offsetHeight : 84;
+        if (nav) nav.style.setProperty('display', kbLatch ? 'none' : 'flex', 'important');
+        const scroller = document.getElementById('app-scroll');
+        if (scroller) scroller.style.paddingBottom = (kbLatch ? 16 : navH + 16) + 'px';
     }
 
-    // দৃশ্যমান এলাকার নিচের সীমা: সেভ বার কীবোর্ডের উপরে থাকলে তার উপরের প্রান্ত
-    function visibleBottom() {
-        const bar = $('tx-action-bar');
-        if (kbLatch && bar && bar.dataset.fixed) return bar.getBoundingClientRect().top - 12;
-        return (vv ? vv.offsetTop + vv.height : window.innerHeight) - 16;
-    }
-    function headerBottom() {
-        const h = document.querySelector('header');
-        return h ? h.getBoundingClientRect().bottom + 8 : 0;
-    }
+    // ফোকাস করা ঘর দৃশ্যমান এলাকায় না থাকলে শুধু ততটুকু স্ক্রল
     function keepVisible(el) {
-        const s = $('app-scroll');
+        const s = document.getElementById('app-scroll');
         if (!s) return;
+        const hdr = document.querySelector('header');
+        const top = hdr ? hdr.getBoundingClientRect().bottom + 8 : 0;
+        const bottom = (vv ? vv.offsetTop + vv.height : window.innerHeight) - 16;
         const r = el.getBoundingClientRect();
-        const bottom = visibleBottom(), top = headerBottom();
         if (r.bottom > bottom) s.scrollBy({ top: r.bottom - bottom, behavior: 'smooth' });
         else if (r.top < top) s.scrollBy({ top: r.top - top, behavior: 'smooth' });
     }
 
-    // Enter চাপার আগে: ঘরটি কোথায় ছিল ও স্ক্রল কত ছিল তা মনে রাখি
-    document.addEventListener('keydown', e => {
-        const t = e.target;
-        if (e.key !== 'Enter' || !inTxForm(t) || t.id === 'tx-page') return;
-        const s = $('app-scroll');
-        if (!s) return;
-        pendingEnter = { top: t.getBoundingClientRect().top, scrollTop: s.scrollTop, at: Date.now() };
-    }, true);
-
-    // একমাত্র ফোকাস-স্ক্রল: Enter হলে নতুন ঘরটি আগের ঘরের জায়গায়, না হলে শুধু দৃশ্যমান রাখা
     document.addEventListener('focusin', e => {
         const el = e.target;
         if (!inTxForm(el)) return;
-        const s = $('app-scroll');
-        const p = pendingEnter;
-        pendingEnter = null;
-        if (p && Date.now() - p.at < 900 && s) {
-            // ব্রাউজারের নিজের স্ক্রল চলাকালে পেজ যেন না নড়ে: প্রথম ৩৮০ms স্ক্রল আগের জায়গায় আটকে রাখি
-            const holdUntil = performance.now() + 380;
-            const hold = () => {
-                if (s.scrollTop !== p.scrollTop) s.scrollTop = p.scrollTop;
-                if (performance.now() < holdUntil) requestAnimationFrame(hold);
-            };
-            hold();
-            setTimeout(() => {
-                layout();                                    // উপরের ট্যাব লুকানোর পরের অবস্থা
-                const vvh = vv ? vv.height : window.innerHeight;
-                s.style.paddingBottom = vvh + 'px';           // নিচের ঘরও যেন উপরে উঠতে পারে
-                const sr = s.getBoundingClientRect();
-                const contentTop = el.getBoundingClientRect().top - sr.top + s.scrollTop;
-                const target = Math.max(0, contentTop - (p.top - sr.top));   // ঘরটি আগের ঠিক জায়গায়
-                s.scrollTo({ top: target, behavior: 'smooth' });
-                setTimeout(layout, 700);                     // স্ক্রল শেষে প্যাডিং স্বাভাবিক
-            }, 380);
-            return;
-        }
-        setTimeout(() => { layout(); keepVisible(el); }, 260);
+        setTimeout(() => { layout(); keepVisible(el); }, 300);
     }, true);
 
     window.addEventListener('resize', layout);
