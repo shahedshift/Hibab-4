@@ -1142,7 +1142,8 @@ select:not(#tx-category) {
 /* ===== স্থির লেআউট: সবুজ হেডার স্থির, পেজ নিচ দিয়ে স্ক্রল, সেভ/নোট বাটন নিচে আটকানো ===== */
 html, body { height: 100%; overflow: hidden; }
 body { display: flex; flex-direction: column; box-sizing: border-box; padding-top: var(--hdr-h, 72px) !important; padding-bottom: 0 !important; }
-header.no-print { position: fixed !important; top: 0 !important; left: 0 !important; right: 0 !important; flex: none; z-index: 30; }
+header.no-print { position: fixed !important; top: 0 !important; left: 0 !important; right: 0 !important; flex: none; z-index: 30; transform: translateY(var(--vv-top, 0px)); }
+body::before { transform: translateY(var(--vv-top, 0px)); }
 #app-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 /* সেভ/নোট বাটন আগের মতো বিবরণের নিচেই থাকবে */
 body.kb-open #tab-transactions > .grid.grid-cols-4,
@@ -9708,6 +9709,7 @@ function dnCommit(d) {
         const el = e.target;
         if (!el || !el.closest || !el.closest('#tab-transactions')) return;
         if (!['INPUT', 'TEXTAREA'].includes(el.tagName)) return;
+        if (window.__txEnterPending) return;
         setTimeout(() => {
             const s = document.getElementById('app-scroll');
             if (!s) return;
@@ -9729,12 +9731,38 @@ function dnCommit(d) {
         const hdr = document.querySelector('header.no-print');
         if (!hdr) return;
         const top = Math.max(0, vv.offsetTop || 0);
-        hdr.style.transform = top ? 'translateY(' + top + 'px)' : '';
-        hdr.style.willChange = 'transform';
+        document.documentElement.style.setProperty('--vv-top', top + 'px');
     };
     vv.addEventListener('scroll', pin, { passive: true });
     vv.addEventListener('resize', pin);
     pin();
+})();
+</script>
+<script>
+// জমা এন্ট্রি: Enter দিয়ে পরের ঘরে গেলে পেজ লাফাবে না; নতুন ঘরটি আগের ঘরের জায়গায় স্ক্রল হয়ে উঠে আসবে
+(function () {
+    let pend = null;
+    document.addEventListener('keydown', e => {
+        const t = e.target;
+        if (e.key !== 'Enter' || !t || t.tagName !== 'INPUT' || t.id === 'tx-page') return;
+        if (!t.closest || !t.closest('#tab-transactions')) return;
+        const s = document.getElementById('app-scroll'); if (!s) return;
+        pend = { top: t.getBoundingClientRect().top, scrollTop: s.scrollTop, scroller: s, at: Date.now() };
+        window.__txEnterPending = true;
+    }, true);
+    document.addEventListener('focusin', e => {
+        const el = e.target;
+        if (!pend || Date.now() - pend.at > 900) { pend = null; window.__txEnterPending = false; return; }
+        if (!el || !el.closest || !el.closest('#tab-transactions') || !['INPUT', 'TEXTAREA'].includes(el.tagName)) return;
+        const p = pend; pend = null;
+        const hold = () => { if (p.scroller.scrollTop !== p.scrollTop) p.scroller.scrollTop = p.scrollTop; };
+        hold(); setTimeout(hold, 20); setTimeout(hold, 80);
+        setTimeout(() => {
+            const delta = el.getBoundingClientRect().top - p.top;
+            p.scroller.scrollTo({ top: p.scroller.scrollTop + delta, behavior: 'smooth' });
+            window.__txEnterPending = false;
+        }, 120);
+    }, true);
 })();
 </script>
 <script>
