@@ -9565,58 +9565,116 @@ function dnCommit(d) {
     txShowMsg(`${toBn(count)} মাসের মোট ৳ ${toBn(total)} এক রশিদে জমা হয়েছে। ` + (next ? `পরবর্তী পাতা: ${toBn(next)}` : 'এই বইয়ের সব পাতা শেষ।'), !next);
 }
 </script>
-<style>body.kb-open #main-bottom-nav{display:none!important}body.kb-open #app-scroll{padding-bottom:0!important}</style>
+<style>body.kb-open #main-bottom-nav{display:none!important}</style>
 <script>
-// কীবোর্ড খুললে নিচের বার লুকানো, আর সেভ বাটন কীবোর্ডের উপরে আনা
-(function () {
-    let full = window.innerHeight, width = window.innerWidth;
-    const vv = window.visualViewport;
-    const height = () => vv ? vv.height : window.innerHeight;
-    function fit() {
-        if (window.innerWidth !== width) { width = window.innerWidth; full = window.innerHeight; }
-        full = Math.max(full, window.innerHeight);
-        const open = document.body.classList.contains('kb-open');
-        const el = document.activeElement, save = document.getElementById('tx-save-btn');
-        if (!open || !save || !save.offsetParent || !el || !['tx-donor', 'tx-address', 'tx-note', 'tx-amount'].includes(el.id)) return;
-        const head = document.querySelector('header');
-        const top = head ? head.getBoundingClientRect().bottom : 0;
-        const need = save.getBoundingClientRect().bottom - (height() - 14);
-        const room = el.getBoundingClientRect().top - top - 30;   // লেখার ঘর যেন ঢাকা না পড়ে
-        const move = Math.min(need, room);
-        /* স্ক্রল করানো বন্ধ: বাটন নিজে স্থির থাকে */
-    }
-    const later = () => setTimeout(fit, 350);
-    (vv || window).addEventListener('resize', later);
-    document.addEventListener('focusin', later);
-})();
-</script>
-<script>
-// স্থির লেআউট: হেডারের উচ্চতা ও নিচের বাটন বারের অবস্থান কিবোর্ড অনুযায়ী মাপা হয়
+// কীবোর্ড ও ফোকাস: একটিমাত্র কন্ট্রোলার।
+// কীবোর্ড খোলা/বন্ধ শনাক্ত করে, নিচের নেভ বার লুকায়, সেভ বার কীবোর্ডের উপরে আটকায়,
+// এবং ফোকাস বদলালে স্ক্রল করে (Enter-এ নতুন ঘরটি আগের ঘরের জায়গায় উঠে আসে)।
 (function () {
     const vv = window.visualViewport;
+    const root = document.documentElement;
+    const $ = id => document.getElementById(id);
     let kbLatch = false;
+    let pendingEnter = null;
+
+    const kbHeight = () => (vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0);
+    const inTxForm = el => !!el && !!el.closest && !!el.closest('#tab-transactions') && ['INPUT', 'TEXTAREA'].includes(el.tagName);
+    const txVisible = () => { const t = $('tab-transactions'); return !!t && !t.classList.contains('hidden'); };
+
+    function placeActionBar(open, kb) {
+        const bar = $('tx-action-bar');
+        const scroller = $('app-scroll');
+        const nav = $('main-bottom-nav');
+        const navH = nav ? nav.offsetHeight : 84;
+        if (!scroller) return;
+        if (bar && open && txVisible()) {
+            if (!bar.dataset.fixed) {                       // আটকানোর আগে আসল জায়গার মাপ নিই
+                const r = bar.getBoundingClientRect();
+                bar.dataset.left = r.left;
+                bar.dataset.width = r.width;
+                bar.dataset.fixed = '1';
+            }
+            Object.assign(bar.style, {
+                position: 'fixed', left: bar.dataset.left + 'px', width: bar.dataset.width + 'px',
+                bottom: kb + 'px', zIndex: '40', background: '#fff', padding: '8px 0 10px'
+            });
+            scroller.style.paddingBottom = (bar.offsetHeight + 24) + 'px';
+        } else {
+            if (bar && bar.dataset.fixed) {
+                ['position', 'left', 'width', 'bottom', 'zIndex', 'background', 'padding'].forEach(k => { bar.style[k] = ''; });
+                delete bar.dataset.fixed;
+            }
+            scroller.style.paddingBottom = (open ? 16 : navH + 16) + 'px';
+        }
+    }
+
     function layout() {
         const hdr = document.querySelector('header');
-        if (hdr) document.documentElement.style.setProperty('--hdr-h', hdr.offsetHeight + 'px');
-        const nav = document.getElementById('main-bottom-nav');
-        const navH = nav ? nav.offsetHeight : 84;
-        const kb = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
+        if (hdr) root.style.setProperty('--hdr-h', hdr.offsetHeight + 'px');
+        root.style.setProperty('--vv-top', Math.max(0, vv ? vv.offsetTop : 0) + 'px');
+        const kb = kbHeight();
         if (!kbLatch && kb > 200) kbLatch = true;
         else if (kbLatch && kb < 60) kbLatch = false;
         const open = kbLatch;
         document.body.classList.toggle('kb-open', open);
+        const nav = $('main-bottom-nav');
         if (nav) nav.style.setProperty('display', open ? 'none' : 'flex', 'important');
-        const bottom = open ? kb : navH;
-        document.documentElement.style.setProperty('--bar-bottom', bottom + 'px');
-        const txTab = document.getElementById('tab-transactions');
-        const bar = document.getElementById('tx-action-bar');
-        const inTx = !!txTab && !txTab.classList.contains('hidden') && !!bar;
-        const scroller = document.getElementById('app-scroll');
-        if (scroller) { const pb = (open ? 0 : navH + 16) + 'px'; if (scroller.style.paddingBottom !== pb) scroller.style.paddingBottom = pb; }
+        placeActionBar(open, kb);
     }
+
+    // দৃশ্যমান এলাকার নিচের সীমা: সেভ বার কীবোর্ডের উপরে থাকলে তার উপরের প্রান্ত
+    function visibleBottom() {
+        const bar = $('tx-action-bar');
+        if (kbLatch && bar && bar.dataset.fixed) return bar.getBoundingClientRect().top - 12;
+        return (vv ? vv.offsetTop + vv.height : window.innerHeight) - 16;
+    }
+    function headerBottom() {
+        const h = document.querySelector('header');
+        return h ? h.getBoundingClientRect().bottom + 8 : 0;
+    }
+    function keepVisible(el) {
+        const s = $('app-scroll');
+        if (!s) return;
+        const r = el.getBoundingClientRect();
+        const bottom = visibleBottom(), top = headerBottom();
+        if (r.bottom > bottom) s.scrollBy({ top: r.bottom - bottom, behavior: 'smooth' });
+        else if (r.top < top) s.scrollBy({ top: r.top - top, behavior: 'smooth' });
+    }
+
+    // Enter চাপার আগে: ঘরটি কোথায় ছিল ও স্ক্রল কত ছিল তা মনে রাখি
+    document.addEventListener('keydown', e => {
+        const t = e.target;
+        if (e.key !== 'Enter' || !inTxForm(t) || t.id === 'tx-page') return;
+        const s = $('app-scroll');
+        if (!s) return;
+        pendingEnter = { top: t.getBoundingClientRect().top, scrollTop: s.scrollTop, at: Date.now() };
+    }, true);
+
+    // একমাত্র ফোকাস-স্ক্রল: Enter হলে নতুন ঘরটি আগের ঘরের জায়গায়, না হলে শুধু দৃশ্যমান রাখা
+    document.addEventListener('focusin', e => {
+        const el = e.target;
+        if (!inTxForm(el)) return;
+        const s = $('app-scroll');
+        const p = pendingEnter;
+        pendingEnter = null;
+        if (p && Date.now() - p.at < 900 && s) {
+            const hold = () => { if (s.scrollTop !== p.scrollTop) s.scrollTop = p.scrollTop; };
+            hold(); setTimeout(hold, 20); setTimeout(hold, 80);
+            setTimeout(() => {
+                layout();
+                const delta = el.getBoundingClientRect().top - p.top;
+                s.scrollTo({ top: s.scrollTop + delta, behavior: 'smooth' });
+            }, 120);
+            return;
+        }
+        setTimeout(() => { layout(); keepVisible(el); }, 260);
+    }, true);
+
     window.addEventListener('resize', layout);
-    if (vv) { vv.addEventListener('resize', layout); vv.addEventListener('scroll', layout); }
-    document.addEventListener('focusin', () => setTimeout(layout, 300));
+    if (vv) {
+        vv.addEventListener('resize', layout);
+        vv.addEventListener('scroll', layout, { passive: true });
+    }
     document.addEventListener('focusout', () => setTimeout(layout, 300));
     document.addEventListener('click', e => { if (!(e.target && e.target.tagName === 'SELECT')) setTimeout(layout, 50); });
     setTimeout(layout, 0);
@@ -9698,83 +9756,6 @@ function dnCommit(d) {
         m => { if (typeof bkSwitch === 'function') bkSwitch(m); },
         () => (typeof bkStage !== 'undefined' && !!bkStage));
 })();
-</script>
-<script>
-// জমা এন্ট্রি: Enter-এ পরের ঘরে যাওয়ার সময় মসৃণভাবে স্ক্রল, আর হেডার নড়লে আবার জায়গায় বসানো
-(function () {
-    const vv = window.visualViewport;
-    if (!vv) return;
-    // ব্রাউজার পেজটি উপরে সরালে (হেডার চলে গেলে) আবার শূন্যে ফিরিয়ে আনা
-    vv.addEventListener('scroll', () => {
-        if (vv.offsetTop > 0 || vv.pageTop > 0) window.scrollTo(0, 0);
-    }, { passive: true });
-    document.addEventListener('focusin', e => {
-        const el = e.target;
-        if (!el || !el.closest || !el.closest('#tab-transactions')) return;
-        if (!['INPUT', 'TEXTAREA'].includes(el.tagName)) return;
-        if (window.__txEnterPending) return;
-        setTimeout(() => {
-            const s = document.getElementById('app-scroll');
-            if (!s) return;
-            const limit = vv.height - 36;           // কিবোর্ডের ঠিক উপরে একটু ফাঁক রেখে
-            const r = el.getBoundingClientRect();
-            const top = s.getBoundingClientRect().top + 8;
-            if (r.bottom > limit) s.scrollBy({ top: r.bottom - limit, behavior: 'smooth' });
-            else if (r.top < top) s.scrollBy({ top: r.top - top, behavior: 'smooth' });
-        }, 260);
-    });
-})();
-</script>
-<script>
-// সবুজ হেডার সবসময় দৃশ্যমান: কিবোর্ড এলে ব্রাউজার দৃশ্যমান অংশ (visual viewport) উপরে সরালেও হেডারকে সেই অংশের উপরে আটকে রাখা
-(function () {
-    const vv = window.visualViewport;
-    if (!vv) return;
-    const pin = () => {
-        const hdr = document.querySelector('header.no-print');
-        if (!hdr) return;
-        const top = Math.max(0, vv.offsetTop || 0);
-        document.documentElement.style.setProperty('--vv-top', top + 'px');
-    };
-    vv.addEventListener('scroll', pin, { passive: true });
-    vv.addEventListener('resize', pin);
-    pin();
-})();
-</script>
-<script>
-// জমা এন্ট্রি: Enter দিয়ে পরের ঘরে গেলে পেজ লাফাবে না; নতুন ঘরটি আগের ঘরের জায়গায় স্ক্রল হয়ে উঠে আসবে
-(function () {
-    let pend = null;
-    document.addEventListener('keydown', e => {
-        const t = e.target;
-        if (e.key !== 'Enter' || !t || t.tagName !== 'INPUT' || t.id === 'tx-page') return;
-        if (!t.closest || !t.closest('#tab-transactions')) return;
-        const s = document.getElementById('app-scroll'); if (!s) return;
-        pend = { top: t.getBoundingClientRect().top, scrollTop: s.scrollTop, scroller: s, at: Date.now() };
-        window.__txEnterPending = true;
-    }, true);
-    document.addEventListener('focusin', e => {
-        const el = e.target;
-        if (!pend || Date.now() - pend.at > 900) { pend = null; window.__txEnterPending = false; return; }
-        if (!el || !el.closest || !el.closest('#tab-transactions') || !['INPUT', 'TEXTAREA'].includes(el.tagName)) return;
-        const p = pend; pend = null;
-        const hold = () => { if (p.scroller.scrollTop !== p.scrollTop) p.scroller.scrollTop = p.scrollTop; };
-        hold(); setTimeout(hold, 20); setTimeout(hold, 80);
-        setTimeout(() => {
-            const delta = el.getBoundingClientRect().top - p.top;
-            p.scroller.scrollTo({ top: p.scroller.scrollTop + delta, behavior: 'smooth' });
-            window.__txEnterPending = false;
-        }, 120);
-    }, true);
-})();
-</script>
-<script>
-// এন্ট্রি ফর্মে ফোকাস বদলালে ব্রাউজার পুরো পেজ উপরে সরালে (সবুজ হেডার চলে গেলে) আবার শূন্যে ফিরিয়ে আনা
-document.addEventListener('focusin', e => {
-    if (!e.target || !e.target.closest || !e.target.closest('#tab-transactions')) return;
-    const fix = () => { if (window.scrollY || document.documentElement.scrollTop) window.scrollTo(0, 0); };
-    fix(); setTimeout(fix, 60); setTimeout(fix, 300);
-}, true);
 </script>
 <script>
 // সাধারণ ড্রপ ডাউন (select): প্রথম একবার ট্যাপেই তালিকা খুলবে
