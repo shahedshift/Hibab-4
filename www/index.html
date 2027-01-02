@@ -9603,6 +9603,7 @@ function dnCommit(d) {
         const kb = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
         const open = kb > 150;
         document.body.classList.toggle('kb-open', open);
+        if (nav) nav.style.setProperty('display', open ? 'none' : 'flex', 'important');
         const bottom = open ? kb : navH;
         document.documentElement.style.setProperty('--bar-bottom', bottom + 'px');
         const txTab = document.getElementById('tab-transactions');
