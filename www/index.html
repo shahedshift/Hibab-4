@@ -9575,8 +9575,7 @@ function dnCommit(d) {
     function fit() {
         if (window.innerWidth !== width) { width = window.innerWidth; full = window.innerHeight; }
         full = Math.max(full, window.innerHeight);
-        const open = full - height() > 150;
-        document.body.classList.toggle('kb-open', open);
+        const open = document.body.classList.contains('kb-open');
         const el = document.activeElement, save = document.getElementById('tx-save-btn');
         if (!open || !save || !save.offsetParent || !el || !['tx-donor', 'tx-address', 'tx-note', 'tx-amount'].includes(el.id)) return;
         const head = document.querySelector('header');
@@ -9595,13 +9594,16 @@ function dnCommit(d) {
 // স্থির লেআউট: হেডারের উচ্চতা ও নিচের বাটন বারের অবস্থান কিবোর্ড অনুযায়ী মাপা হয়
 (function () {
     const vv = window.visualViewport;
+    let kbLatch = false;
     function layout() {
         const hdr = document.querySelector('header');
         if (hdr) document.documentElement.style.setProperty('--hdr-h', hdr.offsetHeight + 'px');
         const nav = document.getElementById('main-bottom-nav');
         const navH = nav ? nav.offsetHeight : 84;
         const kb = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
-        const open = kb > 150;
+        if (!kbLatch && kb > 200) kbLatch = true;
+        else if (kbLatch && kb < 60) kbLatch = false;
+        const open = kbLatch;
         document.body.classList.toggle('kb-open', open);
         if (nav) nav.style.setProperty('display', open ? 'none' : 'flex', 'important');
         const bottom = open ? kb : navH;
